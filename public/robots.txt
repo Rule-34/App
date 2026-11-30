@@ -3,3 +3,4 @@ Allow: /
 
 Sitemap: https://r34.app/sitemap.xml
 Sitemap: https://r34.app/blog/sitemap.xml
+Sitemap: https://r34.app/insights/sitemap_index.xml
