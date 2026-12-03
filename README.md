@@ -22,7 +22,7 @@ This app can browse the following Boorus.
 - rule34.xxx
 - rule34.paheal.net
 - e621.net
-- e6ai.net
+- floofgens.net
 - e926.net
 - safebooru.org
 - gelbooru.com
