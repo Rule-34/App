@@ -349,4 +349,28 @@ describe('Server & Nitro Routes', async () => {
       expect(response.status).not.toBe(301)
     })
   })
+
+  describe('redirect renamed boorus middleware', () => {
+    // e6ai.net became floofgens.net (same posts, IDs and tags); its indexed URLs must not 404
+    it.each([
+      ['/posts/e6ai.net', '/posts/floofgens.net'],
+      ['/posts/e6ai.net?tags=lany_katt', '/posts/floofgens.net?tags=lany_katt'],
+      ['/posts/e6ai.net/lorna_(terrible_mouse)', '/posts/floofgens.net/lorna_(terrible_mouse)'],
+      ['/posts/e6ai.net/gta6?page=2', '/posts/floofgens.net/gta6?page=2'],
+      ...prefixedLocaleCodes.map((locale) => [`/${locale}/posts/e6ai.net/gta6`, `/${locale}/posts/floofgens.net/gta6`])
+    ])('returns 301 for %s', async (path, location) => {
+      const response = await fetch(path, { redirect: 'manual' })
+
+      expect(response.status).toBe(301)
+      expect(response.headers.get('location')).toBe(location)
+    })
+
+    it('does not redirect other boorus or lookalike domains', async () => {
+      for (const path of ['/posts/floofgens.net', '/posts/e6ai.network', '/posts/rule34.xxx/e6ai.net']) {
+        const response = await fetch(path, { redirect: 'manual' })
+
+        expect(response.status, path).not.toBe(301)
+      }
+    })
+  })
 })
