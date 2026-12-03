@@ -10,19 +10,7 @@
   // Use VueUse's reactive current time (updates every second)
   const now = useNow({ interval: 1000 })
 
-  /**
-   * Convert MonthDay to full Date object for the current year
-   */
-  const endDate = computed(() => {
-    if (!activePromotion.value) return null
-
-    const { month, day } = activePromotion.value.endDate
-    // Ranges that cross New Year end next year
-    const year = now.value.getUTCFullYear() + (month < now.value.getUTCMonth() + 1 ? 1 : 0)
-
-    // Create date at end of day (23:59:59)
-    return new Date(Date.UTC(year, month - 1, day, 23, 59, 59))
-  })
+  const endDate = computed(() => activePromotion.value?.endsAt ?? null)
 
   /**
    * Countdown timer showing remaining time (using VueUse's reactive now)

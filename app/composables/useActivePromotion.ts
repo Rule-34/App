@@ -8,8 +8,8 @@ import { useSessionStorage } from '@vueuse/core'
 interface PromotionWithId extends Promotion {
   /** Year-specific ID (e.g., 'black-friday-2025') */
   id: string
-  /** End date resolved for the current year */
-  endDate: MonthDay
+  /** End of the selected occurrence (UTC, last second of the end day) */
+  endsAt: Date
 }
 
 /**
@@ -47,7 +47,18 @@ export function getActivePromotion(now: Date): PromotionWithId | null {
 
   if (!active) return null
 
-  return { ...active, id: generatePromotionId(active.baseId, year), endDate: resolve(active.endDate) }
+  const start = resolve(active.startDate)
+  const end = resolve(active.endDate)
+  const wraps = end.month * 100 + end.day < start.month * 100 + start.day
+  // In the January part of a range that crosses New Year, the occurrence started last year
+  const startYear = wraps && now.getUTCMonth() + 1 <= end.month ? year - 1 : year
+  const endYear = wraps ? startYear + 1 : startYear
+
+  return {
+    ...active,
+    id: generatePromotionId(active.baseId, startYear),
+    endsAt: new Date(Date.UTC(endYear, end.month - 1, end.day, 23, 59, 59))
+  }
 }
 
 /**

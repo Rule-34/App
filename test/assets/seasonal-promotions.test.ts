@@ -15,7 +15,8 @@ describe('seasonal promotion calendar', () => {
     ['2026-06-01T00:00:00Z', '2026-06-30T23:59:59Z', 'pride', '🏳️‍🌈']
   ])('%s to %s is %s', (start, end, baseId, emoji) => {
     for (const date of [start, end]) {
-      expect(at(date)).toMatchObject({ baseId, emoji })
+      // ID and countdown endpoint stay on the occurrence that started at `start`
+      expect(at(date)).toMatchObject({ baseId, emoji, id: `${baseId}-${start.slice(0, 4)}`, endsAt: new Date(end) })
       expect(at(date)?.offers.monthly).toMatch(/^[0-9a-f]{24}$/)
       expect(at(date)?.offers.yearly).toMatch(/^[0-9a-f]{24}$/)
     }
