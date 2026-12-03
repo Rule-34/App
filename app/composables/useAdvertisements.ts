@@ -151,17 +151,7 @@ export const pushAdProviders = [
     id: 'https://udzpel.com/pw/waWQiOjExOTMwMzUsInNpZCI6MTQwNzY1NSwid2lkIjo2ODMzODcsInNyYyI6Mn0=eyJ.js',
     weight: 0.48
   },
-  /**
-   * AdMaven
-   * Pros: Good CPM (~5.45)
-   * Cons: Does not count visits well | Re-opens after closing
-   */
-  {
-    key: 'admaven',
-    label: 'AdMaven',
-    id: 'https://dpjf9a2rbjbvp.cloudfront.net/?afjpd=1255040',
-    weight: 0.05
-  },
+  // AdMaven removed 2026-12-03: launched native apps (shopeeth:// affiliate deep link) on mobile without consent
   /**
    * AdsTerra
    * Pros: Good revenue
@@ -171,7 +161,7 @@ export const pushAdProviders = [
     key: 'adsterra',
     label: 'AdsTerra',
     id: 'https://biomanos.org/14/4222908c1f4cbb803a92284f2608eed3',
-    weight: 0.47
+    weight: 0.52
   }
 ] as const satisfies readonly { key: string; label: string; id: string; weight: number }[]
 
