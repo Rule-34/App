@@ -161,8 +161,8 @@ or client middleware runs.
 - Legacy redirect: `server/middleware/redirect-to-posts.get.ts` redirects `/?domain=x&page=…&tags=…` →
   `/posts/x?page=…&tags=…` (301).
 - Removing or renaming a booru in the shared-resources submodule turns its indexed `/posts/<domain>/**` URLs into 404s.
-  Check its GSC pages first. When a successor serves the same posts, add it to `renamedBoorus` in
-  `server/middleware/redirect-renamed-boorus.ts` (301 that keeps the locale, path and query, e.g. e6ai.net → floofgens.net).
+  Check its GSC pages first. When a successor serves the same (or owner-approved replacement) posts, add it to `renamedBoorus` in
+  `server/middleware/redirect-renamed-boorus.ts` (301 that keeps the locale, path and query, e.g. e6ai.net → floofgens.net, e926.net → e621.net).
 
 ### Images
 

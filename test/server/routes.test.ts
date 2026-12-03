@@ -365,8 +365,44 @@ describe('Server & Nitro Routes', async () => {
       expect(response.headers.get('location')).toBe(location)
     })
 
+    // e926.net was removed; its owner-chosen successor is e621.net
+    it.each([
+      ['/posts/e926.net', '/posts/e621.net'],
+      ['/posts/e926.net?tags=lany_katt', '/posts/e621.net?tags=lany_katt'],
+      ['/posts/e926.net/solo', '/posts/e621.net/solo'],
+      ['/posts/e926.net/solo?page=2', '/posts/e621.net/solo?page=2'],
+      ...prefixedLocaleCodes.map((locale) => [`/${locale}/posts/e926.net/solo`, `/${locale}/posts/e621.net/solo`])
+    ])('returns 301 for %s', async (path, location) => {
+      const response = await fetch(path, { redirect: 'manual' })
+
+      expect(response.status).toBe(301)
+      expect(response.headers.get('location')).toBe(location)
+    })
+
+    it.each([
+      ['e6ai.net', 'floofgens.net'],
+      ['e926.net', 'e621.net']
+    ])('redirects retired-locale %s URLs in two hops', async (from, to) => {
+      const first = await fetch(`/th/posts/${from}/solo?page=2`, { redirect: 'manual' })
+
+      expect(first.status).toBe(301)
+      expect(first.headers.get('location')).toBe(`/posts/${from}/solo?page=2`)
+
+      const second = await fetch(first.headers.get('location')!, { redirect: 'manual' })
+
+      expect(second.status).toBe(301)
+      expect(second.headers.get('location')).toBe(`/posts/${to}/solo?page=2`)
+    })
+
     it('does not redirect other boorus or lookalike domains', async () => {
-      for (const path of ['/posts/floofgens.net', '/posts/e6ai.network', '/posts/rule34.xxx/e6ai.net']) {
+      for (const path of [
+        '/posts/floofgens.net',
+        '/posts/e621.net',
+        '/posts/e6ai.network',
+        '/posts/e926.network',
+        '/posts/rule34.xxx/e6ai.net',
+        '/posts/rule34.xxx/e926.net'
+      ]) {
         const response = await fetch(path, { redirect: 'manual' })
 
         expect(response.status, path).not.toBe(301)

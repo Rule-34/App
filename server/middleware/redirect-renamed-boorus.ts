@@ -1,12 +1,14 @@
 import { prefixedLocaleCodes } from '~~/config/i18n'
 
 /**
- * Boorus that moved to a successor domain serving the same posts, IDs and tags.
+ * Boorus that were removed or moved to a successor domain that serves their posts.
  * Their indexed URLs keep ranking only if they redirect instead of 404ing.
  */
 const renamedBoorus: Record<string, string> = {
   // e6ai.net shut down on 2026-11-13; its moderators relaunched it as floofgens.net
-  'e6ai.net': 'floofgens.net'
+  'e6ai.net': 'floofgens.net',
+  // e926.net (the SFW e621 mirror) was removed on 2026-09-26; e621.net is the closest successor
+  'e926.net': 'e621.net'
 }
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
