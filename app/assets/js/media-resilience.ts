@@ -121,6 +121,38 @@ export function getMediaReferrerPolicy(
   return 'no-referrer'
 }
 
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+}
+
+/**
+ * Builds a standalone HTML page that wraps the media URL in the same sandboxed iframe as "View in sandbox".
+ * Hosts that 403 embedded <video> requests (e.g. Danbooru's CDN) still serve iframe document navigations,
+ * so opening this page (as a blob: URL) in a new tab plays where a plain link or <video> might not.
+ */
+export function buildSandboxPageHtml(src: string): string {
+  const escapedSrc = escapeHtmlAttribute(src)
+
+  return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>${escapedSrc}</title>
+<style>html,body{margin:0;height:100%;background:#000}iframe{display:block;width:100%;height:100%;border:0}</style>
+</head>
+<body>
+<iframe src="${escapedSrc}" sandbox="allow-same-origin" referrerpolicy="no-referrer" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+</body>
+</html>`
+}
+
 function getDomainKey(rawUrl: string, mediaType?: PostMediaType | string): string | null {
   const clean = cleanMediaUrl(rawUrl)
   const parsed = clean ? URL.parse(clean) : null

@@ -4,6 +4,7 @@
   import { isFluidPlayerLoaded, loadFluidPlayer, prefetchFluidPlayerWhenIdle } from '~/assets/js/fluid-player-loader'
   import { ArrowTopRightOnSquareIcon, CubeTransparentIcon, XMarkIcon } from '@heroicons/vue/20/solid'
   import {
+    buildSandboxPageHtml,
     cleanMediaUrl,
     getCandidateSources,
     getMediaReferrerPolicy,
@@ -841,6 +842,32 @@
     error.value = null
   }
 
+  /**
+   * Videos: open a first-party blob: page wrapping the same sandboxed iframe as "View in sandbox",
+   * since hosts like Danbooru 403 embedded <video> requests. Falls back to the plain link if the popup is blocked.
+   * Only for no-referrer hosts: a blob: document never sends a referrer, so e621's 'origin' would be dropped.
+   */
+  function openInSandboxTab(event: MouseEvent) {
+    if (
+      !isVideo.value ||
+      !rawMediaSrc.value ||
+      getMediaReferrerPolicy(rawMediaSrc.value, firstPartyHosts) !== 'no-referrer'
+    ) {
+      return
+    }
+
+    const html = buildSandboxPageHtml(rawMediaSrc.value)
+    const blobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+    const sandboxWindow = window.open(blobUrl, '_blank')
+
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000)
+
+    if (sandboxWindow) {
+      sandboxWindow.opener = null
+      event.preventDefault()
+    }
+  }
+
   function closeIframePlayer() {
     useIframePlayer.value = false
     error.value = new Error(t('errors.mediaLoadError'))
@@ -1039,6 +1066,7 @@
                 class="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-base-content ring-1 ring-base-0/20 transition-colors hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
                 rel="noopener noreferrer"
                 target="_blank"
+                @click="openInSandboxTab"
               >
                 <ArrowTopRightOnSquareIcon
                   class="h-3.5 w-3.5 shrink-0 text-base-content"

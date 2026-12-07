@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   BREAKER_COOLDOWN_MS,
+  buildSandboxPageHtml,
   cleanMediaUrl,
   getCandidateSources,
   getMediaReferrerPolicy,
@@ -434,6 +435,27 @@ describe('media-resilience', () => {
       } finally {
         unsubscribe()
       }
+    })
+  })
+
+  describe('buildSandboxPageHtml', () => {
+    it('wraps the URL in a sandboxed, no-referrer iframe', () => {
+      const html = buildSandboxPageHtml('https://cdn.donmai.us/original/aa/bb/aabb.mp4')
+
+      expect(html).toContain('<meta name="referrer" content="no-referrer">')
+      expect(html).toContain(
+        '<iframe src="https://cdn.donmai.us/original/aa/bb/aabb.mp4" sandbox="allow-same-origin" referrerpolicy="no-referrer"'
+      )
+      expect(html).not.toContain('allow-scripts')
+    })
+
+    it('escapes the URL so it cannot break out of the attribute', () => {
+      const html = buildSandboxPageHtml('https://example.com/a.mp4?x="><script>alert(1)</script>&y=\'')
+
+      expect(html).not.toContain('<script>')
+      expect(html).toContain(
+        'src="https://example.com/a.mp4?x=&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&amp;y=&#39;"'
+      )
     })
   })
 })
