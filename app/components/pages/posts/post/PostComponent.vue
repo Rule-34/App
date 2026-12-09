@@ -1,6 +1,7 @@
 <script lang="ts" setup>
   import { ChevronDownIcon } from '@heroicons/vue/24/outline'
   import { generatePostTagLandingPath } from '~/assets/js/RouterHelper'
+  import { buildBooruPostUrl } from '~/assets/js/post-source-services'
   import type { IPost, IRenderablePost } from '~/assets/js/post.dto'
   import Tag, { TagDTO } from '~/assets/js/tag.dto'
   import { premiumPromotionIndices } from '~/composables/usePremiumDialog'
@@ -69,6 +70,11 @@
   const isPremiumOnlyBooru = computed(
     () => booruList.value.find((booru) => booru.domain === props.post.domain)?.isPremium ?? false
   )
+  const booruPostUrl = computed(() => {
+    const booru = booruList.value.find((booru) => booru.domain === props.post.domain)
+
+    return booru ? buildBooruPostUrl(booru.domain, booru.type.type, props.post.id) : undefined
+  })
   const { open: promptPremium, currentIndex } = usePremiumDialog()
 
   const areTagsOpen = ref(false)
@@ -203,6 +209,7 @@
 <template>
   <figure class="rounded-md border border-base-0/20">
     <PostMedia
+      :booru-post-url="booruPostUrl"
       :media-alt="mediaFile.alt"
       :media-poster-src="mediaFile.posterFile"
       :media-src="mediaFile.file"

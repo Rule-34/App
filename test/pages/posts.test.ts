@@ -562,6 +562,10 @@ describe('/', async () => {
         expect(await post.getByRole('button', { name: 'View in sandbox' }).count()).toBe(1)
         expect(await post.getByRole('link', { name: 'Open new tab' }).count()).toBe(1)
         expect(await post.getByRole('button', { name: 'Try again?' }).count()).toBe(1)
+        // Safari/iOS cannot play a host's file whose CSP sandbox blocks scripts (Danbooru), the booru's page can
+        expect(await post.getByRole('link', { name: 'View on safebooru.org' }).getAttribute('href')).toBe(
+          `https://safebooru.org/index.php?page=post&s=view&id=${mockPostsPageWithVideoMedia.data[0].id}`
+        )
       }
     }, 30000)
 
@@ -580,10 +584,17 @@ describe('/', async () => {
       // Assert: images get the same actions as videos
       expect(await firstPost.getByRole('button', { name: 'View in sandbox' }).count()).toBe(1)
       expect(await firstPost.getByRole('link', { name: 'Open new tab' }).count()).toBe(1)
+      expect(await firstPost.getByRole('link', { name: 'View on safebooru.org' }).count()).toBe(0)
 
       // Assert: View in sandbox opens the sandboxed frame
       await firstPost.getByRole('button', { name: 'View in sandbox' }).click()
-      await firstPost.locator('iframe[sandbox]').waitFor({ state: 'attached' })
+      const sandboxFrame = firstPost.locator('iframe[sandbox]')
+      await sandboxFrame.waitFor({ state: 'attached' })
+
+      // Assert: never allow-scripts next to allow-same-origin (a redirect to one of our own URLs would escape the
+      // sandbox), and the frame fills its card instead of the 150px iframe default
+      expect(await sandboxFrame.getAttribute('sandbox')).toBe('allow-same-origin')
+      expect((await sandboxFrame.boundingBox())?.height).toBeGreaterThanOrEqual(200)
 
       // Assert: closing returns to the card, and Try again stays available after a failed retry
       await firstPost.getByRole('button', { name: 'Close' }).click()

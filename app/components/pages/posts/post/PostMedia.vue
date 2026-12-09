@@ -34,6 +34,9 @@
 
     /** Its origin only works through imgproxy, so the free preview uses it on client-side navigations too */
     premiumOnlyBooru?: boolean
+
+    /** The post's page on its booru, where the booru's own player can play a video our page cannot */
+    booruPostUrl?: string
   }
 
   const props = defineProps<PostMediaProps>()
@@ -357,6 +360,7 @@
   const mediaPreload = computed(() => (isLikelyLcpMedia.value ? { fetchPriority: 'high' as const } : false))
   const mediaSrcHeightAttribute = computed(() => props.mediaSrcHeight ?? undefined)
   const mediaSrcWidthAttribute = computed(() => props.mediaSrcWidth ?? undefined)
+  const booruPostDomain = computed(() => (props.booruPostUrl ? URL.parse(props.booruPostUrl)?.hostname : undefined))
   const mediaAspectRatio = computed(() =>
     props.mediaSrcWidth && props.mediaSrcHeight ? `${props.mediaSrcWidth}/${props.mediaSrcHeight}` : undefined
   )
@@ -1048,14 +1052,28 @@
               </a>
             </div>
 
-            <!-- Demoted to a link, but always available -->
-            <button
-              class="self-center text-xs text-base-content underline hover:hover-text-util focus-visible:focus-outline-util"
-              type="button"
-              @click="manuallyReloadMedia"
-            >
-              {{ t('media.tryAgain') }}
-            </button>
+            <!-- Demoted to links on one line, so the card keeps its height -->
+            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
+              <button
+                class="text-base-content underline hover:hover-text-util focus-visible:focus-outline-util"
+                type="button"
+                @click="manuallyReloadMedia"
+              >
+                {{ t('media.tryAgain') }}
+              </button>
+
+              <!-- Danbooru serves files with a CSP sandbox, which leaves Safari/iOS no working controls in the sandbox
+                   or a new tab; the booru's own page plays them -->
+              <a
+                v-if="isVideo && booruPostUrl && booruPostDomain"
+                :href="booruPostUrl"
+                class="text-base-content underline hover:hover-text-util focus-visible:focus-outline-util"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                {{ t('source.viewOnBooru', { domain: booruPostDomain }) }}
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -1079,12 +1097,15 @@
         />
       </button>
 
+      <!-- No allow-scripts: next to allow-same-origin it lets a file that redirects to one of our own URLs escape the
+           sandbox. The cost is WebKit (Safari, iOS), whose built-in media controls need scripts, so videos play here
+           in Chromium and Firefox only; the error card links to the booru's own page instead. -->
       <iframe
         :src="rawMediaSrc"
         :height="mediaSrcHeightAttribute"
         :width="mediaSrcWidthAttribute"
         :title="mediaAlt || 'Video Player'"
-        class="block h-full w-full rounded-t-md border-0 bg-base-1000"
+        class="block w-full flex-1 rounded-t-md border-0 bg-base-1000"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
         allowfullscreen
         loading="lazy"
