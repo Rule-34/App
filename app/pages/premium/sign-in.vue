@@ -35,8 +35,9 @@
     window.location.href = localePath({ path: '/premium/dashboard', query: { initialLogin: 'true' } })
   }
 
-  onNuxtReady(() => {
+  onNuxtReady(async () => {
     const route = useRoute()
+    const router = useRouter()
     const license = Array.isArray(route.query.license) ? route.query.license[0] : route.query.license
 
     if (route.query.authFailed) {
@@ -49,6 +50,10 @@
       }
 
       formData.value.password = license
+
+      // The license is the account password: drop it from the address bar, history and analytics
+      const { license: _license, ...query } = route.query
+      await router.replace({ query })
 
       onSubmit()
     }

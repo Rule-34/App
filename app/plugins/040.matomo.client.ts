@@ -77,12 +77,35 @@ export default defineNuxtPlugin({
   }
 })
 
+// The license key doubles as the account password, so it must never reach Matomo.
+const sensitiveQueryParams = ['license', 'password', 'token', 'access_token', 'api_key', 'apikey', 'auth']
+
+function stripSensitiveQuery(urlLike: string) {
+  const url = URL.parse(urlLike, location.origin)
+
+  if (!url || !sensitiveQueryParams.some((param) => url.searchParams.has(param))) {
+    return urlLike
+  }
+
+  sensitiveQueryParams.forEach((param) => url.searchParams.delete(param))
+
+  // Keep relative paths relative (the caller passes route.fullPath), absolute URLs absolute
+  return /^[a-z][a-z\d+.-]*:/i.test(urlLike) ? url.href : url.pathname + url.search + url.hash
+}
+
 function isPremiumLanding(path: string) {
   return /\/premium\/?$/.test(path)
 }
 
 function trackPageView(_paq: MatomoQueue, path: string, premiumLandingVariation: { value: PremiumLandingVariation }) {
-  _paq.push(['setCustomUrl', path])
+  _paq.push(['setCustomUrl', stripSensitiveQuery(path)])
+
+  const referrer = stripSensitiveQuery(document.referrer)
+
+  if (referrer !== document.referrer) {
+    _paq.push(['setReferrerUrl', referrer])
+  }
+
   _paq.push(['setDocumentTitle', document.title])
 
   loadAbTesting(_paq, premiumLandingVariation)

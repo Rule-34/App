@@ -5,6 +5,8 @@ import { defaultSetupConfig, useTrackedPageFactory } from '../helper'
 import { addPocketBaseAuthCookie, createPocketBaseMockState, mockPocketBase } from '../pocketbase-mock'
 import type { IPocketbasePost } from '../../app/assets/js/pocketbase.dto'
 
+type MatomoWindow = Window & { _paq?: unknown[][] }
+
 const firstMockPost = mockPostsPage0.data[0]!
 const firstSavedPostRecord = pocketBaseRecordFromPost(firstMockPost, 'safebooru.org')
 const firstSavedPostSummary = {
@@ -30,6 +32,59 @@ describe('Premium cloud flows', async () => {
 
     expect(pocketBase.requests).toContain('POST /api/collections/users/auth-with-password')
   }, 20000)
+
+  describe('Matomo tracking of license links', () => {
+    async function openAndTrack(path: string, failSignIn: boolean) {
+      const page = await createTrackedPage()
+      const pocketBase = createPocketBaseMockState()
+
+      await page.route('https://matomo.akbal.dev/**', (route) => route.abort())
+      await mockPocketBase(page, pocketBase)
+
+      if (failSignIn) {
+        await page.route('**/api/collections/users/auth-with-password', (route) =>
+          route.fulfill({ status: 400, contentType: 'application/json', body: '{"message":"Failed to authenticate."}' })
+        )
+      }
+
+      await page.goto(url(path), { waitUntil: 'domcontentloaded' })
+
+      // Matomo only loads after the first interaction
+      await page.waitForLoadState('networkidle')
+      await page.mouse.click(5, 5)
+
+      await expect
+        .poll(() => page.evaluate(() => (window as MatomoWindow)._paq?.some((item) => item[0] === 'trackPageView')), {
+          timeout: 10000
+        })
+        .toBe(true)
+
+      const queue = await page.evaluate(() => JSON.stringify((window as MatomoWindow)._paq))
+      const customUrls = await page.evaluate(() =>
+        (window as MatomoWindow)._paq!.filter((item) => item[0] === 'setCustomUrl').map((item) => item[1])
+      )
+
+      return { page, queue, customUrls }
+    }
+
+    it('removes ?license= from the address bar once sign-in consumes it, before Matomo sees it', async () => {
+      const { page, queue, customUrls } = await openAndTrack('/premium/sign-in?license=secret-license-key', true)
+
+      await expect.poll(() => page.url(), { timeout: 10000 }).not.toContain('secret-license-key')
+      expect(customUrls).toEqual(['/premium/sign-in'])
+      expect(queue).not.toContain('secret-license-key')
+    }, 30000)
+
+    it('strips credential query params from the URL sent to Matomo on any page', async () => {
+      const { queue, customUrls } = await openAndTrack(
+        '/posts/safebooru.org?license=secret-license-key&tags=cat',
+        false
+      )
+
+      expect(customUrls).toEqual(['/posts/safebooru.org?tags=cat'])
+      expect(queue).not.toContain('secret-license-key')
+    }, 30000)
+  })
 
   it('uses cloud saved-post state without writing Premium saved summaries to localStorage', async () => {
     const page = await createTrackedPage()
