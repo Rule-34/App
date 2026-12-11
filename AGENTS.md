@@ -1,5 +1,8 @@
 # AGENTS.md
 
+Rules every task needs are below. Longer procedures, measurements and background live in [`agent-docs/`](agent-docs/);
+each section links its doc with a "read when" trigger. The rules here are binding even when you skip the doc.
+
 ## Stack
 
 - **Nuxt 4** (SSR, Nitro server) with **Vue 3** + TypeScript
@@ -50,20 +53,10 @@ See [`../booru-ops/AGENTS.md`](../booru-ops/AGENTS.md) for batch commands, verif
 
 ## Architecture
 
-Single Nuxt app. Key directories:
-
-| Dir                  | Purpose                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `app/`               | Nuxt 4 app source (`app.vue`, router options, assets, components, composables, layouts, middleware, pages, plugins, app-local types) |
-| `config/`            | Centralized root config (`project.ts` for branding/URLs, `i18n.ts` for locales)                                                      |
-| `server/api/`        | Nitro server API routes                                                                                                              |
-| `server/middleware/` | Nitro middleware                                                                                                                     |
-| `server/plugins/`    | Nitro plugins                                                                                                                        |
-| `app/assets/js/`     | Shared app JS utilities, DTOs, custom providers                                                                                      |
-| `app/assets/lib/`    | Git submodule for shared resources                                                                                                   |
-| `i18n/locales/`      | i18n JSON files (en, ru, es, ja, pt, de, fr, zh, ko, id, tr, it, vi)                                                                 |
-| `app/components/`    | Vue components — **auto-imported flat** (`pathPrefix: false`, no folder prefix)                                                      |
-| `test/`              | Page tests, server tests, mocks                                                                                                      |
+Single Nuxt app: `app/` (Nuxt 4 source), `config/` (`project.ts` branding/URLs, `i18n.ts` locales), `server/api/`,
+`server/middleware/`, `server/plugins/` (Nitro), `app/assets/js/` (shared utils, DTOs, providers), `app/assets/lib/`
+(git submodule), `i18n/locales/` (locale JSON), `test/`. Full table:
+[agent-docs/architecture.md](agent-docs/architecture.md) — read when you need to find where something lives.
 
 ## Conventions & Gotchas
 
@@ -86,13 +79,15 @@ Single Nuxt app. Key directories:
 Components are registered **without path prefix** (`nuxt.config.ts` → `components: [{ pathPrefix: false }]`). Import
 them as `<DomainSelector>` not `<Input/DomainSelector>`.
 
-### Local dev host
+### Local dev host, Sentry, Docker
 
-- Keep `HOST=127.0.0.1` in local `.env`/`.example.env` for `pnpm dev`. On macOS, `localhost` can resolve to `::1`
-  first; Nuxt/Vite can then answer normal browser requests with a plain `426 Upgrade Required` from the IPv6 listener.
-- If Chrome shows only `Upgrade Required`, verify with `curl -I http://localhost:8080/...`,
-  `curl -I http://127.0.0.1:8080/...`, and `lsof -nP -iTCP:8080 -sTCP:LISTEN`, then restart the dev server with the
-  IPv4 host binding.
+- Keep `HOST=127.0.0.1` in local `.env`/`.example.env` for `pnpm dev` (on macOS `localhost` can hit the IPv6 listener,
+  which answers `426 Upgrade Required`).
+- Sentry: client in `sentry.client.options.ts`, server in `sentry.server.config.ts` (reads DSN from env before Nuxt
+  boots). Source maps upload only in production Docker builds.
+- Docker builds use `pnpm install --frozen-lockfile`; the production stage copies only `.output/`.
+- Read [agent-docs/local-dev-and-builds.md](agent-docs/local-dev-and-builds.md) when Chrome shows only
+  `Upgrade Required`, or before touching Sentry or the Docker build (build args, `NITRO_PRESET`).
 
 ### i18n
 
@@ -100,29 +95,14 @@ them as `<DomainSelector>` not `<Input/DomainSelector>`.
   live in `removedLocaleCodes` and 301 to English via `server/middleware/redirect-removed-locales.ts` (server-only).
 - Non-default locales get URL prefixes (`prefix_except_default`). Route rules in `nuxt.config` are mirrored via the
   `mirroredRouteRules()` helper so prefixed paths get the same caching/SSR rules.
-- **Known bug**: `canonicalQueries` in the i18n module config is a no-op in v10. A two-part workaround is required:
-  1. SSR: `server/plugins/fix-canonical-queries.ts` patches the canonical `<link>` in rendered HTML.
-  2. CSR: `app/pages/posts/[domain]/index.vue` uses `useHead` to re-apply the canonical after i18n overwrites it on hydration.
-     See the removal checklist in `fix-canonical-queries.ts` for when upstream fixes this.
-- **Locale usage analytics (Matomo vs GSC)** — do not conflate them when deciding whether to keep or retire a locale:
-  - **Matomo** (`app/plugins/040.matomo.client.ts` tracks `to.fullPath`): all visits to `/{locale}/…` regardless of
-    channel (organic, direct, in-app language switch). Bucket `Actions.getPageUrls` by URL prefix for share-of-traffic.
-  - **GSC Performance**: organic search clicks/impressions only, attributed to the URL shown in the SERP.
-  - A market can have heavy GSC traffic (e.g. Russia) while most clicks land on **unprefixed English** URLs; Matomo
-    can still show high `/ru/` share from UX navigation after arrival. Both can be true.
-- **GSC locale filters (domain property `sc-domain:r34.app`)** — easy to get false zeros:
-  - **Use** Performance → Add filter → Page → **URLs containing** `/ru/` (no trailing `*`).
-  - **Do not use** `+/ru/*` or URL params like `page=*%2Fru%2F*` — on this property they report **0** even when
-    `Page: +/ru/` shows real traffic (e.g. `/ru/` ~21k clicks / 90d vs `/ru/*` falsely 0).
-  - **Country → Pages** is the right cross-check: filter by country (e.g. Russia), open Pages tab, scan for
-    `/{locale}/` URLs in the top list.
-  - **Insights/blog paths** can overlap locale filters (e.g. `/insights/it/…` vs `/it/posts/…`). Retired-locale 301s in
-    `server/middleware/redirect-removed-locales.ts` only match root prefixes `^/(code)(/|$)`, so `/insights/{code}/` is
-    unaffected.
-- **Locale portfolio discipline** — each active locale is ongoing translation, QA, and SEO surface area. Do not expand
-  the locale list without GSC evidence of organic demand. Retire prefixes with negligible prefixed-URL GSC traffic via
-  `removedLocaleCodes` + permanent 301 (e.g. `hi`/`fil`/`pl`/`th` were <100 GSC clicks each per 90d while `es`/`ru`
-  are ~40k/27k). Keep `it` when blog paths (`/insights/it/…`) carry most of the signal even if `/it/posts/` is small.
+- **Known bug**: `canonicalQueries` is a no-op in i18n v10. Keep both workarounds (SSR
+  `server/plugins/fix-canonical-queries.ts`, CSR `useHead` in `app/pages/posts/[domain]/index.vue`) until the removal
+  checklist in `fix-canonical-queries.ts` says upstream fixed it.
+- Do not expand the locale list without GSC evidence of organic demand. Do not conflate Matomo (all visits) with GSC
+  (organic only) when deciding whether to keep or retire a locale. In GSC use Page → URLs containing `/ru/`; `+/ru/*`
+  and `page=*%2Fru%2F*` params falsely report 0.
+- Read [agent-docs/i18n-and-locales.md](agent-docs/i18n-and-locales.md) before adding, retiring or analysing a
+  locale, or touching the canonical workaround.
 
 ### Server-first defaults
 
@@ -164,33 +144,19 @@ or client middleware runs.
   Check its GSC pages first. When a successor serves the same (or owner-approved replacement) posts, add it to `renamedBoorus` in
   `server/middleware/redirect-renamed-boorus.ts` (301 that keeps the locale, path and query, e.g. e6ai.net → floofgens.net, e926.net → e621.net).
 
-### Images
+### Images and video
 
-A custom `imgproxy` provider is registered for `<NuxtImg>` (see `nuxt.config.ts` → `image.providers`). Images are
-deliberately generated at 1x density only (webp format) to reduce bandwidth.
-
-- `@nuxt/image` v2 supports `preload: { fetchPriority: 'high' }`. Use the module API for image preload priority instead
-  of patching rendered HTML in Nitro.
-- `PostMedia` uses imgproxy for SSR post images, including local development. Non-premium SPA navigations keep the direct
-  image path; validate image delivery in an environment where imgproxy can resolve the source URL.
-- Gelbooru media is routed through Cloudflare Worker media proxies before imgproxy because Gelbooru rate-limits the VM
-  egress IP. Worker fetches must use clean upstream headers instead of forwarding inbound `CF-*`, `X-Forwarded-*`,
-  `X-Real-IP`, cookies, or authorization headers; leaked caller metadata can make imgproxy fetches return `429`.
-
-- `<video>` has no `referrerpolicy` attribute, so videos follow the page policy. By agreement e621 gets the origin
-  referrer and no other booru does: `useBooruReferrerPolicy` (called once in `app/app.vue`) renders a single
-  `<meta name="referrer">`, `origin` on `/posts/e621.net` routes and `no-referrer` everywhere else. A meta tag, unlike a
-  route-rule header, follows client-side navigation, and it must never be removed because removing a referrer meta does
-  not revert the policy. Give it no `key`: the SSR tag has none, so the client would append a duplicate. Post media
-  sets its own per-element policy (`getMediaReferrerPolicy`) and favicons (third-party) are pinned to `no-referrer`;
-  our own scripts and the ad scripts are not.
-
-### Fluid Player layout
-
-- Fluid wraps the `<video>` in an inline-block `.fluid_video_wrapper` and sets `overflow: hidden` plus `roundedCorners`
-  (any CSS radius string at runtime) inline. `PostMedia` lifts the clip so the context menu can escape and sets
-  `vertical-align: top`; without it the wrapper sits on the text baseline and adds a ~6px gap, shifting content when the
-  upgrade happens. Check layout shift with a `PerformanceObserver` or Lighthouse.
+- `<NuxtImg>` uses the custom `imgproxy` provider (`nuxt.config.ts` → `image.providers`), 1x density webp only. Set
+  image preload priority with the module's `preload: { fetchPriority: 'high' }`, not by patching rendered HTML in Nitro.
+  Validate image delivery where imgproxy can resolve the source URL.
+- Gelbooru media go through Cloudflare Worker media proxies before imgproxy. Worker fetches must use clean upstream
+  headers: never forward inbound `CF-*`, `X-Forwarded-*`, `X-Real-IP`, cookies, or authorization headers (imgproxy
+  fetches then return `429`).
+- Only e621 gets the `origin` referrer: `useBooruReferrerPolicy` (once, in `app/app.vue`) renders a single
+  `<meta name="referrer">`. It must never be removed and must have no `key`.
+- `PostMedia` keeps `vertical-align: top` on Fluid Player's wrapper; without it the upgrade shifts layout ~6px.
+- Read [agent-docs/media.md](agent-docs/media.md) before changing image/video delivery, media proxies, referrer
+  policy or Fluid Player layout.
 
 ### Headless UI
 
@@ -219,34 +185,20 @@ deliberately generated at 1x density only (webp format) to reduce bandwidth.
 ### Performance
 
 - **Run Lighthouse before merging** (`mcp__lighthouse__get_core_web_vitals`, one URL at a time; parallel audits fail).
-  Audit the address the server actually listens on: a dev server bound to a LAN or VPN IP refuses `127.0.0.1`,
-  which Lighthouse reports as `CHROME_INTERSTITIAL_ERROR`. Plain http works; no cert flag is needed. Prefer a production
-  build for final numbers.
-- **Server over client when equivalent** — every global route middleware, duplicated redirect helper, and client-only SEO
-  shim is bundle + hydration cost on routes that never needed it. Default to Nitro middleware, server plugins, and SSR
-  head tags; reach for `app/middleware` only when SPA navigation truly requires client-side routing behavior.
-- Prefer high-impact, measurable optimizations over small rewrites. Keep battle-tested dependencies unless replacing one
-  has a clear, measured payoff.
-- Preserve interaction-gated loading for post UI features: components, composables, and heavy dependencies that are only
-  needed after a user opens a menu/sheet/dialog should stay behind Nuxt `Lazy*` components, dynamic imports, or similarly
-  deferred boundaries instead of entering the first-load route chunk.
-- After substantial performance changes, verify with a production build, relevant tests, request traces, and Lighthouse
-  against the built app before deciding the change is worth keeping.
-- Production is behind Cloudflare, which Brotli-compresses HTML responses. Do not add app-level HTML compression unless
-  a direct-origin deployment needs it and the change is verified with headers, byte sizes, warm TTFB, and Lighthouse.
-- Keep the global TanStack Vue Query plugin unless a larger measured payoff appears. A route-scoped `QueryClient`
-  experiment on 2026-05-17 saved only about 8 KB compressed on the homepage and did not move Lighthouse, while adding
-  custom SSR hydration logic.
-- Keep `features.inlineStyles: false` unless new measurements justify revisiting it. Enabling it on 2026-05-17 doubled
-  homepage HTML from about 51 KB to 106 KB, increased Lighthouse byte weight from 361 KiB to 406 KiB, and did not improve
-  the performance score.
-- Keep `@formkit/auto-animate` route-scoped unless it is used broadly. The Nuxt module registers a global directive and
-  puts the runtime in the first-load entry; local `vAutoAnimate` imports on the premium CSR pages saved about 3 KB gzip.
-- For URL validation/parsing, prefer `URL.canParse()` or `URL.parse()` over constructor `try/catch`; use `URL.parse()`
-  when the parsed URL object is needed, with a `URL.canParse()` fallback in browser code if compatibility matters.
-- Static `URL.parse()` / `URL.canParse()` browser support comes from `@teages/nuxt-legacy` `customPolyfills` and
-  `app/polyfills/url-static-methods.ts`. Do not re-add `@vitejs/plugin-legacy` URL polyfill config for this path; it
-  can emit extra legacy assets without loading the modern URL static-method polyfill before the app entry.
+  Audit the address the server actually listens on. Prefer a production build for final numbers.
+- Server over client when equivalent: default to Nitro middleware, server plugins, and SSR head tags; use
+  `app/middleware` only when SPA navigation truly requires client-side routing behavior.
+- Prefer high-impact, measurable optimizations; keep battle-tested dependencies unless a replacement has a measured
+  payoff. Keep menu/sheet/dialog-only features behind `Lazy*` components or dynamic imports, out of the first-load chunk.
+- Do not add app-level HTML compression (Cloudflare Brotli-compresses HTML) unless a direct-origin deployment needs it
+  and it is verified.
+- After substantial performance changes, verify with a production build, tests, request traces and Lighthouse.
+- Measured decisions, keep unless new measurements justify revisiting: the global TanStack Vue Query plugin,
+  `features.inlineStyles: false`, route-scoped `@formkit/auto-animate`.
+- Prefer `URL.canParse()` / `URL.parse()` over constructor `try/catch`. Do not re-add `@vitejs/plugin-legacy` URL
+  polyfill config; the polyfill comes from `@teages/nuxt-legacy` `customPolyfills`.
+- Read [agent-docs/performance.md](agent-docs/performance.md) before performance work (verification steps and the
+  measurements behind each decision).
 
 ### PWA
 
@@ -257,37 +209,18 @@ The service worker is intentionally disabled (`selfDestroying: true`). Do not ad
 Tailwind v4 uses CSS-based config (`app/assets/css/main.css`), NOT PostCSS. The `tailwind.config.js` remains only for
 the `@headlessui/tailwindcss` plugin.
 
-### Sentry
-
-- Client: configured in `sentry.client.options.ts` (replay, third-party error filter, deny URLs).
-- Server: `sentry.server.config.ts` reads DSN from env vars directly (before Nuxt boots).
-- Source map uploads only happen in production Docker builds (needs `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`
-  build args).
-
 ### Testing
 
 - Prefer end-to-end browser tests that exercise the app the way users do. Add unit tests only when they are critical
   and clearly better than an end-to-end test.
 - Tests use `@nuxt/test-utils` with Playwright inside `describe` blocks that call `await setup({ browser: true })`.
-- Server-side API calls are mocked via a test-only Nitro plugin at `test/server-mocks/plugin.ts`, injected through
-  `nuxt.config.ts` → `$test.nitro.plugins`.
-- In test mode, `$test.runtimeConfig.public.apiUrl` is set to `''` so `$fetch(baseURL: '')` routes to the local Nitro
-  test server.
-- Sentry is fully disabled in tests via `$test.sentry.enabled: false` in `nuxt.config.ts`.
-- Debug mode: import `debugBrowserOptions` from `test/helper.ts` for headful playback with slowMo.
-- Plain Vitest suites that import app modules directly do not get Nuxt's runtime alias resolution; keep repository/pure
-  modules importable through relative paths or import them directly from their app path in those suites.
-- Vue warnings (hydration mismatches included) are stripped from the production build the e2e tests run against, so
-  assert on the SSR HTML (for example an `h1` inside a `p`) or on `pageerror`/console errors via `collectConsoleProblems`
-  in `test/pages/posts.test.ts`. Use `pushRoute` there for client-side navigation that keeps the document alive.
-- **`@nuxt/test-utils` `$fetch` has no `.raw`** — it is a path-resolving wrapper around `ofetch`. For redirect status
-  and `Location` headers, use `fetch` from `@nuxt/test-utils` with `{ redirect: 'manual' }` (see
-  `test/server/redirect-removed-locales.test.ts`).
-- Locale-related tests should import `localeCodes`, `prefixedLocaleCodes`, and `removedLocaleCodes` from `config/i18n`
-  (or `vi.mock('~~/config/i18n', () => import('../../config/i18n'))`) instead of hardcoding locale lists.
+  Server API calls are mocked in `test/server-mocks/plugin.ts`; Sentry is disabled in tests.
+- `@nuxt/test-utils` `$fetch` has no `.raw`: for redirects use its `fetch` with `{ redirect: 'manual' }`.
+- Vue warnings are stripped from the e2e build: assert on SSR HTML or on `collectConsoleProblems`.
+- Locale tests import locale lists from `config/i18n`; do not hardcode them.
+- Plain Vitest suites get no Nuxt runtime alias resolution: import app modules through relative paths.
 - For premium and PocketBase flows, use a real authenticated browser session for final investigation when possible.
-  Unit tests can prove payload and repository behavior, but real-browser traces catch request bursts, realtime echo
-  refreshes, auth redirects, and UI state changes that are easy to miss in isolated tests.
+- Read [agent-docs/testing.md](agent-docs/testing.md) when writing, running or debugging tests.
 
 ### Shared HTML must not depend on the visitor
 
@@ -319,33 +252,16 @@ A cached premium render once leaked a user's email and license and crashed hydra
 
 ### Premium Cloud Sync
 
-- Empty cloud state means "no user-authored cloud override"; do not seed PocketBase from local defaults during initial
-  load. Only write premium cloud records after explicit user edits.
-- PocketBase realtime subscriptions echo local writes. When debugging sync performance, inspect real network traces and
-  separate write requests from realtime-triggered refreshes.
-- Saved posts use the same premium cloud realtime runtime as tag collections, custom boorus, and the custom blocklist.
-  Empty saved-post cloud state means there are no saved posts, unlike empty user-authored sync collections where local
-  defaults can still apply.
-- Premium auth transitions are reload-backed in the dashboard/sign-in flow, so premium sync state does not need
-  per-user owner scoping in `useState`; rely on the page reload to clear memory state instead of tracking PocketBase
-  user ids.
-- In `/premium/saved-posts`, unsaving a post intentionally should not remove the row or prune cached infinite-query data.
-  Keep the viewer stable so users do not lose scroll/progress; the save button can update immediately and the row can
-  disappear on a later reload/refetch.
-- Active blocklist filtering is client-only visibility state. Keep TanStack infinite-query data raw and apply blocklist
-  hiding in page-level computed rows for both posts and saved-posts pages; do not mutate query pages in `select` with
-  `selectedBlockList`.
-- Use PocketBase batch writes for multi-record replacement/reorder operations. Reordering positioned records should not
-  emit one HTTP write per changed row when the SDK batch API is available.
-- VueUse `moveArrayElement()` applies the array move on `nextTick`. For state that is immediately persisted, build the
-  reordered array synchronously instead of reading it before VueUse has applied the move.
-
-### Docker production build
-
-- Multi-stage: build stage uses `pnpm install --frozen-lockfile`. Source map uploads need `SENTRY_ORG`,
-  `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN`; set `SENTRY_UPLOAD_SOURCE_MAPS=false` to skip them. The production stage
-  copies only `.output/` (no `node_modules` needed — Nitro bundles everything).
-- `NITRO_PRESET` build arg selects the deployment target.
+- Do not seed PocketBase from local defaults during initial load; only write premium cloud records after explicit user
+  edits. Empty saved-post cloud state means there are no saved posts.
+- Blocklist hiding is client-only: apply it in page-level computed rows (posts and saved-posts); do not mutate query
+  pages in `select` with `selectedBlockList`.
+- In `/premium/saved-posts`, unsaving must not remove the row or prune cached infinite-query data.
+- Use PocketBase batch writes for multi-record replacement/reorder. VueUse `moveArrayElement()` applies on `nextTick`,
+  so build reordered arrays synchronously before persisting.
+- No per-user owner scoping in `useState`; premium auth transitions reload the page.
+- Read [agent-docs/premium-cloud-sync.md](agent-docs/premium-cloud-sync.md) before changing premium sync or debugging
+  its performance (realtime echoes).
 
 ### Prettier
 
