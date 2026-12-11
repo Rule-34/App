@@ -34,7 +34,7 @@ describe('Premium cloud flows', async () => {
   }, 20000)
 
   describe('Matomo tracking of license links', () => {
-    async function openAndTrack(path: string, failSignIn: boolean) {
+    async function openAndTrack(path: string, failSignIn: boolean, referer?: string) {
       const page = await createTrackedPage()
       const pocketBase = createPocketBaseMockState()
 
@@ -47,7 +47,7 @@ describe('Premium cloud flows', async () => {
         )
       }
 
-      await page.goto(url(path), { waitUntil: 'domcontentloaded' })
+      await page.goto(url(path), { waitUntil: 'domcontentloaded', referer })
 
       // Matomo only loads after the first interaction
       await page.waitForLoadState('networkidle')
@@ -64,7 +64,11 @@ describe('Premium cloud flows', async () => {
         (window as MatomoWindow)._paq!.filter((item) => item[0] === 'setCustomUrl').map((item) => item[1])
       )
 
-      return { page, queue, customUrls }
+      const referrerUrls = await page.evaluate(() =>
+        (window as MatomoWindow)._paq!.filter((item) => item[0] === 'setReferrerUrl').map((item) => item[1])
+      )
+
+      return { page, queue, customUrls, referrerUrls }
     }
 
     it('removes ?license= from the address bar once sign-in consumes it, before Matomo sees it', async () => {
@@ -82,6 +86,17 @@ describe('Premium cloud flows', async () => {
       )
 
       expect(customUrls).toEqual(['/posts/safebooru.org?tags=cat'])
+      expect(queue).not.toContain('secret-license-key')
+    }, 30000)
+
+    it('strips credential query params from the referrer sent to Matomo', async () => {
+      const { queue, referrerUrls } = await openAndTrack(
+        '/posts/safebooru.org',
+        false,
+        url('/premium/sign-in?license=secret-license-key&ref=mail')
+      )
+
+      expect(referrerUrls).toEqual([url('/premium/sign-in?ref=mail')])
       expect(queue).not.toContain('secret-license-key')
     }, 30000)
   })
