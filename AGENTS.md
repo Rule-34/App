@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Rules every task needs are below. Longer procedures, measurements and background live in [`agent-docs/`](agent-docs/);
-each section links its doc with a "read when" trigger. The rules here are binding even when you skip the doc.
+sections that have a doc link it with a "read when" trigger. The rules here are binding even when you skip the doc.
 
 ## Stack
 
@@ -25,18 +25,16 @@ pnpm install            # triggers nuxt prepare via postinstall
 
 ## Commands
 
-| Command           | What it does                                                                   |
-| ----------------- | ------------------------------------------------------------------------------ |
-| `pnpm dev`        | Dev server at `localhost:8080` via `HOST=127.0.0.1`                            |
-| `pnpm build`      | Production build into `.output/`                                               |
-| `pnpm generate`   | Static generation                                                              |
-| `pnpm format`     | Prettier write                                                                 |
-| `pnpm lint`       | ESLint flat config                                                             |
-| `pnpm typecheck`  | `nuxt typecheck`                                                               |
-| `pnpm test`       | `vitest run`                                                                   |
-| `pnpm test:watch` | `vitest watch`                                                                 |
-| `pnpm check`      | Strict local gate: format check, lint, typecheck, test typecheck, tests, build |
-| `pnpm release`    | `commit-and-tag-version` for versioning + changelog                            |
+- `pnpm dev`: Dev server at `localhost:8080` via `HOST=127.0.0.1`
+- `pnpm build`: Production build into `.output/`
+- `pnpm generate`: Static generation
+- `pnpm format`: Prettier write
+- `pnpm lint`: ESLint flat config
+- `pnpm typecheck`: `nuxt typecheck`
+- `pnpm test`: `vitest run`
+- `pnpm test:watch`: `vitest watch`
+- `pnpm check`: Strict local gate: format check, lint, typecheck, test typecheck, tests, build
+- `pnpm release`: `commit-and-tag-version` for versioning + changelog
 
 ## Featured tag preview assets
 
@@ -56,7 +54,7 @@ See [`../booru-ops/AGENTS.md`](../booru-ops/AGENTS.md) for batch commands, verif
 Single Nuxt app: `app/` (Nuxt 4 source), `config/` (`project.ts` branding/URLs, `i18n.ts` locales), `server/api/`,
 `server/middleware/`, `server/plugins/` (Nitro), `app/assets/js/` (shared utils, DTOs, providers), `app/assets/lib/`
 (git submodule), `i18n/locales/` (locale JSON), `test/`. Full table:
-[agent-docs/architecture.md](agent-docs/architecture.md) — read when you need to find where something lives.
+[agent-docs/architecture.md](agent-docs/architecture.md) — read before adding a file or when unsure which directory owns code.
 
 ## Conventions & Gotchas
 
@@ -99,8 +97,8 @@ them as `<DomainSelector>` not `<Input/DomainSelector>`.
   `server/plugins/fix-canonical-queries.ts`, CSR `useHead` in `app/pages/posts/[domain]/index.vue`) until the removal
   checklist in `fix-canonical-queries.ts` says upstream fixed it.
 - Do not expand the locale list without GSC evidence of organic demand. Do not conflate Matomo (all visits) with GSC
-  (organic only) when deciding whether to keep or retire a locale. In GSC use Page → URLs containing `/ru/`; `+/ru/*`
-  and `page=*%2Fru%2F*` params falsely report 0.
+  (organic only) when deciding whether to keep or retire a locale. In GSC (`sc-domain:r34.app`) use Page → URLs containing
+  `/ru/`; do not use `+/ru/*` or `page=*%2Fru%2F*` params, they falsely report 0.
 - Read [agent-docs/i18n-and-locales.md](agent-docs/i18n-and-locales.md) before adding, retiring or analysing a
   locale, or touching the canonical workaround.
 
@@ -185,20 +183,28 @@ or client middleware runs.
 ### Performance
 
 - **Run Lighthouse before merging** (`mcp__lighthouse__get_core_web_vitals`, one URL at a time; parallel audits fail).
-  Audit the address the server actually listens on. Prefer a production build for final numbers.
+  Audit the address the server actually listens on: a dev server bound to a LAN or VPN IP refuses `127.0.0.1`,
+  which Lighthouse reports as `CHROME_INTERSTITIAL_ERROR`. Plain http works; no cert flag is needed. Prefer a production
+  build for final numbers.
 - Server over client when equivalent: default to Nitro middleware, server plugins, and SSR head tags; use
   `app/middleware` only when SPA navigation truly requires client-side routing behavior.
-- Prefer high-impact, measurable optimizations; keep battle-tested dependencies unless a replacement has a measured
-  payoff. Keep menu/sheet/dialog-only features behind `Lazy*` components or dynamic imports, out of the first-load chunk.
+- Prefer high-impact, measurable optimizations over small rewrites. Keep battle-tested dependencies unless replacing one
+  has a clear, measured payoff.
+- Preserve interaction-gated loading: components, composables and heavy deps needed only after opening a menu/sheet/dialog
+  stay behind `Lazy*` components, dynamic imports, or similarly deferred boundaries, out of the first-load route chunk.
 - Do not add app-level HTML compression (Cloudflare Brotli-compresses HTML) unless a direct-origin deployment needs it
-  and it is verified.
-- After substantial performance changes, verify with a production build, tests, request traces and Lighthouse.
-- Measured decisions, keep unless new measurements justify revisiting: the global TanStack Vue Query plugin,
-  `features.inlineStyles: false`, route-scoped `@formkit/auto-animate`.
-- Prefer `URL.canParse()` / `URL.parse()` over constructor `try/catch`. Do not re-add `@vitejs/plugin-legacy` URL
-  polyfill config; the polyfill comes from `@teages/nuxt-legacy` `customPolyfills`.
-- Read [agent-docs/performance.md](agent-docs/performance.md) before performance work (verification steps and the
-  measurements behind each decision).
+  and the change is verified with headers, byte sizes, warm TTFB, and Lighthouse.
+- After substantial performance changes, verify with a production build, relevant tests, request traces, and Lighthouse
+  against the built app before deciding the change is worth keeping.
+- Keep unless new measurements justify revisiting: the global TanStack Vue Query plugin; `features.inlineStyles: false`;
+  `@formkit/auto-animate` route-scoped (local `vAutoAnimate` imports, not the module's global directive) unless it is
+  used broadly.
+- Prefer `URL.canParse()` / `URL.parse()` over constructor `try/catch` (`URL.parse()` when the object is needed, with a
+  `URL.canParse()` fallback in browser code). Their polyfill is `@teages/nuxt-legacy` `customPolyfills` +
+  `app/polyfills/url-static-methods.ts`; do not re-add `@vitejs/plugin-legacy` URL polyfill config (it does not load
+  that polyfill before the app entry).
+- Read [agent-docs/performance.md](agent-docs/performance.md) before performance work or running Lighthouse
+  (measurements behind each decision).
 
 ### PWA
 
@@ -217,8 +223,9 @@ the `@headlessui/tailwindcss` plugin.
   Server API calls are mocked in `test/server-mocks/plugin.ts`; Sentry is disabled in tests.
 - `@nuxt/test-utils` `$fetch` has no `.raw`: for redirects use its `fetch` with `{ redirect: 'manual' }`.
 - Vue warnings are stripped from the e2e build: assert on SSR HTML or on `collectConsoleProblems`.
-- Locale tests import locale lists from `config/i18n`; do not hardcode them.
-- Plain Vitest suites get no Nuxt runtime alias resolution: import app modules through relative paths.
+- Locale tests import `localeCodes`, `prefixedLocaleCodes`, `removedLocaleCodes` from `config/i18n`; do not hardcode them.
+- Plain Vitest suites get no Nuxt runtime alias resolution: keep repository/pure modules importable through relative
+  paths or import them directly from their app path.
 - For premium and PocketBase flows, use a real authenticated browser session for final investigation when possible.
 - Read [agent-docs/testing.md](agent-docs/testing.md) when writing, running or debugging tests.
 
@@ -252,14 +259,16 @@ A cached premium render once leaked a user's email and license and crashed hydra
 
 ### Premium Cloud Sync
 
-- Do not seed PocketBase from local defaults during initial load; only write premium cloud records after explicit user
-  edits. Empty saved-post cloud state means there are no saved posts.
+- Empty cloud state means "no user-authored cloud override": do not seed PocketBase from local defaults during initial
+  load; only write premium cloud records after explicit user edits. Empty saved-post cloud state means there are no
+  saved posts, unlike empty user-authored sync collections where local defaults can still apply.
 - Blocklist hiding is client-only: apply it in page-level computed rows (posts and saved-posts); do not mutate query
   pages in `select` with `selectedBlockList`.
 - In `/premium/saved-posts`, unsaving must not remove the row or prune cached infinite-query data.
 - Use PocketBase batch writes for multi-record replacement/reorder. VueUse `moveArrayElement()` applies on `nextTick`,
   so build reordered arrays synchronously before persisting.
-- No per-user owner scoping in `useState`; premium auth transitions reload the page.
+- Premium sync state needs no per-user owner scoping in `useState`: auth transitions in the dashboard/sign-in flow are
+  reload-backed, so rely on the page reload to clear memory state.
 - Read [agent-docs/premium-cloud-sync.md](agent-docs/premium-cloud-sync.md) before changing premium sync or debugging
   its performance (realtime echoes).
 
