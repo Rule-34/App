@@ -74,4 +74,19 @@ describe('App pages', async () => {
       expect(await page.textContent('h1')).toBe('Other sites')
     })
   })
+
+  describe('Premium page /premium', () => {
+    it('shows the image strip only for the VisualFirst variation', async () => {
+      const strip = '[data-testid="premium-visual-strip"]'
+
+      const visual = await createTrackedPage('/premium?pk_ab_test=VisualFirst')
+      await visual.waitForSelector(strip, { timeout: 20000 })
+      expect(await visual.locator(`${strip} img`).count()).toBe(4)
+
+      const original = await createTrackedPage('/premium?pk_ab_test=original')
+      await original.getByRole('heading', { level: 1 }).waitFor({ state: 'visible' })
+      await original.waitForLoadState('networkidle')
+      expect(await original.locator(strip).count()).toBe(0)
+    }, 60000)
+  })
 })

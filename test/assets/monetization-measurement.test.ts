@@ -28,7 +28,7 @@ describe('monetization measurement', () => {
     expect(premiumOffer).toContain('checkoutPrice: 59.64')
     expect(premiumOffer).toContain('selectedPaymentInterval.checkoutPrice')
     expect(experiments).not.toContain('sessionStorage')
-    expect(experiments).toContain("'original' | 'OfferFirst' | 'YearlyFocus'")
+    expect(experiments).toContain("'original' | 'OfferFirst' | 'VisualFirst'")
     expect(matomo).toContain("['enableLinkTracking']")
     expect(matomo.match(/\['enableLinkTracking'\]/g)).toHaveLength(1)
     expect(matomo).toContain('onNuxtReady(() =>')
