@@ -14,7 +14,7 @@
   } from '@headlessui/vue'
   import { project } from '~~/config/project'
 
-  const props = defineProps<{ variant: 'OfferFirst' | 'YearlyFocus' }>()
+  defineProps<{ variant: 'OfferFirst' | 'VisualFirst' }>()
 
   const { shouldShow, checkoutUrl } = useActivePromotion()
   const { t } = useI18n()
@@ -146,14 +146,7 @@
     }
   ])
 
-  const displayedPaymentIntervals = computed(() => {
-    if (props.variant !== 'YearlyFocus') {
-      return paymentIntervals.value
-    }
-
-    const yearly = paymentIntervals.value.find((interval) => interval.key === 'yearly')!
-    return [yearly, ...paymentIntervals.value.filter((interval) => interval !== yearly)]
-  })
+  const previews = [1, 2, 3, 4].map((n) => `/img/featured/rule34.xxx/top-${n}.jpg`)
 
   const faqs = computed(() => [
     { question: t('pages.premium.landingPage.faq1Question'), answer: t('pages.premium.landingPage.faq1Answer') },
@@ -246,6 +239,22 @@
   </ClientOnly>
 
   <main class="flex-1">
+    <div
+      v-if="variant === 'VisualFirst'"
+      class="container mx-auto grid max-w-6xl grid-cols-2 gap-2 px-4 pt-6 sm:grid-cols-4 sm:px-6 lg:px-8"
+      data-testid="premium-visual-strip"
+    >
+      <img
+        v-for="src in previews"
+        :key="src"
+        :src="src"
+        alt=""
+        class="aspect-[2/3] w-full rounded-xl object-cover"
+        height="600"
+        width="400"
+      />
+    </div>
+
     <div class="container mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-14 lg:px-8">
       <section
         id="pricing"
@@ -304,14 +313,9 @@
 
           <div class="mt-5 grid gap-4 sm:grid-cols-2">
             <article
-              v-for="interval in displayedPaymentIntervals"
+              v-for="interval in paymentIntervals"
               :key="interval.name"
-              :class="
-                props.variant === 'YearlyFocus' && interval.key === 'yearly'
-                  ? 'ring-2 ring-primary-600'
-                  : 'ring-1 ring-base-0/15'
-              "
-              class="relative flex min-h-64 flex-col rounded-2xl bg-base-1000/70 p-6 transition-colors hover:bg-base-0/5 hover:ring-base-0/30"
+              class="relative flex min-h-64 flex-col rounded-2xl bg-base-1000/70 p-6 ring-1 ring-base-0/15 transition-colors hover:bg-base-0/5 hover:ring-base-0/30"
             >
               <p
                 v-if="interval.originalPrice"

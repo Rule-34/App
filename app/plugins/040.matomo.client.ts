@@ -34,6 +34,12 @@ export default defineNuxtPlugin({
       })
     })
 
+    // The experiment needs Matomo's A/B code, so don't wait for interaction here
+    if (isPremiumLanding(location.pathname)) {
+      ensureMatomoLoaded()
+      return
+    }
+
     const { hasInteracted } = useInteractionDetector()
     const { schedule } = useIdleTask()
 
@@ -94,7 +100,7 @@ function loadAbTesting(_paq: MatomoQueue, premiumLandingVariation: { value: Prem
   _paq.push([
     'AbTesting::create',
     {
-      name: 'PremiumLandingV1',
+      name: 'PremiumLandingV2',
       percentage: 100,
       includedTargets: [{ attribute: 'url', inverted: '0', type: 'any', value: '' }],
       excludedTargets: [],
@@ -113,9 +119,9 @@ function loadAbTesting(_paq: MatomoQueue, premiumLandingVariation: { value: Prem
           }
         },
         {
-          name: 'YearlyFocus',
+          name: 'VisualFirst',
           activate: () => {
-            premiumLandingVariation.value = 'YearlyFocus'
+            premiumLandingVariation.value = 'VisualFirst'
           }
         }
       ]
