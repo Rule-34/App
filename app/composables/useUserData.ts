@@ -1,6 +1,6 @@
 export default function () {
   const { $pocketBase } = useNuxtApp()
-  const { subscription_expires_at, license, email } = usePocketbase()
+  const { subscription_expires_at, license, email, billing_source, email_status } = usePocketbase()
   const hydrated = useAuthHydrated()
 
   const hasPremiumAccess = computed(
@@ -49,6 +49,12 @@ export default function () {
 
         return license.value
       }
-    )
+    ),
+
+    /** Where the subscription was bought (PocketBase `billing_source`); empty for accounts provisioned before it. */
+    billingSource: computed(() => ($pocketBase.authStore.isValid ? billing_source.value : null)),
+
+    /** Mail deliverability of the account email (PocketBase `email_status`); usually empty. */
+    emailStatus: computed(() => ($pocketBase.authStore.isValid ? email_status.value : null))
   }
 }

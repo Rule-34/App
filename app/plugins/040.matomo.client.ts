@@ -6,6 +6,21 @@ type MatomoQueueItem = [string, ...unknown[]]
 type MatomoQueue = MatomoQueueItem[]
 type MatomoWindow = Window & { _paq?: MatomoQueue }
 
+const excludedQueryParams = [
+  'page',
+  'cursor',
+  'license',
+  'otp',
+  'otpId',
+  'code',
+  'state',
+  'scope',
+  'authuser',
+  'prompt',
+  'token',
+  'email'
+]
+
 /**
  * Track page view using Matomo
  * For the Script,
@@ -69,7 +84,8 @@ export default defineNuxtPlugin({
       _paq.push(['setDomains', ['*.r34.app']])
 
       _paq.push(['enableCrossDomainLinking'])
-      _paq.push(['setExcludedQueryParams', ['page', 'cursor']])
+      // Same list as the Matomo site setting: sign-in codes, tokens and emails never reach analytics
+      _paq.push(['setExcludedQueryParams', excludedQueryParams])
       _paq.push(['enableLinkTracking'])
 
       trackPageView(_paq, router.currentRoute.value.fullPath, premiumLandingVariation)

@@ -4,12 +4,22 @@
 
   const { $pocketBase } = useNuxtApp()
   const localePath = useLocalePath()
+  const router = useRouter()
   const { t } = useI18n()
   const { toast } = useLazyToast()
+  const { completeSignIn } = usePremiumSignIn()
+
+  /** Email first for everyone (the page is prerendered); the key form is the transition fallback. */
+  const mode = ref<'email' | 'key'>('email')
+  const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
 
   const formData = shallowRef({
     password: ''
   })
+
+  function goToDashboard() {
+    window.location.href = localePath({ path: '/premium/dashboard', query: { initialLogin: 'true' } })
+  }
 
   async function onSubmit() {
     const password = formData.value.password
@@ -32,22 +42,56 @@
       return
     }
 
-    window.location.href = localePath({ path: '/premium/dashboard', query: { initialLogin: 'true' } })
+    await completeSignIn('key')
+
+    goToDashboard()
   }
 
-  onNuxtReady(() => {
+  async function onEmailSignedIn(method: 'otp' | 'link') {
+    await completeSignIn(method)
+
+    goToDashboard()
+  }
+
+  function firstQueryValue(value: unknown) {
+    const first = Array.isArray(value) ? value[0] : value
+
+    return typeof first === 'string' ? first : ''
+  }
+
+  onNuxtReady(async () => {
     const route = useRoute()
-    const license = Array.isArray(route.query.license) ? route.query.license[0] : route.query.license
+    const license = firstQueryValue(route.query.license)
+    const otpId = firstQueryValue(route.query.otpId)
+    const otp = firstQueryValue(route.query.otp)
 
     if (route.query.authFailed) {
       toast.info(t('toasts.authFailed'))
     }
 
-    if (typeof license === 'string' && license) {
+    if (otpId && otp) {
       if ($pocketBase.authStore.isValid) {
         $pocketBase.authStore.clear()
       }
 
+      // Codes never stay in the address bar, history or analytics
+      const query = { ...route.query }
+      delete query.otpId
+      delete query.otp
+      await router.replace({ query })
+
+      mode.value = 'email'
+      await nextTick()
+      emailSignIn.value?.startFromLink(otpId, otp)
+      return
+    }
+
+    if (license) {
+      if ($pocketBase.authStore.isValid) {
+        $pocketBase.authStore.clear()
+      }
+
+      mode.value = 'key'
       formData.value.password = license
 
       onSubmit()
@@ -87,7 +131,16 @@
       </div>
 
       <div class="mt-24 sm:mx-auto sm:w-full sm:max-w-sm">
+        <PremiumEmailCodeSignIn
+          v-if="mode === 'email'"
+          ref="emailSignIn"
+          show-key-fallback
+          @signed-in="onEmailSignedIn"
+          @use-key="mode = 'key'"
+        />
+
         <form
+          v-else
           class="space-y-6"
           @submit.prevent="onSubmit"
         >
@@ -143,6 +196,18 @@
             </button>
           </div>
         </form>
+
+        <div class="mt-6 text-center text-sm">
+          <button
+            class="min-h-11 font-semibold hover:hover-text-util focus-visible:focus-outline-util"
+            type="button"
+            @click="mode = mode === 'email' ? 'key' : 'email'"
+          >
+            {{
+              mode === 'email' ? $t('pages.premium.signIn.useLicenseKey') : $t('pages.premium.signIn.useEmailInstead')
+            }}
+          </button>
+        </div>
 
         <p class="mt-10 text-center text-sm">
           {{ $t('pages.premium.signIn.notMember') }}

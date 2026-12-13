@@ -1,0 +1,305 @@
+import { describe, expect, it } from 'vitest'
+import { $fetch, setup, url } from '@nuxt/test-utils'
+import { defaultSetupConfig, useTrackedPageFactory, type TrackedPage } from '../helper'
+import {
+  addPocketBaseAuthCookie,
+  authRecord,
+  createPocketBaseMockState,
+  mockPocketBase,
+  type PocketBaseMockState
+} from '../pocketbase-mock'
+
+const dashboardUrl = /\/premium\/dashboard\?initialLogin=true/
+
+async function openSignIn(page: TrackedPage, pocketBase: PocketBaseMockState, path = '/premium/sign-in') {
+  await mockPocketBase(page, pocketBase)
+  await page.goto(url(path), { waitUntil: 'networkidle' })
+}
+
+async function requestCode(page: TrackedPage, email: string) {
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByRole('button', { name: 'Email me a sign-in code' }).click()
+  await page.locator('#otp').waitFor({ state: 'visible', timeout: 10000 })
+}
+
+const errorText = (page: TrackedPage) => page.getByRole('alert').textContent()
+
+describe('Premium sign-in and dashboard', async () => {
+  await setup(defaultSetupConfig)
+
+  const createTrackedPage = useTrackedPageFactory()
+
+  it('serves the email form to everyone, with the attributes browsers need to autofill', async () => {
+    const html = await $fetch<string>('/premium/sign-in')
+
+    expect(html).toMatch(/<input[^>]*id="email"[^>]*>/)
+
+    const emailInput = html.match(/<input[^>]*id="email"[^>]*>/)![0]
+    expect(emailInput).toContain('type="email"')
+    expect(emailInput).toContain('autocomplete="email"')
+    expect(emailInput).toContain('inputmode="email"')
+
+    // The key form is the fallback, not part of the shared HTML
+    expect(html).not.toContain('id="license"')
+  })
+
+  it('signs in with an emailed code: email, then code, then the dashboard', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await openSignIn(page, pocketBase)
+    await requestCode(page, '  Test@Example.COM ')
+
+    // Emails are case-insensitive: the request carries the normalized address
+    expect(pocketBase.otp.requestBodies).toEqual([{ email: 'test@example.com' }])
+
+    const codeInput = page.locator('#otp')
+    expect(await codeInput.getAttribute('autocomplete')).toBe('one-time-code')
+    expect(await codeInput.getAttribute('inputmode')).toBe('numeric')
+    expect(await codeInput.evaluate((input) => input === document.activeElement)).toBe(true)
+    await page.locator('form').getByText('If test@example.com has Premium').waitFor({ state: 'visible' })
+
+    // A pasted code with a space submits by itself
+    await codeInput.fill('123 456')
+
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
+    await page.getByRole('heading', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 10000 })
+
+    expect(pocketBase.otp.authBodies).toEqual([expect.objectContaining({ otpId: 'otp-1', password: '123456' })])
+    expect(pocketBase.loginEvents).toEqual([{ user: authRecord.id, method: 'otp' }])
+    expect(await page.evaluate(() => localStorage.getItem('premium-last-email'))).toBe(authRecord.email)
+
+    // Signed in by email on this device: no "check your email" banner
+    expect(await page.getByRole('heading', { name: 'Sign in with your email' }).count()).toBe(0)
+  }, 30000)
+
+  it('shows the same error for a wrong code and keeps the visitor on the code step', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await openSignIn(page, pocketBase)
+    await requestCode(page, 'test@example.com')
+    await page.locator('#otp').fill('000000')
+
+    await expect.poll(() => errorText(page), { timeout: 10000 }).toContain("That code didn't work")
+    expect(page.url()).toContain('/premium/sign-in')
+    expect(pocketBase.loginEvents).toEqual([])
+  }, 30000)
+
+  it('accepts the code from an older email after a resend', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    pocketBase.otp.olderCodes = { 'otp-old': '654321' }
+
+    await mockPocketBase(page, pocketBase)
+    // A code was requested over a minute ago, so "Send a new code" is available
+    await page.addInitScript(() => {
+      sessionStorage.setItem(
+        'premium-otp-pending',
+        JSON.stringify({
+          email: 'test@example.com',
+          otpId: 'otp-old',
+          previousOtpId: null,
+          sentAt: Date.now() - 61_000
+        })
+      )
+    })
+    await page.goto(url('/premium/sign-in'), { waitUntil: 'networkidle' })
+
+    await page.getByRole('button', { name: 'Send a new code' }).click()
+    await expect.poll(() => pocketBase.otp.issuedIds).toEqual(['otp-1'])
+
+    await page.locator('#otp').fill('654321')
+
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
+    expect(pocketBase.otp.authBodies.map((body) => body.otpId)).toEqual(['otp-1', 'otp-old'])
+  }, 30000)
+
+  it('starts over at the email step when the stored code has expired', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await mockPocketBase(page, pocketBase)
+    await page.addInitScript(() => {
+      sessionStorage.setItem(
+        'premium-otp-pending',
+        JSON.stringify({
+          email: 'test@example.com',
+          otpId: 'otp-old',
+          previousOtpId: null,
+          sentAt: Date.now() - 11 * 60_000
+        })
+      )
+    })
+    await page.goto(url('/premium/sign-in'), { waitUntil: 'networkidle' })
+
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).waitFor({ state: 'visible' })
+    expect(await page.locator('#otp').count()).toBe(0)
+  }, 30000)
+
+  it('asks for a new code when the email link has expired', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    // PocketBase answers an expired code with the same 400 as a wrong one
+    pocketBase.otp.code = '999999'
+
+    await openSignIn(page, pocketBase, '/premium/sign-in?otpId=link-otp&otp=123456')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+
+    await expect.poll(() => errorText(page), { timeout: 10000 }).toContain("That code didn't work")
+
+    await page.getByRole('button', { name: 'Send a new code' }).click()
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).waitFor({ state: 'visible' })
+  }, 30000)
+
+  it('explains rate limits on sending and on checking codes', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    pocketBase.otp.requestStatus = 429
+
+    await openSignIn(page, pocketBase)
+    await page.getByLabel('Email', { exact: true }).fill('test@example.com')
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click()
+
+    await expect.poll(() => errorText(page), { timeout: 10000 }).toContain('Please wait a minute')
+
+    pocketBase.otp.requestStatus = 200
+    pocketBase.otp.authStatus = 429
+    await requestCode(page, 'test@example.com')
+    await page.locator('#otp').fill('123456')
+
+    await expect.poll(() => errorText(page), { timeout: 10000 }).toContain('Too many tries')
+    await page.getByRole('button', { name: 'Send a new code' }).waitFor({ state: 'visible' })
+  }, 30000)
+
+  it('fills the code from the email link, clears it from the address bar, and waits for a press', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    // A signed-in visitor opening a link is not bounced to the dashboard before signing in as the link's user
+    await addPocketBaseAuthCookie(page, url('/'))
+    await openSignIn(page, pocketBase, '/premium/sign-in?otpId=link-otp&otp=123456')
+
+    await expect.poll(() => page.url()).not.toContain('otp')
+    expect(await page.locator('#otp').inputValue()).toBe('123456')
+
+    // Link scanners open links too: nothing is submitted until the visitor presses the button
+    expect(pocketBase.otp.authBodies).toEqual([])
+
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
+    expect(pocketBase.otp.authBodies).toEqual([expect.objectContaining({ otpId: 'link-otp', password: '123456' })])
+    expect(pocketBase.loginEvents).toEqual([{ user: authRecord.id, method: 'link' }])
+  }, 30000)
+
+  it('keeps the license key path working behind "Use license key instead"', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await openSignIn(page, pocketBase)
+    await page.getByRole('button', { name: 'Use license key instead' }).click()
+
+    // Same form as before: saved credentials (username "_" + key) still fill it
+    const username = page.locator('#username')
+    expect(await username.getAttribute('value')).toBe('_')
+    expect(await page.locator('#license').getAttribute('autocomplete')).toBe('current-password')
+
+    await page.locator('#license').fill('SHOP2-TEST-KEY')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
+    expect(pocketBase.requests).toContain('POST /api/collections/users/auth-with-password')
+    expect(pocketBase.loginEvents).toEqual([{ user: authRecord.id, method: 'key' }])
+
+    // Key users are asked to try their email
+    await page.getByRole('heading', { name: 'Sign in with your email' }).waitFor({ state: 'visible', timeout: 10000 })
+  }, 30000)
+
+  async function openDashboard(page: TrackedPage, pocketBase: PocketBaseMockState) {
+    await mockPocketBase(page, pocketBase)
+    await addPocketBaseAuthCookie(page, url('/'))
+    await page.addInitScript(() => {
+      const opened: string[] = []
+      ;(window as unknown as { openedUrls: string[] }).openedUrls = opened
+      window.open = (target) => {
+        opened.push(String(target))
+        return null
+      }
+    })
+    await page.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
+    await page.getByRole('heading', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 10000 })
+  }
+
+  const openedUrls = (page: TrackedPage) =>
+    page.evaluate(() => (window as unknown as { openedUrls: string[] }).openedUrls)
+
+  it('lets a key user check that email sign-in works, without leaving the dashboard', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await openDashboard(page, pocketBase)
+
+    await page.getByRole('button', { name: 'Check it works' }).click()
+
+    const emailInput = page.getByLabel('Email', { exact: true })
+    await emailInput.waitFor({ state: 'visible', timeout: 10000 })
+    expect(await emailInput.inputValue()).toBe(authRecord.email)
+    expect(await emailInput.getAttribute('readonly')).not.toBeNull()
+
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click()
+    await page.locator('#otp').fill('123456')
+
+    await page.getByText('All set. Next time, sign in with your email.').waitFor({ state: 'visible', timeout: 10000 })
+    expect(pocketBase.loginEvents).toEqual([{ user: authRecord.id, method: 'otp' }])
+  }, 30000)
+
+  it('warns when mail to the account email cannot be delivered', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState({ authRecord: { ...authRecord, email_status: 'bounced' } })
+
+    await openDashboard(page, pocketBase)
+
+    await page.getByRole('heading', { name: "We can't deliver email to you" }).waitFor({ state: 'visible' })
+    expect(await page.getByRole('button', { name: 'Check it works' }).count()).toBe(0)
+  }, 30000)
+
+  it('opens the billing portal from billing_source, even when the key prefix says otherwise', async () => {
+    const page = await createTrackedPage()
+    // Bought with Stripe first (SHOP2 key), then switched to Ko-fi: the key keeps its old prefix
+    const pocketBase = createPocketBaseMockState({
+      authRecord: { ...authRecord, username: 'SHOP2-OLD-KEY', billing_source: 'kofi' }
+    })
+
+    await openDashboard(page, pocketBase)
+    await page.getByRole('button', { name: 'Cancel or manage subscription' }).click()
+
+    await expect.poll(() => openedUrls(page)).toEqual(['https://ko-fi.com/account'])
+  }, 30000)
+
+  it('falls back to the key prefix when billing_source is empty', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState({ authRecord: { ...authRecord, username: 'SHOP2-OLD-KEY' } })
+
+    await openDashboard(page, pocketBase)
+    await page.getByRole('button', { name: 'Cancel or manage subscription' }).click()
+
+    await expect
+      .poll(() => openedUrls(page))
+      .toEqual(['https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/account'])
+  }, 30000)
+
+  it('sends platforms without a portal to support instead of the key prefix portal', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState({
+      authRecord: { ...authRecord, username: 'KOFI-OLD-KEY', billing_source: 'sellapp_llc' }
+    })
+
+    await openDashboard(page, pocketBase)
+
+    await page.getByRole('button', { name: 'Cancel or manage subscription' }).click()
+    await page.waitForTimeout(500)
+
+    expect(await openedUrls(page)).toEqual([])
+  }, 30000)
+})

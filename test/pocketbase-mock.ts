@@ -93,6 +93,20 @@ export type PocketBaseMockState = {
   blockListRecords: PocketBaseRecord[]
   delaySavedPostSummariesMs: number
   delaySavedPostMutationMs: number
+  /** Email-code sign-in: each request-otp call answers the next id; only `otp.code` with a known id signs in. */
+  otp: {
+    code: string
+    issuedIds: string[]
+    requestStatus: number
+    authStatus?: number
+    requestBodies: Record<string, unknown>[]
+    authBodies: Record<string, unknown>[]
+    /** Codes from earlier emails, still valid with their own id (PocketBase keeps unexpired OTPs). */
+    olderCodes: Record<string, string>
+  }
+  loginEvents: Record<string, unknown>[]
+  /** The signed-in user's record, e.g. with `billing_source` or `email_status`. */
+  authRecord: Record<string, unknown>
 }
 
 export function createPocketBaseMockState(overrides: Partial<PocketBaseMockState> = {}): PocketBaseMockState {
@@ -105,6 +119,9 @@ export function createPocketBaseMockState(overrides: Partial<PocketBaseMockState
     blockListRecords: [],
     delaySavedPostSummariesMs: 0,
     delaySavedPostMutationMs: 0,
+    otp: { code: '123456', issuedIds: [], requestStatus: 200, requestBodies: [], authBodies: [], olderCodes: {} },
+    authRecord,
+    loginEvents: [],
     ...overrides
   }
 }
@@ -118,12 +135,53 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
     state.requests.push(requestKey)
 
     if (requestUrl.pathname === '/api/collections/users/auth-with-password') {
-      await fulfillJson(route, { token: validPocketbaseToken, record: authRecord })
+      await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
+      return
+    }
+
+    if (requestUrl.pathname === '/api/collections/users/request-otp') {
+      state.otp.requestBodies.push(request.postDataJSON() as Record<string, unknown>)
+
+      if (state.otp.requestStatus !== 200) {
+        await fulfillJson(
+          route,
+          { status: state.otp.requestStatus, message: 'Mock OTP request error' },
+          state.otp.requestStatus
+        )
+        return
+      }
+
+      const otpId = `otp-${state.otp.issuedIds.length + 1}`
+      state.otp.issuedIds.push(otpId)
+      await fulfillJson(route, { otpId })
+      return
+    }
+
+    if (requestUrl.pathname === '/api/collections/users/auth-with-otp') {
+      const body = request.postDataJSON() as { otpId?: string; password?: string }
+      state.otp.authBodies.push(body)
+
+      if (state.otp.authStatus) {
+        await fulfillJson(route, { status: state.otp.authStatus, message: 'Mock OTP auth error' }, state.otp.authStatus)
+        return
+      }
+
+      // Like PocketBase, only the newest code works with its own id, and a wrong or expired code is the same 400
+      const isNewest = body.otpId === state.otp.issuedIds.at(-1)
+      const isValidLink = body.otpId === 'link-otp' && body.password === state.otp.code
+      const isOlderCode = Boolean(body.otpId && state.otp.olderCodes[body.otpId] === body.password)
+
+      if ((isNewest && body.password === state.otp.code) || isValidLink || isOlderCode) {
+        await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
+        return
+      }
+
+      await fulfillJson(route, { status: 400, message: 'Failed to authenticate.' }, 400)
       return
     }
 
     if (requestUrl.pathname === '/api/collections/users/auth-refresh') {
-      await fulfillJson(route, { token: validPocketbaseToken, record: authRecord })
+      await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
       return
     }
 
@@ -399,6 +457,12 @@ function createCollectionRecord(state: PocketBaseMockState, collectionName: stri
     })
 
     return { status: 200, body: record }
+  }
+
+  if (collectionName === 'login_events') {
+    state.loginEvents.push(payload)
+
+    return { status: 200, body: { ...payload, id: `login-event-${state.loginEvents.length}` } }
   }
 
   if (collectionName === 'tag_collections') {
