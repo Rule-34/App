@@ -228,7 +228,7 @@
         "billingDescription": "Cần hủy, cập nhật thanh toán hoặc tìm giao dịch mua? Mở nền tảng nơi bạn đã mua Premium.",
         "cancelOrManageSubscription": "Hủy hoặc quản lý đăng ký",
         "cancellationSupportEmailSubject": "Hỗ trợ hủy đăng ký Premium của tôi",
-        "cancellationSupportEmailBody": "Xin chào, tôi cần trợ giúp để hủy hoặc quản lý đăng ký Premium của mình.\n\nEmail tài khoản: {email}",
+        "cancellationSupportEmailBody": "Xin chào, tôi cần trợ giúp để hủy hoặc quản lý đăng ký Premium của mình.\n\nEmail tài khoản: {email}\nGiấy phép: {license}\nID tài khoản: {id}",
         "emailSignInTitle": "Đăng nhập bằng email",
         "emailSignInText": "Sắp tới, bạn sẽ đăng nhập bằng {email} và một mã chúng tôi gửi qua email, thay cho khóa giấy phép. Hãy kiểm tra xem email của chúng tôi có đến được với bạn không.",
         "emailSignInCheck": "Kiểm tra ngay",

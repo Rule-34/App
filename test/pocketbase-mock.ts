@@ -12,6 +12,7 @@ export const authRecord = {
   id: 'test-user',
   email: 'test@example.com',
   username: 'test-user',
+  verified: true,
   subscription_expires_at: '2099-12-31T00:00:00.000Z'
 }
 
@@ -101,9 +102,10 @@ export type PocketBaseMockState = {
     authStatus?: number
     requestBodies: Record<string, unknown>[]
     authBodies: Record<string, unknown>[]
-    /** Codes from earlier emails, still valid with their own id (PocketBase keeps unexpired OTPs). */
-    olderCodes: Record<string, string>
+    /** The `via` query of each auth-with-otp call: the server-side login event's method. */
+    authVia: (string | null)[]
   }
+  /** Browser writes to `login_events`; PocketBase records them itself, so this stays empty. */
   loginEvents: Record<string, unknown>[]
   /** The signed-in user's record, e.g. with `billing_source` or `email_status`. */
   authRecord: Record<string, unknown>
@@ -119,7 +121,7 @@ export function createPocketBaseMockState(overrides: Partial<PocketBaseMockState
     blockListRecords: [],
     delaySavedPostSummariesMs: 0,
     delaySavedPostMutationMs: 0,
-    otp: { code: '123456', issuedIds: [], requestStatus: 200, requestBodies: [], authBodies: [], olderCodes: {} },
+    otp: { code: '123456', issuedIds: [], requestStatus: 200, requestBodies: [], authBodies: [], authVia: [] },
     authRecord,
     loginEvents: [],
     ...overrides
@@ -160,18 +162,18 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
     if (requestUrl.pathname === '/api/collections/users/auth-with-otp') {
       const body = request.postDataJSON() as { otpId?: string; password?: string }
       state.otp.authBodies.push(body)
+      state.otp.authVia.push(requestUrl.searchParams.get('via'))
 
       if (state.otp.authStatus) {
         await fulfillJson(route, { status: state.otp.authStatus, message: 'Mock OTP auth error' }, state.otp.authStatus)
         return
       }
 
-      // Like PocketBase, only the newest code works with its own id, and a wrong or expired code is the same 400
+      // Only the newest code works with its own id, and a wrong or expired code is the same 400
       const isNewest = body.otpId === state.otp.issuedIds.at(-1)
       const isValidLink = body.otpId === 'link-otp' && body.password === state.otp.code
-      const isOlderCode = Boolean(body.otpId && state.otp.olderCodes[body.otpId] === body.password)
 
-      if ((isNewest && body.password === state.otp.code) || isValidLink || isOlderCode) {
+      if ((isNewest && body.password === state.otp.code) || isValidLink) {
         await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
         return
       }

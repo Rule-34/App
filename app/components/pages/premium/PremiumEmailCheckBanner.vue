@@ -7,16 +7,19 @@
     emailStatus: string | null
   }>()
 
+  const { $pocketBase } = useNuxtApp()
   const { t } = useI18n()
   const { completeSignIn } = usePremiumSignIn()
 
   /** Read after mount: localStorage is client-only. */
   const lastMethod = ref<string | null>(null)
+  const isVerified = ref(false)
   const isMounted = ref(false)
   const state = ref<'idle' | 'checking' | 'done'>('idle')
 
   onMounted(() => {
     lastMethod.value = safeLocalStorageGet(premiumLastMethodKey)
+    isVerified.value = $pocketBase.authStore.record?.verified === true
     isMounted.value = true
   })
 
@@ -25,17 +28,22 @@
   /** Everyone signed in before email codes existed used a key, so an unknown method counts as a key. */
   const usesEmail = computed(() => lastMethod.value === 'otp' || lastMethod.value === 'link')
 
+  /**
+   * PocketBase replaces the password (the license key) of an unverified account on its first code sign-in. Never offer
+   * the check to those accounts: the key must keep working until keys are retired.
+   */
+  const canCheck = computed(() => isVerified.value && !usesEmail.value)
+
   const isVisible = computed(
-    () =>
-      isMounted.value && Boolean(props.email) && (isUndeliverable.value || !usesEmail.value || state.value === 'done')
+    () => isMounted.value && Boolean(props.email) && (isUndeliverable.value || canCheck.value || state.value === 'done')
   )
 
   const supportHref = computed(
     () => `mailto:${project.email}?subject=${encodeURIComponent(t('pages.premium.signIn.supportEmailSubject'))}`
   )
 
-  async function onSignedIn() {
-    await completeSignIn('otp')
+  function onSignedIn() {
+    completeSignIn('otp')
     lastMethod.value = 'otp'
     state.value = 'done'
   }

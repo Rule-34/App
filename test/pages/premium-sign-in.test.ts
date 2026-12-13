@@ -66,7 +66,9 @@ describe('Premium sign-in and dashboard', async () => {
     await page.getByRole('heading', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 10000 })
 
     expect(pocketBase.otp.authBodies).toEqual([expect.objectContaining({ otpId: 'otp-1', password: '123456' })])
-    expect(pocketBase.loginEvents).toEqual([{ user: authRecord.id, method: 'otp' }])
+    // PocketBase records the login event itself; the browser only labels the method
+    expect(pocketBase.otp.authVia).toEqual(['otp'])
+    expect(pocketBase.loginEvents).toEqual([])
     expect(await page.evaluate(() => localStorage.getItem('premium-last-email'))).toBe(authRecord.email)
 
     // Signed in by email on this device: no "check your email" banner
@@ -83,13 +85,11 @@ describe('Premium sign-in and dashboard', async () => {
 
     await expect.poll(() => errorText(page), { timeout: 10000 }).toContain("That code didn't work")
     expect(page.url()).toContain('/premium/sign-in')
-    expect(pocketBase.loginEvents).toEqual([])
   }, 30000)
 
-  it('accepts the code from an older email after a resend', async () => {
+  it('checks each code once, against the newest email only', async () => {
     const page = await createTrackedPage()
     const pocketBase = createPocketBaseMockState()
-    pocketBase.otp.olderCodes = { 'otp-old': '654321' }
 
     await mockPocketBase(page, pocketBase)
     // A code was requested over a minute ago, so "Send a new code" is available
@@ -99,7 +99,6 @@ describe('Premium sign-in and dashboard', async () => {
         JSON.stringify({
           email: 'test@example.com',
           otpId: 'otp-old',
-          previousOtpId: null,
           sentAt: Date.now() - 61_000
         })
       )
@@ -109,10 +108,11 @@ describe('Premium sign-in and dashboard', async () => {
     await page.getByRole('button', { name: 'Send a new code' }).click()
     await expect.poll(() => pocketBase.otp.issuedIds).toEqual(['otp-1'])
 
+    // The older email's code: every try counts against the account's limit, so it is not retried with the old id
     await page.locator('#otp').fill('654321')
 
-    await page.waitForURL(dashboardUrl, { timeout: 10000 })
-    expect(pocketBase.otp.authBodies.map((body) => body.otpId)).toEqual(['otp-1', 'otp-old'])
+    await expect.poll(() => errorText(page), { timeout: 10000 }).toContain('Use the code from the newest email')
+    expect(pocketBase.otp.authBodies.map((body) => body.otpId)).toEqual(['otp-1'])
   }, 30000)
 
   it('starts over at the email step when the stored code has expired', async () => {
@@ -126,7 +126,6 @@ describe('Premium sign-in and dashboard', async () => {
         JSON.stringify({
           email: 'test@example.com',
           otpId: 'otp-old',
-          previousOtpId: null,
           sentAt: Date.now() - 11 * 60_000
         })
       )
@@ -190,7 +189,32 @@ describe('Premium sign-in and dashboard', async () => {
 
     await page.waitForURL(dashboardUrl, { timeout: 10000 })
     expect(pocketBase.otp.authBodies).toEqual([expect.objectContaining({ otpId: 'link-otp', password: '123456' })])
-    expect(pocketBase.loginEvents).toEqual([{ user: authRecord.id, method: 'link' }])
+    expect(pocketBase.otp.authVia).toEqual(['link'])
+  }, 30000)
+
+  it('reads the code after # too, and an old link never signs anyone out', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    // A used or expired code is the same 400 as a wrong one
+    pocketBase.otp.code = '999999'
+
+    await addPocketBaseAuthCookie(page, url('/'))
+    await openSignIn(page, pocketBase, '/premium/sign-in#otpId=link-otp&otp=123456')
+
+    await expect.poll(() => page.url()).not.toContain('otp')
+    expect(await page.locator('#otp').inputValue()).toBe('123456')
+    expect(page.url()).toContain('/premium/sign-in')
+
+    // Opening the link alone keeps the session
+    expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toContain(authRecord.id)
+
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect.poll(() => errorText(page), { timeout: 10000 }).toContain("That code didn't work")
+
+    // A failed code keeps it too
+    expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toContain(authRecord.id)
+    await page.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
+    await page.getByRole('heading', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 10000 })
   }, 30000)
 
   it('keeps the license key path working behind "Use license key instead"', async () => {
@@ -210,7 +234,7 @@ describe('Premium sign-in and dashboard', async () => {
 
     await page.waitForURL(dashboardUrl, { timeout: 10000 })
     expect(pocketBase.requests).toContain('POST /api/collections/users/auth-with-password')
-    expect(pocketBase.loginEvents).toEqual([{ user: authRecord.id, method: 'key' }])
+    expect(pocketBase.loginEvents).toEqual([])
 
     // Key users are asked to try their email
     await page.getByRole('heading', { name: 'Sign in with your email' }).waitFor({ state: 'visible', timeout: 10000 })
@@ -251,7 +275,40 @@ describe('Premium sign-in and dashboard', async () => {
     await page.locator('#otp').fill('123456')
 
     await page.getByText('All set. Next time, sign in with your email.').waitFor({ state: 'visible', timeout: 10000 })
-    expect(pocketBase.loginEvents).toEqual([{ user: authRecord.id, method: 'otp' }])
+    expect(pocketBase.otp.authVia).toEqual(['otp'])
+  }, 30000)
+
+  it('never offers the code check to an unverified account, whose key the first code sign-in would replace', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState({ authRecord: { ...authRecord, verified: false } })
+
+    await openDashboard(page, pocketBase)
+
+    expect(await page.getByRole('heading', { name: 'Sign in with your email' }).count()).toBe(0)
+    expect(await page.getByRole('button', { name: 'Check it works' }).count()).toBe(0)
+  }, 30000)
+
+  it('forgets the remembered email on sign out, for shared devices', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1')
+        localStorage.setItem('premium-last-email', 'test@example.com')
+        localStorage.setItem('premium-last-method', 'otp')
+      }
+    })
+    await openDashboard(page, pocketBase)
+
+    await page.getByRole('button', { name: 'Sign out' }).click()
+
+    // The test's auth cookie comes back on the next page load, so read storage whatever page this lands on
+    const remembered = () =>
+      page
+        .evaluate(() => [localStorage.getItem('premium-last-email'), localStorage.getItem('premium-last-method')])
+        .catch(() => 'navigating')
+    await expect.poll(remembered, { timeout: 10000 }).toEqual([null, null])
   }, 30000)
 
   it('warns when mail to the account email cannot be delivered', async () => {
@@ -280,6 +337,20 @@ describe('Premium sign-in and dashboard', async () => {
   it('falls back to the key prefix when billing_source is empty', async () => {
     const page = await createTrackedPage()
     const pocketBase = createPocketBaseMockState({ authRecord: { ...authRecord, username: 'SHOP2-OLD-KEY' } })
+
+    await openDashboard(page, pocketBase)
+    await page.getByRole('button', { name: 'Cancel or manage subscription' }).click()
+
+    await expect
+      .poll(() => openedUrls(page))
+      .toEqual(['https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/account'])
+  }, 30000)
+
+  it('falls back to the key prefix when billing_source is a value this build does not know', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState({
+      authRecord: { ...authRecord, username: 'SHOP2-OLD-KEY', billing_source: 'paddle' }
+    })
 
     await openDashboard(page, pocketBase)
     await page.getByRole('button', { name: 'Cancel or manage subscription' }).click()

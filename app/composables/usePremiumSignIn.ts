@@ -71,14 +71,38 @@ export function forgetPremiumSignIn() {
   }
 }
 
+type RouteLike = { query: Record<string, unknown>; hash: string }
+
+function firstString(value: unknown) {
+  const first = Array.isArray(value) ? value[0] : value
+
+  return typeof first === 'string' ? first : ''
+}
+
+/**
+ * The sign-in email's button opens `/premium/sign-in#otpId=…&otp=…`. The older `?otpId=…&otp=…` form keeps working
+ * for emails sent before the template moved the code after `#` (a fragment never reaches servers or CDN logs).
+ */
+export function readSignInCodeLink(route: RouteLike) {
+  const hash = new URLSearchParams(route.hash.replace(/^#/, ''))
+  const otpId = hash.get('otpId') || firstString(route.query.otpId)
+  const otp = hash.get('otp') || firstString(route.query.otp)
+
+  return otpId && otp ? { otpId, otp } : null
+}
+
+export function hasSignInCodeLink(route: RouteLike) {
+  return Boolean(route.query.otpId) || new URLSearchParams(route.hash.replace(/^#/, '')).has('otpId')
+}
+
 export default function usePremiumSignIn() {
   const { $pocketBase } = useNuxtApp()
 
   /**
-   * Remembers the sign-in on this device and records the first use of each method in `login_events`, which tells us
-   * who can already sign in by email before keys go away. Best effort: it never blocks or fails a sign-in.
+   * Remembers the sign-in on this device. `login_events` (who can already sign in by email before keys go away) is
+   * recorded by PocketBase itself, in `pocketbase/pb_hooks/login_events.pb.js`.
    */
-  async function completeSignIn(method: PremiumLoginMethod) {
+  function completeSignIn(method: PremiumLoginMethod) {
     const record = $pocketBase.authStore.record
 
     safeLocalStorageSet(premiumLastMethodKey, method)
@@ -86,19 +110,6 @@ export default function usePremiumSignIn() {
     if (typeof record?.email === 'string' && record.email) {
       safeLocalStorageSet(premiumLastEmailKey, normalizeEmail(record.email))
     }
-
-    if (!record?.id) {
-      return
-    }
-
-    // One row per user and method (unique index), so a repeat answers 400; ignore it.
-    // `keepalive` lets the request finish while the page reloads into the dashboard.
-    const write = $pocketBase
-      .collection('login_events')
-      .create({ user: record.id, method }, { requestKey: null, keepalive: true })
-      .catch(() => undefined)
-
-    await Promise.race([write, new Promise((resolve) => setTimeout(resolve, 500))])
   }
 
   return { completeSignIn }

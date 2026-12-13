@@ -228,7 +228,7 @@
         "billingDescription": "Möchtest du kündigen, die Zahlung aktualisieren oder deinen Kauf finden? Öffne die Plattform, auf der du Premium gekauft hast.",
         "cancelOrManageSubscription": "Abo kündigen oder verwalten",
         "cancellationSupportEmailSubject": "Hilfe beim Kündigen meines Premium-Abos",
-        "cancellationSupportEmailBody": "Hallo, ich brauche Hilfe beim Kündigen oder Verwalten meines Premium-Abos.\n\nKonto-E-Mail: {email}",
+        "cancellationSupportEmailBody": "Hallo, ich brauche Hilfe beim Kündigen oder Verwalten meines Premium-Abos.\n\nKonto-E-Mail: {email}\nLizenz: {license}\nKonto-ID: {id}",
         "emailSignInTitle": "Mit deiner E-Mail anmelden",
         "emailSignInText": "Bald meldest du dich statt mit einem Lizenzschlüssel mit {email} und einem Code an, den wir dir per E-Mail schicken. Prüfe, ob unsere E-Mails bei dir ankommen.",
         "emailSignInCheck": "Jetzt testen",

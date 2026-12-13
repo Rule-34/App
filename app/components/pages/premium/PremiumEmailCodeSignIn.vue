@@ -30,7 +30,6 @@
   type PendingOtp = {
     email: string
     otpId: string
-    previousOtpId: string | null
     sentAt: number
   }
 
@@ -150,21 +149,16 @@
     try {
       // The same answer for every address, so the page never reveals who has Premium
       const { otpId } = await $pocketBase.collection('users').requestOTP(cleanEmail, { requestKey: null })
-      const previous = pending.value?.email === cleanEmail ? pending.value : null
+      const isResend = pending.value?.email === cleanEmail
 
-      pending.value = {
-        email: cleanEmail,
-        otpId,
-        previousOtpId: previous && Date.now() - previous.sentAt < otpLifetimeMs ? previous.otpId : null,
-        sentAt: Date.now()
-      }
+      pending.value = { email: cleanEmail, otpId, sentAt: Date.now() }
       now.value = Date.now()
       writePending(pending.value)
 
       email.value = cleanEmail
       needsNewCode.value = false
       linkOtpId.value = null
-      statusMessage.value = previous
+      statusMessage.value = isResend
         ? t('pages.premium.signIn.newCodeSent')
         : t('pages.premium.signIn.codeSent', { email: cleanEmail })
       step.value = 'code'
@@ -208,20 +202,11 @@
     isBusy.value = true
 
     try {
-      try {
-        await $pocketBase.collection('users').authWithOTP(otpId, digits, { requestKey: null })
-      } catch (error) {
-        // A resend makes a new id, but the older email's code still works with its own id
-        const previousOtpId = linkOtpId.value ? null : pending.value?.previousOtpId
-
-        if (errorStatus(error) !== 400 || !previousOtpId) {
-          throw error
-        }
-
-        await $pocketBase.collection('users').authWithOTP(previousOtpId, digits, { requestKey: null })
-      }
-
       const method = linkOtpId.value ? 'link' : 'otp'
+
+      // One try per code: each wrong code counts against the account's limit, so an older email's code is not retried
+      // with its own id. The page asks for the code from the newest email. `via` labels the server-side login event.
+      await $pocketBase.collection('users').authWithOTP(otpId, digits, { requestKey: null, query: { via: method } })
 
       writePending(null)
       emit('signedIn', method)

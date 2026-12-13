@@ -43,14 +43,13 @@
       return
     }
 
-    // Best effort: never keep a signed-in visitor on this page
-    await completeSignIn('key').catch(() => undefined)
+    completeSignIn('key')
 
     goToDashboard()
   }
 
-  async function onEmailSignedIn(method: 'otp' | 'link') {
-    await completeSignIn(method).catch(() => undefined)
+  function onEmailSignedIn(method: 'otp' | 'link') {
+    completeSignIn(method)
 
     goToDashboard()
   }
@@ -64,27 +63,25 @@
   onNuxtReady(async () => {
     const route = useRoute()
     const license = firstQueryValue(route.query.license)
-    const otpId = firstQueryValue(route.query.otpId)
-    const otp = firstQueryValue(route.query.otp)
+    const link = readSignInCodeLink(route)
 
     if (route.query.authFailed) {
       toast.info(t('toasts.authFailed'))
     }
 
-    if (otpId && otp) {
-      if ($pocketBase.authStore.isValid) {
-        $pocketBase.authStore.clear()
-      }
-
-      // Codes never stay in the address bar, history or analytics
+    if (link || hasSignInCodeLink(route)) {
+      // Codes never stay in the address bar, history or analytics. The current session stays until the code is
+      // accepted: an old or used link must not sign anyone out.
       const query = { ...route.query }
       delete query.otpId
       delete query.otp
-      await router.replace({ query })
+      await router.replace({ query, hash: '' })
+    }
 
+    if (link) {
       mode.value = 'email'
       await nextTick()
-      emailSignIn.value?.startFromLink(otpId, otp)
+      emailSignIn.value?.startFromLink(link.otpId, link.otp)
       return
     }
 

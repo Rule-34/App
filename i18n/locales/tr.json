@@ -228,7 +228,7 @@
         "billingDescription": "İptal etmek, ödemeyi güncellemek veya satın alımını bulmak mı istiyorsun? Premium aldığın platformu aç.",
         "cancelOrManageSubscription": "Aboneliği iptal et veya yönet",
         "cancellationSupportEmailSubject": "Premium aboneliğimi iptal etme yardımı",
-        "cancellationSupportEmailBody": "Merhaba, Premium aboneliğimi iptal etmek veya yönetmek için yardıma ihtiyacım var.\n\nHesap e-postası: {email}",
+        "cancellationSupportEmailBody": "Merhaba, Premium aboneliğimi iptal etmek veya yönetmek için yardıma ihtiyacım var.\n\nHesap e-postası: {email}\nLisans: {license}\nHesap kimliği: {id}",
         "emailSignInTitle": "E-postanızla oturum açın",
         "emailSignInText": "Yakında lisans anahtarı yerine {email} ve e-postayla gönderdiğimiz bir kodla oturum açacaksınız. E-postalarımızın size ulaştığını kontrol edin.",
         "emailSignInCheck": "Şimdi dene",

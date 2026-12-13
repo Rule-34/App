@@ -228,7 +228,7 @@
         "billingDescription": "需要取消、更新付款或查找购买记录？请打开你购买 Premium 的平台。",
         "cancelOrManageSubscription": "取消或管理订阅",
         "cancellationSupportEmailSubject": "帮助取消我的 Premium 订阅",
-        "cancellationSupportEmailBody": "你好，我需要帮助取消或管理我的 Premium 订阅。\n\n账户邮箱：{email}",
+        "cancellationSupportEmailBody": "你好，我需要帮助取消或管理我的 Premium 订阅。\n\n账户邮箱：{email}\n许可证：{license}\n账户 ID：{id}",
         "emailSignInTitle": "使用电子邮件登录",
         "emailSignInText": "很快，您将使用 {email} 和我们通过邮件发送的验证码登录，而不再使用许可证密钥。请确认您能收到我们的邮件。",
         "emailSignInCheck": "立即检查",

@@ -32,14 +32,15 @@ const BILLING_SOURCE_PLATFORMS: Record<string, Platform | undefined> = {
 }
 
 /**
- * Where the subscription is managed. `billing_source` wins when set: someone who switched platforms keeps the key, and
- * so the key prefix, of their first purchase. The key prefix is only the fallback for accounts without it.
+ * Where the subscription is managed. A known `billing_source` wins: someone who switched platforms keeps the key, and
+ * so the key prefix, of their first purchase. The key prefix is the fallback for accounts without it, or with a value
+ * this build doesn't know yet.
  */
 export function resolvePurchasePlatform(
   billingSource: string | null | undefined,
   license: string | null
 ): Platform | undefined {
-  if (billingSource) {
+  if (billingSource && Object.prototype.hasOwnProperty.call(BILLING_SOURCE_PLATFORMS, billingSource)) {
     return BILLING_SOURCE_PLATFORMS[billingSource]
   }
 

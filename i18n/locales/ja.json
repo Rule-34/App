@@ -228,7 +228,7 @@
         "billingDescription": "解約、支払いの更新、購入情報の確認が必要ですか？Premiumを購入したプラットフォームを開いてください。",
         "cancelOrManageSubscription": "サブスクリプションを解約または管理",
         "cancellationSupportEmailSubject": "Premiumサブスクリプション解約のサポート依頼",
-        "cancellationSupportEmailBody": "こんにちは。Premiumサブスクリプションの解約または管理についてサポートが必要です。\n\nアカウントメール: {email}",
+        "cancellationSupportEmailBody": "こんにちは。Premiumサブスクリプションの解約または管理についてサポートが必要です。\n\nアカウントメール: {email}\nライセンス: {license}\nアカウントID: {id}",
         "emailSignInTitle": "メールでサインイン",
         "emailSignInText": "まもなく、ライセンスキーの代わりに {email} とメールで届くコードでサインインするようになります。メールが届くか確認してください。",
         "emailSignInCheck": "今すぐ確認",

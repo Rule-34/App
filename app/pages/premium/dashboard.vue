@@ -65,6 +65,8 @@
   async function signOut() {
     // Log out from pocketbase
     $pocketBase.authStore.clear()
+    // Shared devices: the next person must not see this account's email pre-filled
+    forgetPremiumSignIn()
 
     window.location.href = localePath('/premium/sign-in')
   }
@@ -75,7 +77,10 @@
   const cancellationSupportEmailHref = computed(() => {
     const subject = t('pages.premium.dashboard.cancellationSupportEmailSubject')
     const body = t('pages.premium.dashboard.cancellationSupportEmailBody', {
-      email: email.value || '?'
+      email: email.value || '?',
+      license: license.value || '?',
+      // Accounts without an email still need an identifier support can look up
+      id: $pocketBase.authStore.record?.id || '?'
     })
 
     return `mailto:${project.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
@@ -124,8 +129,7 @@
       `${t('pages.premium.dashboard.deleteAccountConfirm', { value: confirmationValue })}\n\n${t('pages.premium.dashboard.deleteAccountBillingNote')}`
     )
 
-    // Emails are case-insensitive, so is this confirmation
-    if (confirmedValue?.trim().toLowerCase() !== confirmationValue.toLowerCase()) {
+    if (confirmedValue !== confirmationValue) {
       toast.error(t('toasts.accountDeletionCancelled'))
       return
     }

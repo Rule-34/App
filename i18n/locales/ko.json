@@ -228,7 +228,7 @@
         "billingDescription": "취소, 결제 업데이트 또는 구매 확인이 필요하신가요? Premium을 구매한 플랫폼을 여세요.",
         "cancelOrManageSubscription": "구독 취소 또는 관리",
         "cancellationSupportEmailSubject": "Premium 구독 취소 도움 요청",
-        "cancellationSupportEmailBody": "안녕하세요. Premium 구독을 취소하거나 관리하는 데 도움이 필요합니다.\n\n계정 이메일: {email}",
+        "cancellationSupportEmailBody": "안녕하세요. Premium 구독을 취소하거나 관리하는 데 도움이 필요합니다.\n\n계정 이메일: {email}\n라이선스: {license}\n계정 ID: {id}",
         "emailSignInTitle": "이메일로 로그인하세요",
         "emailSignInText": "곧 라이센스 키 대신 {email}과(와) 이메일로 받은 코드로 로그인하게 됩니다. 저희 이메일이 잘 도착하는지 확인하세요.",
         "emailSignInCheck": "지금 확인",

@@ -228,7 +228,7 @@
         "billingDescription": "Need to cancel, update payment, or find your purchase? Open the platform where you bought Premium.",
         "cancelOrManageSubscription": "Cancel or manage subscription",
         "cancellationSupportEmailSubject": "Help cancelling my Premium subscription",
-        "cancellationSupportEmailBody": "Hi, I need help cancelling or managing my Premium subscription.\n\nAccount email: {email}",
+        "cancellationSupportEmailBody": "Hi, I need help cancelling or managing my Premium subscription.\n\nAccount email: {email}\nLicense: {license}\nAccount ID: {id}",
         "emailSignInTitle": "Sign in with your email",
         "emailSignInText": "Soon you'll sign in with {email} and a code we email you, instead of a license key. Check that our emails reach you.",
         "emailSignInCheck": "Check it works",

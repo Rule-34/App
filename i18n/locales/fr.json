@@ -228,7 +228,7 @@
         "billingDescription": "Besoin d'annuler, de mettre à jour le paiement ou de retrouver votre achat ? Ouvrez la plateforme où vous avez acheté Premium.",
         "cancelOrManageSubscription": "Annuler ou gérer l'abonnement",
         "cancellationSupportEmailSubject": "Aide pour annuler mon abonnement Premium",
-        "cancellationSupportEmailBody": "Bonjour, j'ai besoin d'aide pour annuler ou gérer mon abonnement Premium.\n\nE-mail du compte : {email}",
+        "cancellationSupportEmailBody": "Bonjour, j'ai besoin d'aide pour annuler ou gérer mon abonnement Premium.\n\nE-mail du compte : {email}\nLicence : {license}\nID du compte : {id}",
         "emailSignInTitle": "Connecte-toi avec ton e-mail",
         "emailSignInText": "Bientôt, tu te connecteras avec {email} et un code envoyé par e-mail, au lieu d'une clé de licence. Vérifie que nos e-mails te parviennent.",
         "emailSignInCheck": "Vérifier que ça marche",

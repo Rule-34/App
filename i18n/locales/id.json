@@ -228,7 +228,7 @@
         "billingDescription": "Perlu membatalkan, memperbarui pembayaran, atau menemukan pembelian? Buka platform tempat Anda membeli Premium.",
         "cancelOrManageSubscription": "Batalkan atau kelola langganan",
         "cancellationSupportEmailSubject": "Bantuan membatalkan langganan Premium saya",
-        "cancellationSupportEmailBody": "Halo, saya perlu bantuan untuk membatalkan atau mengelola langganan Premium saya.\n\nEmail akun: {email}",
+        "cancellationSupportEmailBody": "Halo, saya perlu bantuan untuk membatalkan atau mengelola langganan Premium saya.\n\nEmail akun: {email}\nLisensi: {license}\nID akun: {id}",
         "emailSignInTitle": "Masuk dengan email Anda",
         "emailSignInText": "Sebentar lagi Anda akan masuk dengan {email} dan kode yang kami kirim lewat email, bukan dengan kunci lisensi. Pastikan email kami sampai kepada Anda.",
         "emailSignInCheck": "Coba sekarang",
