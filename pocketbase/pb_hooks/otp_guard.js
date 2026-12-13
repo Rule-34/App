@@ -4,8 +4,9 @@
  * Shared code for `otp_guard.pb.js`. PocketBase runs every hook handler in its own VM, so handlers can't see this
  * file's scope; each one `require`s it.
  *
- * All counters live in `$app.store()` (memory). A restart clears them, which at worst gives an attacker one fresh
- * allowance per restart.
+ * All counters live in `$app.store()` (memory). A restart clears them, which gives an attacker one fresh allowance per
+ * restart. It also forgets the dummy ids: for ids issued in the 10 minutes before it, a real one still reaches 429 while
+ * an unknown one stays at 400. Accepted, so nothing is persisted.
  */
 
 /** Tries per code id, from all IPs together. The 6th try answers 429 and the code is dead. */
@@ -149,6 +150,21 @@ function guardAuthWithOTP(e) {
 }
 
 /**
+ * Router middleware for request-otp. PocketBase also binds XML, but the guard can't read an XML body a second time, so
+ * all unknown emails sent that way shared one dummy list. The prefixes match PocketBase's own binder.
+ */
+function guardRequestOTP(e) {
+  const contentType = e.request.header.get('Content-Type')
+  const allowed = ['application/json', 'application/x-www-form-urlencoded', 'multipart/form-data']
+
+  if (!allowed.some((prefix) => contentType.startsWith(prefix))) {
+    throw new BadRequestError('Send the request as JSON or form data.')
+  }
+
+  return e.next()
+}
+
+/**
  * request-otp for an email without an account. PocketBase answers a random id it forgets; this answers the same kind
  * of id but remembers the email, so tries on it count exactly like tries on a real account's code. Like PocketBase for
  * a real account, it repeats the newest id once the email has 10 live ids.
@@ -158,7 +174,8 @@ function answerUnknownEmail(e) {
     return e.next()
   }
 
-  const email = bindField(e, 'email').toLowerCase()
+  // Fold A-Z only, like the NOCASE email index: `toLowerCase()` also turns U+212A (Kelvin sign) into `k`
+  const email = bindField(e, 'email').replace(/[A-Z]/g, (char) => char.toLowerCase())
   const now = nowSeconds()
   let otpId = ''
   let isNew = false
@@ -251,6 +268,7 @@ module.exports = {
   ACCOUNT_IP_LIMIT,
   ACCOUNT_LIMIT,
   guardAuthWithOTP,
+  guardRequestOTP,
   answerUnknownEmail,
   keepLicenseKey,
   cleanup

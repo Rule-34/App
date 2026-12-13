@@ -208,23 +208,26 @@ async function startPocketBase(source: string, skip: string[] = []): Promise<Poc
     )
     const instance = { url, token: auth.body.token as string, stop }
 
-    // Production-like setup: OTP on (10 min, 6 digits), key sign-in, closed sign-up, `CF-Connecting-IP` trusted
-    expect(
-      (
-        await admin(
-          '/api/collections/users',
-          {
-            method: 'PATCH',
-            body: {
-              createRule: null,
-              otp: { enabled: true, duration: 600, length: 6 },
-              passwordAuth: { enabled: true, identityFields: ['email'] }
-            }
-          },
-          instance
-        )
-      ).status
-    ).toBe(200)
+    // Production-like setup: OTP on (10 min, 6 digits), key sign-in, closed sign-up, a NOCASE email index and
+    // `CF-Connecting-IP` trusted
+    const { body: collection } = await admin('/api/collections/users', {}, instance)
+    const users = await admin(
+      '/api/collections/users',
+      {
+        method: 'PATCH',
+        body: {
+          createRule: null,
+          otp: { enabled: true, duration: 600, length: 6 },
+          passwordAuth: { enabled: true, identityFields: ['email'] },
+          indexes: (collection.indexes as string[]).map((index) =>
+            index.replace('(`email`)', '(`email` COLLATE NOCASE)')
+          )
+        }
+      },
+      instance
+    )
+    expect(users.status).toBe(200)
+    expect(users.body.indexes.join()).toContain('(`email` COLLATE NOCASE)')
     expect(
       (
         await admin(
@@ -429,6 +432,45 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     for (const id of ids) {
       expect(id).toMatch(/^[a-z0-9]{15}$/)
       expect(await wrongTries(id, 6)).toEqual([400, 400, 400, 400, 400, 429])
+    }
+  })
+
+  it('keeps a Kelvin-sign lookalike apart on request-otp, for real and unknown emails alike', async () => {
+    const user = await createUser('kelvin-ids@example.test', true)
+
+    for (const email of [user.email, 'kelvin-nobody@example.test']) {
+      const ids: string[] = []
+
+      for (let i = 0; i < 10; i++) ids.push(await requestOtp(email))
+
+      // U+212A lowercases to `k`, but the NOCASE index doesn't match it: it is another, unknown email
+      expect(ids).not.toContain(await requestOtp(email.replace('k', '\u212A')))
+    }
+  })
+
+  it('does not count wrong tries on a Kelvin-sign lookalike against the real or unknown email', async () => {
+    const user = await createUser('kelvin-tries@example.test', true)
+
+    for (const email of [user.email, 'kelvin-nobody-tries@example.test']) {
+      // 10 tries, the hourly cap, spread over two codes of the lookalike
+      for (let i = 0; i < 2; i++) await wrongTries(await requestOtp(email.replace('k', '\u212A')), 5)
+
+      expect(await wrongTries(await requestOtp(email), 1)).toEqual([400])
+    }
+  })
+
+  it('refuses an XML request-otp, for real and unknown emails alike', async () => {
+    const user = await createUser('xml@example.test', true)
+
+    for (const email of [user.email, 'nobody-xml@example.test']) {
+      const response = await fetch(`${pb.url}/api/collections/users/request-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/xml', 'CF-Connecting-IP': nextIp() },
+        body: `<request><Email>${email}</Email></request>`
+      })
+
+      expect(response.status).toBe(400)
+      expect(await response.json()).not.toHaveProperty('otpId')
     }
   })
 
