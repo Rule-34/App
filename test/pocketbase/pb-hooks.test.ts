@@ -199,61 +199,67 @@ async function startPocketBase(source: string, skip: string[] = []): Promise<Poc
     throw new Error(`PocketBase did not start:\n${output}`)
   }
 
-  const auth = await api(
-    '/api/collections/_superusers/auth-with-password',
-    { body: { identity: superuser.email, password: superuser.password } },
-    url
-  )
-  const instance = { url, token: auth.body.token as string, stop }
+  // Stop it again if the setup below fails, so no PocketBase outlives the suite
+  try {
+    const auth = await api(
+      '/api/collections/_superusers/auth-with-password',
+      { body: { identity: superuser.email, password: superuser.password } },
+      url
+    )
+    const instance = { url, token: auth.body.token as string, stop }
 
-  // Production-like setup: OTP on (10 min, 6 digits), key sign-in, closed sign-up, `CF-Connecting-IP` trusted
-  expect(
-    (
-      await admin(
-        '/api/collections/users',
-        {
-          method: 'PATCH',
-          body: {
-            createRule: null,
-            otp: { enabled: true, duration: 600, length: 6 },
-            passwordAuth: { enabled: true, identityFields: ['email'] }
-          }
-        },
-        instance
-      )
-    ).status
-  ).toBe(200)
-  expect(
-    (
-      await admin(
-        '/api/settings',
-        { method: 'PATCH', body: { trustedProxy: { headers: ['CF-Connecting-IP'] } } },
-        instance
-      )
-    ).status
-  ).toBe(200)
-  expect(
-    (
-      await admin(
-        '/api/collections',
-        {
-          body: {
-            name: 'login_events',
-            type: 'base',
-            fields: [
-              { name: 'user', type: 'relation', collectionId: '_pb_users_auth_', required: true, maxSelect: 1 },
-              { name: 'method', type: 'select', values: ['otp', 'link', 'key', 'password', 'google'], maxSelect: 1 },
-              { name: 'created', type: 'autodate', onCreate: true }
-            ],
-            indexes: ['CREATE UNIQUE INDEX `idx_login_events_user_method` ON `login_events` (`user`, `method`)']
-          }
-        },
-        instance
-      )
-    ).status
-  ).toBe(200)
+    // Production-like setup: OTP on (10 min, 6 digits), key sign-in, closed sign-up, `CF-Connecting-IP` trusted
+    expect(
+      (
+        await admin(
+          '/api/collections/users',
+          {
+            method: 'PATCH',
+            body: {
+              createRule: null,
+              otp: { enabled: true, duration: 600, length: 6 },
+              passwordAuth: { enabled: true, identityFields: ['email'] }
+            }
+          },
+          instance
+        )
+      ).status
+    ).toBe(200)
+    expect(
+      (
+        await admin(
+          '/api/settings',
+          { method: 'PATCH', body: { trustedProxy: { headers: ['CF-Connecting-IP'] } } },
+          instance
+        )
+      ).status
+    ).toBe(200)
+    expect(
+      (
+        await admin(
+          '/api/collections',
+          {
+            body: {
+              name: 'login_events',
+              type: 'base',
+              fields: [
+                { name: 'user', type: 'relation', collectionId: '_pb_users_auth_', required: true, maxSelect: 1 },
+                { name: 'method', type: 'select', values: ['otp', 'link', 'key', 'password', 'google'], maxSelect: 1 },
+                { name: 'created', type: 'autodate', onCreate: true }
+              ],
+              indexes: ['CREATE UNIQUE INDEX `idx_login_events_user_method` ON `login_events` (`user`, `method`)']
+            }
+          },
+          instance
+        )
+      ).status
+    ).toBe(200)
 
-  return instance
+    return instance
+  } catch (error) {
+    await stop()
+    throw error
+  }
 }
 
 describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () => {
