@@ -299,11 +299,14 @@ describe('Sentry client options', () => {
       expect(serialized).toContain('utm=x')
     })
 
-    it('removes the code from replay meta and performance events', () => {
-      const meta = scrubRecordingEvent({ type: 4, data: { href: link } })
+    it('removes the code from replay performance and navigation spans', () => {
       const span = scrubRecordingEvent({ type: 5, data: { payload: { description: fragmentLink } } })
+      const navigation = scrubRecordingEvent({
+        type: 5,
+        data: { payload: { description: '/premium/sign-in', data: { previous: link } } }
+      })
 
-      expect(JSON.stringify([meta, span])).not.toContain('123456')
+      expect(JSON.stringify([span, navigation])).not.toContain('123456')
     })
   })
 })

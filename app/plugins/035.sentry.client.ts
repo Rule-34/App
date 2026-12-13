@@ -1,5 +1,5 @@
 import { watch } from 'vue'
-import { defineNuxtPlugin, useRuntimeConfig } from '#imports'
+import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#imports'
 import { useInteractionDetector } from '~/composables/useInteractionDetector'
 import { useIdleTask } from '~/composables/useIdleTask'
 
@@ -21,6 +21,7 @@ export default defineNuxtPlugin({
 
     if (!dsn) return
 
+    const router = useRouter()
     const { hasInteracted } = useInteractionDetector()
     const { schedule } = useIdleTask()
 
@@ -43,6 +44,10 @@ export default defineNuxtPlugin({
       if (initPromise) return initPromise
 
       initPromise = (async () => {
+        // Replay records the page URL when it starts (its meta events can't be scrubbed afterwards). The sign-in page
+        // strips the emailed code from the URL right after load, so start Sentry only once the URL has no code.
+        await whenUrlHasNoSignInCode()
+
         try {
           const [Sentry, { isNuxtError }, { reportNuxtError }, { buildSentryClientInitOptions }] = await Promise.all([
             import('@sentry/nuxt'),
@@ -85,6 +90,21 @@ export default defineNuxtPlugin({
       })()
 
       return initPromise
+    }
+
+    function whenUrlHasNoSignInCode() {
+      const hasCode = () => /[?&#]otpId=/.test(window.location.href)
+
+      if (!hasCode()) return Promise.resolve()
+
+      return new Promise<void>((resolve) => {
+        const removeHook = router.afterEach(() => {
+          if (!hasCode()) {
+            removeHook()
+            resolve()
+          }
+        })
+      })
     }
   }
 })

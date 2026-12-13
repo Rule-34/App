@@ -12,6 +12,8 @@
   /** Email first for everyone (the page is prerendered); the key form is the transition fallback. */
   const mode = ref<'email' | 'key'>('email')
   const isEmailBusy = ref(false)
+  /** A key sign-in in flight redirects when it succeeds, so switching to email meanwhile would be cut off. */
+  const isKeyBusy = ref(false)
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
 
   const formData = shallowRef({
@@ -25,14 +27,18 @@
   async function onSubmit() {
     const password = formData.value.password
 
-    if (!password) {
+    if (!password || isKeyBusy.value) {
       return
     }
+
+    isKeyBusy.value = true
 
     // Authenticate to pocketbase
     try {
       await $pocketBase.collection('users').authWithPassword(password, password)
     } catch (error) {
+      isKeyBusy.value = false
+
       if (error instanceof ClientResponseError) {
         toast.error(error.message)
         return
@@ -43,6 +49,7 @@
       return
     }
 
+    // Stays busy: the page is leaving for the dashboard
     completeSignIn('key')
 
     goToDashboard()
@@ -199,7 +206,7 @@
 
         <div class="mt-6 text-center text-sm">
           <button
-            :disabled="isEmailBusy"
+            :disabled="isEmailBusy || isKeyBusy"
             class="min-h-11 font-semibold hover:hover-text-util focus-visible:focus-outline-util"
             type="button"
             @click="mode = mode === 'email' ? 'key' : 'email'"

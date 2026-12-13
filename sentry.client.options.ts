@@ -101,7 +101,8 @@ function scrubRecord(record: Record<string, unknown> | undefined, keys: string[]
   }
 }
 
-const urlDataKeys = ['from', 'to', 'url', 'http.url', 'url.full', 'http.query', 'url.query']
+// `previous`: Replay's navigation spans keep the URL the page came from
+const urlDataKeys = ['from', 'to', 'previous', 'url', 'http.url', 'url.full', 'http.query', 'url.query']
 
 export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
   breadcrumb.message = scrubValue(breadcrumb.message)
@@ -150,15 +151,15 @@ const scrubSignInCodeIntegration = {
   processEvent: scrubEvent
 }
 
-type RecordingEvent = { type: number; data?: { href?: unknown; payload?: { description?: unknown; data?: unknown } } }
+type RecordingEvent = { type: number; data?: { payload?: { description?: unknown; data?: unknown } } }
 
-/** rrweb meta events (type 4) keep the page URL; replay performance spans (type 5) keep document URLs. */
+/**
+ * Replay custom events (type 5): performance and navigation spans keep document URLs. Replay calls this for custom
+ * events only; the URL in its meta events is clean because Sentry starts after the sign-in page strips the code
+ * (`app/plugins/035.sentry.client.ts`).
+ */
 export function scrubRecordingEvent<T>(event: T): T {
   const recording = event as RecordingEvent
-
-  if (recording.type === 4 && recording.data) {
-    recording.data.href = scrubValue(recording.data.href)
-  }
 
   if (recording.type === 5 && recording.data?.payload) {
     recording.data.payload.description = scrubValue(recording.data.payload.description)

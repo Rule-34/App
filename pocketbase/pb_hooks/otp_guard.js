@@ -77,12 +77,17 @@ function consume(key, limit, windowSeconds) {
   return allowed
 }
 
-/** Whom an OTP id belongs to: the account for real codes, the email for the dummy ids of unknown emails. */
+/**
+ * Whom a live OTP id belongs to: the account for real codes, the email for the dummy ids of unknown emails. Expired,
+ * used and made-up ids get `null`: PocketBase refuses them anyway, and no counter is created for them, so a flood of
+ * made-up ids can't grow memory.
+ */
 function subjectOf(app, otpId) {
   try {
     const otp = app.findOTPById(otpId)
+    const collection = app.findCollectionByNameOrId(otp.collectionRef())
 
-    return 'account:' + otp.recordRef()
+    return otp.hasExpired(collection.otp.durationTime()) ? null : 'account:' + otp.recordRef()
   } catch {
     // Not a stored OTP
   }
@@ -121,20 +126,18 @@ function guardAuthWithOTP(e) {
     return e.next()
   }
 
-  if (!consume('code:' + otpId, CODE_LIMIT, CODE_WINDOW_SECONDS)) {
-    throw new TooManyRequestsError(TOO_MANY_MESSAGE)
-  }
-
   const subject = subjectOf(e.app, otpId)
 
-  if (subject) {
-    if (!consume('ip:' + subject + ':' + e.realIP(), ACCOUNT_IP_LIMIT, ACCOUNT_IP_WINDOW_SECONDS)) {
-      throw new TooManyRequestsError(TOO_MANY_MESSAGE)
-    }
+  if (!subject) {
+    return e.next()
+  }
 
-    if (!consume(subject, ACCOUNT_LIMIT, ACCOUNT_WINDOW_SECONDS)) {
-      throw new TooManyRequestsError(TOO_MANY_MESSAGE)
-    }
+  if (
+    !consume('code:' + otpId, CODE_LIMIT, CODE_WINDOW_SECONDS) ||
+    !consume('ip:' + subject + ':' + e.realIP(), ACCOUNT_IP_LIMIT, ACCOUNT_IP_WINDOW_SECONDS) ||
+    !consume(subject, ACCOUNT_LIMIT, ACCOUNT_WINDOW_SECONDS)
+  ) {
+    throw new TooManyRequestsError(TOO_MANY_MESSAGE)
   }
 
   return e.next()

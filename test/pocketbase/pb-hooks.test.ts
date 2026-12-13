@@ -31,6 +31,10 @@ onMailerRecordOTPSend((e) => {
 routerAdd('GET', '/test/otp/{id}', (e) => {
   return e.json(200, { password: $app.store().get('test:otp:' + e.request.pathValue('id')) || '' })
 })
+
+routerAdd('GET', '/test/guard-counters', (e) => {
+  return e.json(200, { count: $app.store().keys().filter((key) => key.startsWith('otpguard:')).length })
+})
 `
 
 let server: ChildProcess | undefined
@@ -131,22 +135,33 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
 
     execFileSync(pocketBaseBin!, ['superuser', 'upsert', superuser.email, superuser.password, `--dir=${dataDir}`])
 
+    // Fail fast with PocketBase's own output when it doesn't start (a hook syntax error, a port in use)
+    let output = ''
+    let exited = false
     server = spawn(
       pocketBaseBin!,
       ['serve', `--http=127.0.0.1:${port}`, `--dir=${dataDir}`, `--hooksDir=${hooksDir}`],
       {
-        stdio: 'ignore'
+        stdio: ['ignore', 'pipe', 'pipe']
       }
     )
+    server.stdout?.on('data', (chunk) => (output += chunk))
+    server.stderr?.on('data', (chunk) => (output += chunk))
+    server.on('exit', () => (exited = true))
 
-    for (let i = 0; i < 100; i++) {
+    let healthy = false
+    for (let i = 0; i < 100 && !healthy && !exited; i++) {
       try {
-        if ((await fetch(`${baseUrl}/api/health`)).ok) break
+        healthy = (await fetch(`${baseUrl}/api/health`)).ok
       } catch {
         // Not up yet
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 100))
+      if (!healthy) await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+
+    if (!healthy || exited) {
+      throw new Error(`PocketBase did not start:\n${output}`)
     }
 
     const auth = await api('/api/collections/_superusers/auth-with-password', {
@@ -188,8 +203,13 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     ).toBe(200)
   }, 60000)
 
-  afterAll(() => {
-    server?.kill()
+  afterAll(async () => {
+    if (server && server.exitCode === null) {
+      const exited = new Promise((resolve) => server!.once('exit', resolve))
+      server.kill()
+      await exited
+    }
+
     if (dir) rmSync(dir, { recursive: true, force: true })
   })
 
@@ -257,6 +277,16 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     )
 
     expect(statuses.filter((status) => status !== 429)).toHaveLength(5)
+  })
+
+  it('creates no counters for made-up, used or expired code ids', async () => {
+    const before = (await api('/test/guard-counters')).body.count as number
+
+    for (let i = 0; i < 30; i++) {
+      expect((await authWithOtp(`madeup${i}`.padEnd(15, 'x'), '000000')).status).toBe(400)
+    }
+
+    expect((await api('/test/guard-counters')).body.count).toBe(before)
   })
 
   it('signs in with the right code', async () => {
