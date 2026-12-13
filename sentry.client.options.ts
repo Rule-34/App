@@ -101,8 +101,8 @@ function scrubRecord(record: Record<string, unknown> | undefined, keys: string[]
   }
 }
 
-// `previous`: Replay's navigation spans keep the URL the page came from
-const urlDataKeys = ['from', 'to', 'previous', 'url', 'http.url', 'url.full', 'http.query', 'url.query']
+// `previous`: Replay's navigation spans keep the URL the page came from. `http.target`: server request spans
+const urlDataKeys = ['from', 'to', 'previous', 'url', 'http.url', 'url.full', 'http.target', 'http.query', 'url.query']
 
 export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
   breadcrumb.message = scrubValue(breadcrumb.message)

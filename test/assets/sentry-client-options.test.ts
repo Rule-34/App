@@ -300,6 +300,22 @@ describe('Sentry client options', () => {
       expect(serialized).toContain('utm=x')
     })
 
+    it('removes the code from server request spans', () => {
+      const event = scrubEvent({
+        transaction: 'GET /premium/sign-in',
+        contexts: {
+          trace: {
+            data: { 'http.target': '/premium/sign-in?otpId=abc123&otp=123456', 'url.query': 'otpId=abc123&otp=123456' }
+          }
+        }
+      } as unknown as Sentry.Event)
+
+      expect(event.contexts?.trace?.data).toEqual({
+        'http.target': '/premium/sign-in?otpId=[Filtered]&otp=[Filtered]',
+        'url.query': 'otpId=[Filtered]&otp=[Filtered]'
+      })
+    })
+
     it('removes the code from replay performance and navigation spans', () => {
       const span = scrubRecordingEvent({ type: 5, data: { payload: { description: fragmentLink } } })
       const navigation = scrubRecordingEvent({
