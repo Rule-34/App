@@ -276,7 +276,8 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
       Array.from({ length: 20 }, () => authWithOtp(otpId, '000000').then((r) => r.status))
     )
 
-    expect(statuses.filter((status) => status !== 429)).toHaveLength(5)
+    expect(statuses.filter((status) => status === 400)).toHaveLength(5)
+    expect(statuses.filter((status) => status === 429)).toHaveLength(15)
   })
 
   it('creates no counters for made-up, used or expired code ids', async () => {

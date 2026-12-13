@@ -288,6 +288,7 @@ describe('Sentry client options', () => {
       const event = scrubEvent({
         transaction: '/premium/sign-in?otpId=abc123&otp=123456',
         request: { url: link, query_string: 'otpId=abc123&otp=123456' },
+        exception: { values: [{ type: 'Error', value: `Navigation aborted from "${link}"` }] },
         urls: [fragmentLink],
         breadcrumbs: [{ category: 'navigation', data: { from: link } }],
         spans: [{ description: link, data: { 'http.url': link } }]

@@ -41,6 +41,8 @@
   const linkOtpId = ref<string | null>(null)
 
   const isBusy = ref(false)
+  /** The code field is read-only while its code is checked: an edit then would show the old code's result. */
+  const isVerifying = ref(false)
   watch(isBusy, (value) => emit('busy', value))
   const errorMessage = ref('')
   const statusMessage = ref('')
@@ -200,6 +202,7 @@
     }
 
     isBusy.value = true
+    isVerifying.value = true
 
     try {
       const method = linkOtpId.value ? 'link' : 'otp'
@@ -227,6 +230,7 @@
       codeInput.value?.focus()
     } finally {
       isBusy.value = false
+      isVerifying.value = false
     }
   }
 
@@ -405,6 +409,7 @@
           <input
             id="otp"
             ref="codeInput"
+            :readonly="isVerifying"
             :aria-describedby="errorMessage ? 'otp-help sign-in-error' : 'otp-help'"
             :aria-invalid="errorMessage ? 'true' : undefined"
             :value="code"

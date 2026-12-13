@@ -173,7 +173,9 @@ describe('Premium sign-in and dashboard', async () => {
 
   it('fills the code from the email link, clears it from the address bar, and waits for a press', async () => {
     const page = await createTrackedPage()
-    const pocketBase = createPocketBaseMockState()
+    // Signed in as one account, the link belongs to another
+    const linkAccount = { ...authRecord, id: 'link-user', email: 'link@example.com' }
+    const pocketBase = createPocketBaseMockState({ authRecord: linkAccount })
 
     // A signed-in visitor opening a link is not bounced to the dashboard before signing in as the link's user
     await addPocketBaseAuthCookie(page, url('/'))
@@ -190,6 +192,7 @@ describe('Premium sign-in and dashboard', async () => {
     await page.waitForURL(dashboardUrl, { timeout: 10000 })
     expect(pocketBase.otp.authBodies).toEqual([expect.objectContaining({ otpId: 'link-otp', password: '123456' })])
     expect(pocketBase.otp.authVia).toEqual(['link'])
+    expect(await page.evaluate(() => localStorage.getItem('premium-last-email'))).toBe('link@example.com')
   }, 30000)
 
   it('reads the code after # too, and an old link never signs anyone out', async () => {

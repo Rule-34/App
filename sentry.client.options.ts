@@ -117,6 +117,11 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   event.transaction = scrubValue(event.transaction)
   event.message = scrubValue(event.message)
 
+  // Error messages can quote a URL (router and fetch errors)
+  for (const exception of event.exception?.values ?? []) {
+    exception.value = scrubValue(exception.value)
+  }
+
   if (event.request) {
     event.request.url = scrubValue(event.request.url)
 
