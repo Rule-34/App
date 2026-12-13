@@ -15,6 +15,8 @@
   const emit = defineEmits<{
     signedIn: [method: 'otp' | 'link']
     useKey: []
+    /** While a request runs, the parent must not unmount this form: a late sign-in would land nowhere. */
+    busy: [isBusy: boolean]
   }>()
 
   const { $pocketBase } = useNuxtApp()
@@ -40,6 +42,7 @@
   const linkOtpId = ref<string | null>(null)
 
   const isBusy = ref(false)
+  watch(isBusy, (value) => emit('busy', value))
   const errorMessage = ref('')
   const statusMessage = ref('')
   const needsNewCode = ref(false)
@@ -254,6 +257,11 @@
   }
 
   async function changeEmail() {
+    // A request in flight would reopen the code step for the old address when it returns
+    if (isBusy.value) {
+      return
+    }
+
     writePending(null)
     pending.value = null
     linkOtpId.value = null
@@ -390,6 +398,7 @@
 
           <button
             v-if="!fixedEmail"
+            :disabled="isBusy"
             class="font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
             type="button"
             @click="changeEmail"
@@ -504,6 +513,7 @@
 
             <button
               v-if="!fixedEmail"
+              :disabled="isBusy"
               class="font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
               type="button"
               @click="changeEmail"
@@ -513,6 +523,7 @@
           </li>
           <li v-if="showKeyFallback">
             <button
+              :disabled="isBusy"
               class="font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
               type="button"
               @click="emit('useKey')"

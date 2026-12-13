@@ -297,9 +297,16 @@ describe('Premium sign-in and dashboard', async () => {
 
     await openDashboard(page, pocketBase)
 
+    // The support fallback is a mailto: link (not observable here) plus its Matomo event
+    await page.route('https://matomo.akbal.dev/**', (route) => route.abort())
+    await page.evaluate(() => {
+      ;(window as unknown as { _paq: unknown[][] })._paq = []
+    })
     await page.getByRole('button', { name: 'Cancel or manage subscription' }).click()
-    await page.waitForTimeout(500)
 
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { _paq: unknown[][] })._paq.map((event) => event[2])))
+      .toContain('Click "Subscription support fallback"')
     expect(await openedUrls(page)).toEqual([])
   }, 30000)
 })

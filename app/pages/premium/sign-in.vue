@@ -11,6 +11,7 @@
 
   /** Email first for everyone (the page is prerendered); the key form is the transition fallback. */
   const mode = ref<'email' | 'key'>('email')
+  const isEmailBusy = ref(false)
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
 
   const formData = shallowRef({
@@ -42,13 +43,14 @@
       return
     }
 
-    await completeSignIn('key')
+    // Best effort: never keep a signed-in visitor on this page
+    await completeSignIn('key').catch(() => undefined)
 
     goToDashboard()
   }
 
   async function onEmailSignedIn(method: 'otp' | 'link') {
-    await completeSignIn(method)
+    await completeSignIn(method).catch(() => undefined)
 
     goToDashboard()
   }
@@ -135,6 +137,7 @@
           v-if="mode === 'email'"
           ref="emailSignIn"
           show-key-fallback
+          @busy="isEmailBusy = $event"
           @signed-in="onEmailSignedIn"
           @use-key="mode = 'key'"
         />
@@ -199,6 +202,7 @@
 
         <div class="mt-6 text-center text-sm">
           <button
+            :disabled="isEmailBusy"
             class="min-h-11 font-semibold hover:hover-text-util focus-visible:focus-outline-util"
             type="button"
             @click="mode = mode === 'email' ? 'key' : 'email'"
