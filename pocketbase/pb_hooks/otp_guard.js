@@ -30,9 +30,10 @@ const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
 const ID_LENGTH = 15
 /** Dummy ids are remembered as long as a real OTP lives. */
 const DUMMY_LIFETIME_SECONDS = 600
+/** PocketBase reuses an account's newest code once it has this many live ones. */
+const LIVE_CODE_LIMIT = 10
 
 const PREFIX = 'otpguard:'
-const AUTH_WITH_OTP_PATH = /^\/api\/collections\/[^/]+\/auth-with-otp$/
 
 /** PocketBase's own message for its OTP rate limit, so both limits look the same. */
 const TOO_MANY_MESSAGE = 'Too many attempts, please try again later with a new OTP.'
@@ -106,21 +107,25 @@ function subjectOf(app, otpId) {
   return null
 }
 
-/** Router middleware: runs before PocketBase's auth-with-otp handler. */
-function guardAuthWithOTP(e) {
-  if (e.request.method !== 'POST' || !AUTH_WITH_OTP_PATH.test(e.request.url.path)) {
-    return e.next()
-  }
-
-  let otpId = ''
+/**
+ * Reads one body field with PocketBase's own binder, so JSON keys in any letter case and form bodies bind exactly as
+ * they do for PocketBase's handler. `requestInfo().body` matches keys exactly, which let `OTPID` skip the guard.
+ */
+function bindField(e, name) {
+  const form = new DynamicModel({ [name]: '' })
 
   try {
-    const body = e.requestInfo().body
-
-    otpId = typeof body.otpId === 'string' ? body.otpId : ''
+    e.bindBody(form)
   } catch {
     // PocketBase answers the unreadable body itself
   }
+
+  return typeof form[name] === 'string' ? form[name] : ''
+}
+
+/** Router middleware for auth-with-otp (`otp_guard.pb.js` checks the route): runs before PocketBase's handler. */
+function guardAuthWithOTP(e) {
+  const otpId = bindField(e, 'otpId')
 
   if (!otpId || otpId.length > 255) {
     return e.next()
@@ -145,18 +150,37 @@ function guardAuthWithOTP(e) {
 
 /**
  * request-otp for an email without an account. PocketBase answers a random id it forgets; this answers the same kind
- * of id but remembers the email, so tries on it count exactly like tries on a real account's code.
+ * of id but remembers the email, so tries on it count exactly like tries on a real account's code. Like PocketBase for
+ * a real account, it repeats the newest id once the email has 10 live ids.
  */
 function answerUnknownEmail(e) {
   if (e.record) {
     return e.next()
   }
 
-  const body = e.requestInfo().body
-  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-  const otpId = $security.randomStringWithAlphabet(ID_LENGTH, ID_ALPHABET)
+  const email = bindField(e, 'email').toLowerCase()
+  const now = nowSeconds()
+  let otpId = ''
+  let isNew = false
 
-  $app.store().set(PREFIX + 'dummy:' + otpId, nowSeconds() + '|' + email)
+  $app.store().setFunc(PREFIX + 'dummies:' + email, (old) => {
+    const live = parseTimes(old).filter((dummy) => now - dummy.at < DUMMY_LIFETIME_SECONDS)
+
+    if (live.length >= LIVE_CODE_LIMIT) {
+      otpId = live[live.length - 1].id
+    } else {
+      otpId = $security.randomStringWithAlphabet(ID_LENGTH, ID_ALPHABET)
+      isNew = true
+      live.push({ id: otpId, at: now })
+    }
+
+    return JSON.stringify(live)
+  })
+
+  // Outside `setFunc`: the store lock isn't reentrant
+  if (isNew) {
+    $app.store().set(PREFIX + 'dummy:' + otpId, now + '|' + email)
+  }
 
   return e.json(200, { otpId })
 }
@@ -168,6 +192,11 @@ function answerUnknownEmail(e) {
  * else's email, which is what the password reset protects against.
  */
 function keepLicenseKey(e) {
+  // Once anyone can create accounts (e.g. OAuth sign-up), PocketBase's password reset is needed again
+  if (e.collection.createRule !== null) {
+    return e.next()
+  }
+
   const record = e.record
   const sentTo = e.otp ? e.otp.sentTo() : ''
 
@@ -195,6 +224,14 @@ function cleanup() {
       const sentAt = Number(String(value).split('|')[0])
 
       if (!(now - sentAt < DUMMY_LIFETIME_SECONDS)) {
+        store.remove(key)
+      }
+
+      continue
+    }
+
+    if (key.startsWith(PREFIX + 'dummies:')) {
+      if (!parseTimes(value).some((dummy) => now - dummy.at < DUMMY_LIFETIME_SECONDS)) {
         store.remove(key)
       }
 

@@ -35,6 +35,7 @@ export default withNuxt(
         $app: 'readonly',
         $security: 'readonly',
         cronAdd: 'readonly',
+        DynamicModel: 'readonly',
         onRecordAuthRequest: 'readonly',
         onRecordAuthWithOTPRequest: 'readonly',
         onRecordRequestOTPRequest: 'readonly',

@@ -11,8 +11,7 @@ import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const pocketBaseBin = process.env.POCKETBASE_BIN
-const port = 18000 + Math.floor(Math.random() * 1000)
-const baseUrl = `http://127.0.0.1:${port}`
+const hooksSource = process.env.PB_HOOKS_SOURCE ?? resolve(__dirname, '../../pocketbase/pb_hooks')
 const superuser = { email: 'admin@example.test', password: 'throwaway-admin-password' }
 
 /**
@@ -37,9 +36,7 @@ routerAdd('GET', '/test/guard-counters', (e) => {
 })
 `
 
-let server: ChildProcess | undefined
-let dir = ''
-let superuserToken = ''
+let pb: PocketBase
 let ipCounter = 1
 
 /** A new client IP per call unless one is given. PocketBase trusts `CF-Connecting-IP` here, like production. */
@@ -49,29 +46,33 @@ function nextIp() {
   return `198.51.${Math.floor(ipCounter / 250)}.${ipCounter % 250}`
 }
 
-async function api(path: string, init: { method?: string; body?: unknown; token?: string; ip?: string } = {}) {
-  const response = await fetch(baseUrl + path, {
-    method: init.method ?? (init.body ? 'POST' : 'GET'),
+type ApiInit = { method?: string; body?: unknown; form?: Record<string, string>; token?: string; ip?: string }
+
+async function api(path: string, init: ApiInit = {}, base = pb.url) {
+  const response = await fetch(base + path, {
+    method: init.method ?? (init.body || init.form ? 'POST' : 'GET'),
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': init.form ? 'application/x-www-form-urlencoded' : 'application/json',
       'CF-Connecting-IP': init.ip ?? nextIp(),
       ...(init.token ? { Authorization: init.token } : {})
     },
-    body: init.body ? JSON.stringify(init.body) : undefined
+    body: init.form ? new URLSearchParams(init.form).toString() : init.body ? JSON.stringify(init.body) : undefined
   })
   const text = await response.text()
 
   return { status: response.status, body: text ? JSON.parse(text) : null }
 }
 
-const admin = (path: string, init: { method?: string; body?: unknown } = {}) =>
-  api(path, { ...init, token: superuserToken })
+const admin = (path: string, init: { method?: string; body?: unknown } = {}, instance = pb) =>
+  api(path, { ...init, token: instance.token }, instance.url)
 
-async function createUser(email: string, verified: boolean) {
+async function createUser(email: string, verified: boolean, instance = pb) {
   const password = `KEY-${Math.random().toString(36).slice(2)}-${Date.now()}`
-  const { status, body } = await admin('/api/collections/users/records', {
-    body: { email, password, passwordConfirm: password, verified }
-  })
+  const { status, body } = await admin(
+    '/api/collections/users/records',
+    { body: { email, password, passwordConfirm: password, verified } },
+    instance
+  )
 
   expect(status).toBe(200)
 
@@ -98,11 +99,35 @@ async function sentCode(otpId: string) {
   throw new Error('no OTP email captured')
 }
 
-const authWithOtp = (otpId: string, password: string, ip?: string, query = '') =>
-  api(`/api/collections/users/auth-with-otp${query}`, { body: { otpId, password }, ip })
+const authWithOtp = (otpId: string, password: string, ip?: string, query = '', base = pb.url) =>
+  api(`/api/collections/users/auth-with-otp${query}`, { body: { otpId, password }, ip }, base)
 
-const signInWithKey = (identity: string, password: string) =>
-  api('/api/collections/users/auth-with-password', { body: { identity, password } })
+const signInWithKey = (identity: string, password: string, base = pb.url) =>
+  api('/api/collections/users/auth-with-password', { body: { identity, password } }, base)
+
+/** Opens a realtime connection and resolves with PocketBase's first event (`PB_CONNECT`), or the error status. */
+async function connectRealtime(base = pb.url) {
+  const controller = new AbortController()
+  const response = await fetch(`${base}/api/realtime`, { signal: controller.signal })
+
+  try {
+    if (!response.ok || !response.body) return `status ${response.status}`
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let text = ''
+
+    while (!text.includes('\n\n')) {
+      const { value, done } = await reader.read()
+      if (done) break
+      text += decoder.decode(value)
+    }
+
+    return /^event:(\S+)/m.exec(text)?.[1] ?? text
+  } finally {
+    controller.abort()
+  }
+}
 
 async function loginEvents(userId: string) {
   const { body } = await admin(`/api/collections/login_events/records?filter=${encodeURIComponent(`user="${userId}"`)}`)
@@ -121,73 +146,97 @@ async function wrongTries(otpId: string, count: number, ip?: string) {
   return statuses
 }
 
-describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () => {
-  beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'r34-pb-hooks-'))
-    const hooksDir = join(dir, 'pb_hooks')
-    const dataDir = join(dir, 'pb_data')
+type PocketBase = { url: string; token: string; stop: () => Promise<void> }
 
-    // `PB_HOOKS_SOURCE` runs the suite against other hooks, e.g. none, to see each test fail without them
-    cpSync(process.env.PB_HOOKS_SOURCE ?? resolve(__dirname, '../../pocketbase/pb_hooks'), hooksDir, {
-      recursive: true
-    })
-    writeFileSync(join(hooksDir, 'zz_test_mail_sink.pb.js'), mailSinkHook)
+/** Starts a throwaway, production-like PocketBase with the hooks from `source` (minus `skip`) plus the test mail sink. */
+async function startPocketBase(source: string, skip: string[] = []): Promise<PocketBase> {
+  const dir = mkdtempSync(join(tmpdir(), 'r34-pb-hooks-'))
+  const hooksDir = join(dir, 'pb_hooks')
+  const dataDir = join(dir, 'pb_data')
+  const port = 18000 + Math.floor(Math.random() * 1000)
+  const url = `http://127.0.0.1:${port}`
 
-    execFileSync(pocketBaseBin!, ['superuser', 'upsert', superuser.email, superuser.password, `--dir=${dataDir}`])
+  cpSync(source, hooksDir, { recursive: true, filter: (path) => !skip.some((name) => path.endsWith(`/${name}`)) })
+  writeFileSync(join(hooksDir, 'zz_test_mail_sink.pb.js'), mailSinkHook)
 
-    // Fail fast with PocketBase's own output when it doesn't start (a hook syntax error, a port in use)
-    let output = ''
-    let exited = false
-    server = spawn(
-      pocketBaseBin!,
-      ['serve', `--http=127.0.0.1:${port}`, `--dir=${dataDir}`, `--hooksDir=${hooksDir}`],
-      {
-        stdio: ['ignore', 'pipe', 'pipe']
-      }
-    )
-    server.stdout?.on('data', (chunk) => (output += chunk))
-    server.stderr?.on('data', (chunk) => (output += chunk))
-    server.on('exit', () => (exited = true))
+  execFileSync(pocketBaseBin!, ['superuser', 'upsert', superuser.email, superuser.password, `--dir=${dataDir}`])
 
-    let healthy = false
-    for (let i = 0; i < 100 && !healthy && !exited; i++) {
-      try {
-        healthy = (await fetch(`${baseUrl}/api/health`)).ok
-      } catch {
-        // Not up yet
-      }
+  // Fail fast with PocketBase's own output when it doesn't start (a hook syntax error, a port in use)
+  let output = ''
+  let exited = false
+  const server: ChildProcess = spawn(
+    pocketBaseBin!,
+    ['serve', `--http=127.0.0.1:${port}`, `--dir=${dataDir}`, `--hooksDir=${hooksDir}`],
+    { stdio: ['ignore', 'pipe', 'pipe'] }
+  )
+  server.stdout?.on('data', (chunk) => (output += chunk))
+  server.stderr?.on('data', (chunk) => (output += chunk))
+  server.on('exit', () => (exited = true))
 
-      if (!healthy) await new Promise((resolve) => setTimeout(resolve, 100))
+  const stop = async () => {
+    if (server.exitCode === null) {
+      const done = new Promise((resolve) => server.once('exit', resolve))
+      server.kill()
+      await done
     }
 
-    if (!healthy || exited) {
-      throw new Error(`PocketBase did not start:\n${output}`)
+    rmSync(dir, { recursive: true, force: true })
+  }
+
+  let healthy = false
+  for (let i = 0; i < 100 && !healthy && !exited; i++) {
+    try {
+      healthy = (await fetch(`${url}/api/health`)).ok
+    } catch {
+      // Not up yet
     }
 
-    const auth = await api('/api/collections/_superusers/auth-with-password', {
-      body: { identity: superuser.email, password: superuser.password }
-    })
-    superuserToken = auth.body.token
+    if (!healthy) await new Promise((resolve) => setTimeout(resolve, 100))
+  }
 
-    // Production-like setup: OTP on (10 min, 6 digits), key sign-in, `CF-Connecting-IP` trusted
-    expect(
-      (
-        await admin('/api/collections/users', {
+  if (!healthy || exited) {
+    await stop()
+    throw new Error(`PocketBase did not start:\n${output}`)
+  }
+
+  const auth = await api(
+    '/api/collections/_superusers/auth-with-password',
+    { body: { identity: superuser.email, password: superuser.password } },
+    url
+  )
+  const instance = { url, token: auth.body.token as string, stop }
+
+  // Production-like setup: OTP on (10 min, 6 digits), key sign-in, closed sign-up, `CF-Connecting-IP` trusted
+  expect(
+    (
+      await admin(
+        '/api/collections/users',
+        {
           method: 'PATCH',
           body: {
+            createRule: null,
             otp: { enabled: true, duration: 600, length: 6 },
             passwordAuth: { enabled: true, identityFields: ['email'] }
           }
-        })
-      ).status
-    ).toBe(200)
-    expect(
-      (await admin('/api/settings', { method: 'PATCH', body: { trustedProxy: { headers: ['CF-Connecting-IP'] } } }))
-        .status
-    ).toBe(200)
-    expect(
-      (
-        await admin('/api/collections', {
+        },
+        instance
+      )
+    ).status
+  ).toBe(200)
+  expect(
+    (
+      await admin(
+        '/api/settings',
+        { method: 'PATCH', body: { trustedProxy: { headers: ['CF-Connecting-IP'] } } },
+        instance
+      )
+    ).status
+  ).toBe(200)
+  expect(
+    (
+      await admin(
+        '/api/collections',
+        {
           body: {
             name: 'login_events',
             type: 'base',
@@ -198,20 +247,22 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
             ],
             indexes: ['CREATE UNIQUE INDEX `idx_login_events_user_method` ON `login_events` (`user`, `method`)']
           }
-        })
-      ).status
-    ).toBe(200)
+        },
+        instance
+      )
+    ).status
+  ).toBe(200)
+
+  return instance
+}
+
+describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () => {
+  // `PB_HOOKS_SOURCE` runs the suite against other hooks, e.g. none, to see each test fail without them
+  beforeAll(async () => {
+    pb = await startPocketBase(hooksSource)
   }, 60000)
 
-  afterAll(async () => {
-    if (server && server.exitCode === null) {
-      const exited = new Promise((resolve) => server!.once('exit', resolve))
-      server.kill()
-      await exited
-    }
-
-    if (dir) rmSync(dir, { recursive: true, force: true })
-  })
+  afterAll(() => pb?.stop())
 
   it('kills a code after 5 tries, from any number of IPs', async () => {
     const user = await createUser('dead-code@example.test', true)
@@ -339,5 +390,92 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     })
     expect(clientWrite.status).toBe(403)
     expect(await loginEvents(user.id)).toEqual(['key', 'link', 'otp'])
+  })
+
+  it('binds the code id like PocketBase: JSON keys in any letter case, form bodies', async () => {
+    const user = await createUser('key-case@example.test', true)
+    const otpId = await requestOtp(user.email)
+    const code = await sentCode(otpId)
+    const path = '/api/collections/users/auth-with-otp'
+
+    const statuses = [
+      (await api(path, { body: { OTPID: otpId, password: '000000' } })).status,
+      (await api(path, { body: { OtpId: otpId, password: '000000' } })).status,
+      (await api(path, { body: { otpid: otpId, password: '000000' } })).status,
+      (await api(path, { form: { otpId, password: '000000' } })).status,
+      // Form keys are case-sensitive for PocketBase too: it sees no code id here (400), and nor does the guard
+      (await api(path, { form: { OTPID: otpId, password: '000000' } })).status
+    ]
+
+    // PocketBase checked the first four (400, wrong code), and the guard counted them
+    expect(statuses).toEqual([400, 400, 400, 400, 400])
+    expect((await authWithOtp(otpId, '000000')).status).toBe(400)
+    expect((await authWithOtp(otpId, code)).status).toBe(429)
+  })
+
+  it('binds the email like PocketBase, so unknown emails sent any way are limited', async () => {
+    const path = '/api/collections/users/request-otp'
+    const ids = [
+      (await api(path, { body: { EMAIL: 'Nobody-Case@Example.test' } })).body.otpId as string,
+      (await api(path, { form: { email: 'nobody-case@example.test' } })).body.otpId as string
+    ]
+
+    for (const id of ids) {
+      expect(id).toMatch(/^[a-z0-9]{15}$/)
+      expect(await wrongTries(id, 6)).toEqual([400, 400, 400, 400, 400, 429])
+    }
+  })
+
+  it('repeats the newest code id after 10 live ones, for real and unknown emails alike', async () => {
+    const user = await createUser('ten-codes@example.test', true)
+
+    for (const email of [user.email, 'nobody-ten@example.test']) {
+      const ids: string[] = []
+
+      for (let i = 0; i < 12; i++) ids.push(await requestOtp(email))
+
+      expect(new Set(ids.slice(0, 10)).size).toBe(10)
+      expect(ids.slice(10)).toEqual([ids[9], ids[9]])
+    }
+  })
+
+  it('leaves other routes alone: key sign-in, superuser API and realtime', async () => {
+    const user = await createUser('other-routes@example.test', true)
+
+    expect((await signInWithKey(user.email, user.password)).status).toBe(200)
+    expect((await admin('/api/collections/users/records?perPage=1')).status).toBe(200)
+    expect(await connectRealtime()).toBe('PB_CONNECT')
+  })
+})
+
+describe.skipIf(!pocketBaseBin)('PocketBase hooks without otp_guard.js (throwaway PocketBase)', () => {
+  let broken: PocketBase
+
+  beforeAll(async () => {
+    broken = await startPocketBase(hooksSource, ['otp_guard.js'])
+  }, 60000)
+
+  afterAll(() => broken?.stop())
+
+  it('fails closed on the code routes only', async () => {
+    const user = await createUser('no-guard@example.test', true, broken)
+
+    // Key sign-in, superuser calls (n8n) and realtime keep working
+    expect((await signInWithKey(user.email, user.password, broken.url)).status).toBe(200)
+    expect((await admin('/api/collections/users/records?perPage=1', {}, broken)).status).toBe(200)
+    expect(await connectRealtime(broken.url)).toBe('PB_CONNECT')
+
+    // Code sign-in refuses (PocketBase answers hook errors with 400), even with the right code
+    const request = await api('/api/collections/users/request-otp', { body: { email: user.email } }, broken.url)
+    expect(request.status).toBe(400)
+    expect(request.body.otpId).toBeUndefined()
+
+    const otp = await admin(
+      '/api/collections/_otps/records',
+      { body: { collectionRef: '_pb_users_auth_', recordRef: user.id, password: '123456' } },
+      broken
+    )
+    expect(otp.status).toBe(200)
+    expect((await authWithOtp(otp.body.id, '123456', undefined, '', broken.url)).status).toBe(400)
   })
 })
