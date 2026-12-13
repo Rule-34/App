@@ -1,25 +1,13 @@
 import { defineNuxtPlugin } from '#imports'
 import { useIdleTask } from '~/composables/useIdleTask'
+import { scrubSignInCode } from '~/assets/js/sign-in-code'
 import type { PremiumLandingVariation } from '~/composables/useExperiments'
 
 type MatomoQueueItem = [string, ...unknown[]]
 type MatomoQueue = MatomoQueueItem[]
 type MatomoWindow = Window & { _paq?: MatomoQueue }
 
-const excludedQueryParams = [
-  'page',
-  'cursor',
-  'license',
-  'otp',
-  'otpId',
-  'code',
-  'state',
-  'scope',
-  'authuser',
-  'prompt',
-  'token',
-  'email'
-]
+const excludedQueryParams = ['page', 'cursor', 'license', 'otp', 'otpId', 'email']
 
 /**
  * Track page view using Matomo
@@ -84,7 +72,7 @@ export default defineNuxtPlugin({
       _paq.push(['setDomains', ['*.r34.app']])
 
       _paq.push(['enableCrossDomainLinking'])
-      // Same list as the Matomo site setting: sign-in codes, tokens and emails never reach analytics
+      // Sign-in codes, license keys and emails never reach analytics
       _paq.push(['setExcludedQueryParams', excludedQueryParams])
       _paq.push(['enableLinkTracking'])
 
@@ -104,7 +92,8 @@ function isPremiumLanding(path: string) {
 }
 
 function trackPageView(_paq: MatomoQueue, path: string, premiumLandingVariation: { value: PremiumLandingVariation }) {
-  _paq.push(['setCustomUrl', path])
+  // The fragment form of the sign-in link is not covered by `setExcludedQueryParams`
+  _paq.push(['setCustomUrl', scrubSignInCode(path)])
   _paq.push(['setDocumentTitle', document.title])
 
   loadAbTesting(_paq, premiumLandingVariation)

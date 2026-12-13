@@ -1,5 +1,6 @@
 import type * as Sentry from '@sentry/nuxt'
 import { project } from './config/project'
+import { scrubSignInCode } from './app/assets/js/sign-in-code'
 
 type SentryNuxtInitOptions = Parameters<typeof import('@sentry/nuxt').init>[0]
 
@@ -29,8 +30,12 @@ export function buildSentryClientInitOptions(params: {
         // Replay
         Sentry.replayIntegration({
           maskAllText: false,
-          unblock: ['svg']
+          unblock: ['svg'],
+          beforeAddRecordingEvent: scrubRecordingEvent
         }),
+
+        // Errors, transactions and replay events (their `urls`) can carry the sign-in link's code
+        scrubSignInCodeIntegration,
 
         // Drop errors which contain third-party frames (requires an application key).
         // This comes from Sentry core/browser and is re-exported by the Nuxt SDK.
@@ -74,11 +79,93 @@ export function buildSentryClientInitOptions(params: {
       return event as Sentry.ErrorEvent
     },
 
+    // Navigation (`?otpId=…&otp=…` → clean URL), fetch and xhr breadcrumbs. Replay reads breadcrumbs after this.
+    beforeBreadcrumb: scrubBreadcrumb,
+
     denyUrls,
     ignoreErrors
   }
 
   return options
+}
+
+function scrubValue<T>(value: T): T {
+  return (typeof value === 'string' ? scrubSignInCode(value) : value) as T
+}
+
+function scrubRecord(record: Record<string, unknown> | undefined, keys: string[]) {
+  if (!record) return
+
+  for (const key of keys) {
+    record[key] = scrubValue(record[key])
+  }
+}
+
+const urlDataKeys = ['from', 'to', 'url', 'http.url', 'url.full', 'http.query', 'url.query']
+
+export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
+  breadcrumb.message = scrubValue(breadcrumb.message)
+  scrubRecord(breadcrumb.data, urlDataKeys)
+
+  return breadcrumb
+}
+
+type ScrubbableEvent = Sentry.Event & { urls?: unknown }
+
+export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
+  event.transaction = scrubValue(event.transaction)
+  event.message = scrubValue(event.message)
+
+  if (event.request) {
+    event.request.url = scrubValue(event.request.url)
+
+    if (typeof event.request.query_string === 'string') {
+      event.request.query_string = scrubSignInCode(`?${event.request.query_string}`).slice(1)
+    } else if (event.request.query_string) {
+      event.request.query_string = scrubSignInCode(
+        `?${new URLSearchParams(event.request.query_string as Record<string, string>)}`
+      ).slice(1)
+    }
+  }
+
+  // Replay events list every URL the session visited
+  if (Array.isArray(event.urls)) {
+    event.urls = event.urls.map(scrubValue)
+  }
+
+  event.breadcrumbs?.forEach(scrubBreadcrumb)
+
+  for (const span of event.spans ?? []) {
+    span.description = scrubValue(span.description)
+    scrubRecord(span.data as Record<string, unknown> | undefined, urlDataKeys)
+  }
+
+  scrubRecord(event.contexts?.trace?.data as Record<string, unknown> | undefined, urlDataKeys)
+
+  return event
+}
+
+const scrubSignInCodeIntegration = {
+  name: 'ScrubSignInCode',
+  processEvent: scrubEvent
+}
+
+type RecordingEvent = { type: number; data?: { href?: unknown; payload?: { description?: unknown; data?: unknown } } }
+
+/** rrweb meta events (type 4) keep the page URL; replay performance spans (type 5) keep document URLs. */
+export function scrubRecordingEvent<T>(event: T): T {
+  const recording = event as RecordingEvent
+
+  if (recording.type === 4 && recording.data) {
+    recording.data.href = scrubValue(recording.data.href)
+  }
+
+  if (recording.type === 5 && recording.data?.payload) {
+    recording.data.payload.description = scrubValue(recording.data.payload.description)
+    scrubRecord(recording.data.payload.data as Record<string, unknown> | undefined, urlDataKeys)
+  }
+
+  return event
 }
 
 const denyUrls: RegExp[] = [

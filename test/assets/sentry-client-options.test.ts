@@ -5,7 +5,10 @@ import {
   ignoreErrors,
   isChunkLoadError,
   isSafariNativeTrackMenuError,
-  isUnknownOrExtensionError
+  isUnknownOrExtensionError,
+  scrubBreadcrumb,
+  scrubEvent,
+  scrubRecordingEvent
 } from '../../sentry.client.options'
 
 describe('Sentry client options', () => {
@@ -255,6 +258,52 @@ describe('Sentry client options', () => {
       const result = beforeSend(event)
 
       expect(result).toBeNull()
+    })
+  })
+
+  describe('sign-in code scrubbing', () => {
+    const link = 'https://r34.app/premium/sign-in?otpId=abc123&otp=123456&utm=x'
+    const fragmentLink = 'https://r34.app/premium/sign-in#otpId=abc123&otp=123456'
+
+    it('wires the scrubbers into breadcrumbs, events and replay', () => {
+      const options = buildSentryClientInitOptions({ dsn: 'https://example.com/1', Sentry: mockSentry })
+      const integrations = (options.integrations as (defaults: unknown[]) => { name: string; options?: unknown }[])([])
+
+      expect(options.beforeBreadcrumb).toBe(scrubBreadcrumb)
+      expect(integrations.map((integration) => integration.name)).toContain('ScrubSignInCode')
+      expect(integrations.find((integration) => integration.name === 'Replay')?.options).toMatchObject({
+        beforeAddRecordingEvent: scrubRecordingEvent
+      })
+    })
+
+    it('removes the code from navigation and fetch breadcrumbs', () => {
+      const navigation = scrubBreadcrumb({ category: 'navigation', data: { from: link, to: '/premium/sign-in' } })
+      const fetch = scrubBreadcrumb({ category: 'fetch', data: { url: fragmentLink } })
+
+      expect(navigation.data?.from).toBe('https://r34.app/premium/sign-in?otpId=[Filtered]&otp=[Filtered]&utm=x')
+      expect(fetch.data?.url).toBe('https://r34.app/premium/sign-in#otpId=[Filtered]&otp=[Filtered]')
+    })
+
+    it('removes the code from request URLs, query strings, replay URLs and spans', () => {
+      const event = scrubEvent({
+        transaction: '/premium/sign-in?otpId=abc123&otp=123456',
+        request: { url: link, query_string: 'otpId=abc123&otp=123456' },
+        urls: [fragmentLink],
+        breadcrumbs: [{ category: 'navigation', data: { from: link } }],
+        spans: [{ description: link, data: { 'http.url': link } }]
+      } as unknown as Sentry.Event)
+
+      const serialized = JSON.stringify(event)
+      expect(serialized).not.toContain('123456')
+      expect(serialized).not.toContain('abc123')
+      expect(serialized).toContain('utm=x')
+    })
+
+    it('removes the code from replay meta and performance events', () => {
+      const meta = scrubRecordingEvent({ type: 4, data: { href: link } })
+      const span = scrubRecordingEvent({ type: 5, data: { payload: { description: fragmentLink } } })
+
+      expect(JSON.stringify([meta, span])).not.toContain('123456')
     })
   })
 })
