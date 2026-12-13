@@ -24,5 +24,24 @@ export default withNuxt(
       // Vue 3 fragments are valid and used throughout the app.
       'vue/no-multiple-template-root': 'off'
     }
+  },
+  {
+    // PocketBase JSVM hooks (CommonJS, PocketBase globals); not part of the Nuxt bundle
+    files: ['pocketbase/pb_hooks/**/*.js'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: {
+        __hooks: 'readonly',
+        $app: 'readonly',
+        $security: 'readonly',
+        cronAdd: 'readonly',
+        onRecordAuthRequest: 'readonly',
+        onRecordAuthWithOTPRequest: 'readonly',
+        onRecordRequestOTPRequest: 'readonly',
+        Record: 'readonly',
+        routerUse: 'readonly',
+        TooManyRequestsError: 'readonly'
+      }
+    }
   }
 )
