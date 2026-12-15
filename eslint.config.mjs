@@ -42,6 +42,7 @@ export default withNuxt(
         onRecordRequestOTPRequest: 'readonly',
         Record: 'readonly',
         routerUse: 'readonly',
+        sleep: 'readonly',
         TooManyRequestsError: 'readonly'
       }
     }

@@ -29,10 +29,11 @@ const ACCOUNT_WINDOW_SECONDS = 3600
 /** Matches PocketBase's dummy OTP id (`core.GenerateDefaultRandomId`). */
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
 const ID_LENGTH = 15
-/** Dummy ids are remembered as long as a real OTP lives. */
-const DUMMY_LIFETIME_SECONDS = 600
 /** PocketBase reuses an account's newest code once it has this many live ones. */
 const LIVE_CODE_LIMIT = 10
+/** request-otp for one account: how long to wait for the one before it, and when its lock counts as abandoned. */
+const LOCK_WAIT_MS = 3000
+const LOCK_STALE_MS = 5000
 
 const PREFIX = 'otpguard:'
 
@@ -98,9 +99,8 @@ function subjectOf(app, otpId) {
 
   if (typeof dummy === 'string' && dummy) {
     const separator = dummy.indexOf('|')
-    const sentAt = Number(dummy.slice(0, separator))
 
-    if (nowSeconds() - sentAt < DUMMY_LIFETIME_SECONDS) {
+    if (Date.now() <= Number(dummy.slice(0, separator))) {
       return 'email:' + dummy.slice(separator + 1)
     }
   }
@@ -164,6 +164,46 @@ function guardRequestOTP(e) {
   return e.next()
 }
 
+function lockedAt(value) {
+  return Number(String(value).split('|')[0])
+}
+
+/**
+ * Runs `run` while no other request holds `key`. PocketBase counts an account's live codes and saves the new one without
+ * a lock, so parallel requests got more than 10 ids, which unknown emails (serialized by `setFunc`) never do. After
+ * `LOCK_WAIT_MS` it runs anyway: refusing would answer an error that only real accounts can get.
+ */
+function withLock(key, run) {
+  const store = $app.store()
+  const giveUpAt = Date.now() + LOCK_WAIT_MS
+  const owner = $security.randomString(12)
+  let mine = ''
+
+  while (!mine && Date.now() < giveUpAt) {
+    store.setFunc(key, (old) => {
+      if (old && Date.now() - lockedAt(old) < LOCK_STALE_MS) {
+        return old
+      }
+
+      mine = Date.now() + '|' + owner
+
+      return mine
+    })
+
+    if (!mine) {
+      sleep(5)
+    }
+  }
+
+  try {
+    return run()
+  } finally {
+    if (mine && store.get(key) === mine) {
+      store.remove(key)
+    }
+  }
+}
+
 /**
  * request-otp for an email without an account. PocketBase answers a random id it forgets; this answers the same kind
  * of id but remembers the email, so tries on it count exactly like tries on a real account's code. Like PocketBase for
@@ -171,24 +211,26 @@ function guardRequestOTP(e) {
  */
 function answerUnknownEmail(e) {
   if (e.record) {
-    return e.next()
+    return withLock(PREFIX + 'lock:' + e.record.id, () => e.next())
   }
 
   // Fold A-Z only, like the NOCASE email index: `toLowerCase()` also turns U+212A (Kelvin sign) into `k`
   const email = bindField(e, 'email').replace(/[A-Z]/g, (char) => char.toLowerCase())
-  const now = nowSeconds()
+  const now = Date.now()
+  // Like PocketBase, a code is live until more than the collection's OTP duration has passed, in milliseconds
+  const expiresAt = now + e.collection.otp.duration * 1000
   let otpId = ''
   let isNew = false
 
   $app.store().setFunc(PREFIX + 'dummies:' + email, (old) => {
-    const live = parseTimes(old).filter((dummy) => now - dummy.at < DUMMY_LIFETIME_SECONDS)
+    const live = parseTimes(old).filter((dummy) => now <= dummy.until)
 
     if (live.length >= LIVE_CODE_LIMIT) {
       otpId = live[live.length - 1].id
     } else {
       otpId = $security.randomStringWithAlphabet(ID_LENGTH, ID_ALPHABET)
       isNew = true
-      live.push({ id: otpId, at: now })
+      live.push({ id: otpId, until: expiresAt })
     }
 
     return JSON.stringify(live)
@@ -196,7 +238,7 @@ function answerUnknownEmail(e) {
 
   // Outside `setFunc`: the store lock isn't reentrant
   if (isNew) {
-    $app.store().set(PREFIX + 'dummy:' + otpId, now + '|' + email)
+    $app.store().set(PREFIX + 'dummy:' + otpId, expiresAt + '|' + email)
   }
 
   return e.json(200, { otpId })
@@ -237,10 +279,16 @@ function cleanup() {
 
     const value = store.get(key)
 
-    if (key.startsWith(PREFIX + 'dummy:')) {
-      const sentAt = Number(String(value).split('|')[0])
+    if (key.startsWith(PREFIX + 'lock:')) {
+      if (Date.now() - lockedAt(value) >= LOCK_STALE_MS) {
+        store.remove(key)
+      }
 
-      if (!(now - sentAt < DUMMY_LIFETIME_SECONDS)) {
+      continue
+    }
+
+    if (key.startsWith(PREFIX + 'dummy:')) {
+      if (!(Date.now() <= Number(String(value).split('|')[0]))) {
         store.remove(key)
       }
 
@@ -248,7 +296,7 @@ function cleanup() {
     }
 
     if (key.startsWith(PREFIX + 'dummies:')) {
-      if (!parseTimes(value).some((dummy) => now - dummy.at < DUMMY_LIFETIME_SECONDS)) {
+      if (!parseTimes(value).some((dummy) => Date.now() <= dummy.until)) {
         store.remove(key)
       }
 

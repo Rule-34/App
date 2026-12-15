@@ -487,6 +487,66 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     }
   })
 
+  it('hands out no extra code ids to parallel requests, for real and unknown emails alike', async () => {
+    const user = await createUser('parallel-ids@example.test', true)
+
+    for (const email of [user.email, 'nobody-parallel-ids@example.test']) {
+      const ids: string[] = []
+
+      for (let i = 0; i < 9; i++) ids.push(await requestOtp(email))
+
+      ids.push(...(await Promise.all(Array.from({ length: 8 }, () => requestOtp(email)))))
+
+      expect(new Set(ids).size).toBe(10)
+    }
+  })
+
+  it("expires unknown emails' code ids to the millisecond, like real ones", async () => {
+    const lifetime = 10_000
+    const setDuration = async (duration: number) => {
+      const otp = { enabled: true, duration, length: 6 }
+
+      expect((await admin('/api/collections/users', { method: 'PATCH', body: { otp } })).status).toBe(200)
+    }
+    const sleepUntil = (time: number) => new Promise((resolve) => setTimeout(resolve, time - Date.now()))
+    const user = await createUser('expiry@example.test', true)
+    const emails = [user.email, 'nobody-expiry@example.test']
+
+    await setDuration(lifetime / 1000)
+
+    try {
+      // Issue in the middle of a second, where rounding the issue time down to whole seconds would show
+      const start = Math.ceil(Date.now() / 1000) * 1000 + 500
+      await sleepUntil(start)
+
+      const ids: string[][] = [[], []]
+
+      for (const [index, email] of emails.entries()) {
+        for (let i = 0; i < 10; i++) ids[index]!.push(await requestOtp(email))
+
+        expect(await wrongTries(ids[index]![0]!, 5)).toEqual([400, 400, 400, 400, 400])
+      }
+
+      // Just before the first codes expire: both are still dead from 5 tries, and both repeat the 10th id
+      await sleepUntil(start + lifetime - 300)
+
+      for (const [index, email] of emails.entries()) {
+        expect((await authWithOtp(ids[index]![0]!, '000000')).status).toBe(429)
+        expect(await requestOtp(email)).toBe(ids[index]![9])
+      }
+
+      // Just after all of them expired: both are unknown ids, and both get a new one
+      await sleepUntil(start + lifetime + 700)
+
+      for (const [index, email] of emails.entries()) {
+        expect((await authWithOtp(ids[index]![0]!, '000000')).status).toBe(400)
+        expect(ids[index]).not.toContain(await requestOtp(email))
+      }
+    } finally {
+      await setDuration(600)
+    }
+  }, 30000)
+
   it('leaves other routes alone: key sign-in, superuser API and realtime', async () => {
     const user = await createUser('other-routes@example.test', true)
 
