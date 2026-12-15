@@ -16,7 +16,7 @@
 
   defineProps<{ variant: 'OfferFirst' | 'VisualFirst' }>()
 
-  const { shouldShow, checkoutUrl } = useActivePromotion()
+  const { shouldShow, checkoutUrl, oneTimePricing } = useActivePromotion()
   const { t } = useI18n()
   const localePath = useLocalePath()
   const customerCount = 2363
@@ -74,9 +74,7 @@
       key: '30days',
       name: t('pages.premium.landingPage.plan30DaysName'),
       description: t('pages.premium.landingPage.oneTimePayment'),
-      price: 12.99,
-      checkoutPrice: 12.99,
-      originalPrice: undefined,
+      ...oneTimePricing(12.99),
       interval: 'once',
       links: [
         {
@@ -123,9 +121,7 @@
       key: 'lifetime',
       name: t('pages.premium.landingPage.planLifetimeName'),
       description: t('pages.premium.landingPage.oneTimePayment'),
-      price: 199.99,
-      checkoutPrice: 199.99,
-      originalPrice: 699.99,
+      ...oneTimePricing(199.99, 699.99),
       interval: 'once',
       links: [
         {

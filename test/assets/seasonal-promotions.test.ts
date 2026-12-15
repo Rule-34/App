@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getActivePromotion } from '../../app/composables/useActivePromotion'
+import { promotions } from '../../config/promotions'
 
 const at = (date: string | number) => getActivePromotion(new Date(date))
 
@@ -31,4 +32,9 @@ describe('seasonal promotion calendar', () => {
       expect(at(date)).toBeNull()
     }
   )
+
+  // SellApp coupons are created by hand from this rule, so a new campaign must follow it
+  it.each(promotions)('$baseId has the SellApp coupon named after it', ({ baseId, sellAppCoupon }) => {
+    expect(sellAppCoupon).toBe(baseId.toUpperCase().replace(/[^A-Z0-9]/g, '-'))
+  })
 })

@@ -117,11 +117,23 @@ export function useActivePromotion() {
       return promotion && link.category === 'creditCard' ? ghostOfferUrl(promotion.offers[plan]) : link.url
     }
 
-    if (!promotion?.sellAppCoupon) return link.url
+    if (!promotion) return link.url
 
     const url = new URL(link.url)
     url.searchParams.set('coupon', promotion.sellAppCoupon)
     return url.href
+  }
+
+  /** Card prices of a SellApp one-time plan, matching what its coupon charges during a promotion */
+  function oneTimePricing(regularPrice: number, listPrice?: number) {
+    const percent = activePromotion.value?.discountPercent
+
+    if (!percent) return { price: regularPrice, checkoutPrice: regularPrice, originalPrice: listPrice }
+
+    const cents = Math.round(regularPrice * 100)
+    const price = (cents - Math.round((cents * percent) / 100)) / 100
+
+    return { price, checkoutPrice: price, originalPrice: regularPrice }
   }
 
   return {
@@ -133,6 +145,7 @@ export function useActivePromotion() {
 
     /** Function to dismiss the current promotion */
     dismiss,
-    checkoutUrl
+    checkoutUrl,
+    oneTimePricing
   }
 }

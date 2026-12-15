@@ -37,8 +37,11 @@ export interface Promotion {
   /** Ghost offer IDs for the monthly and yearly subscriptions, see `ghostOfferUrl` */
   offers: { monthly: string; yearly: string }
 
-  /** SellApp coupon for the 30-day and lifetime plans; without one those plans are not discounted */
-  sellAppCoupon?: string
+  /**
+   * SellApp coupon for the 30-day and lifetime plans: `baseId` uppercased, non-alphanumerics as `-`.
+   * Create it in SellApp with the same `discountPercent`; the plan cards advertise that discount.
+   */
+  sellAppCoupon: string
 
   /** Call-to-action button configuration */
   cta?: {
@@ -75,6 +78,7 @@ export const promotions: Promotion[] = [
     discountPercent: 30,
     emoji: '🎃',
     offers: { monthly: '6b0123fd08f0340001fabb0f', yearly: '6b0123fe08f0340001fabb11' },
+    sellAppCoupon: 'HALLOWEEN',
     cta: { text: 'pages.premium.landingPage.getPremium', link: '/premium#pricing' }
   },
   {
@@ -87,6 +91,7 @@ export const promotions: Promotion[] = [
     discountPercent: 50,
     emoji: '🔥',
     offers: { monthly: '6983feb0b685ef00018f719b', yearly: '6983fed2b685ef00018f719d' },
+    sellAppCoupon: 'BLACK-FRIDAY',
     cta: {
       text: 'promotions.blackFriday.cta',
       link: '/premium#pricing'
@@ -100,6 +105,7 @@ export const promotions: Promotion[] = [
     discountPercent: 30,
     emoji: '🎄',
     offers: { monthly: '6b0123ff08f0340001fabb13', yearly: '6b0123ff08f0340001fabb15' },
+    sellAppCoupon: 'CHRISTMAS',
     cta: { text: 'pages.premium.landingPage.getPremium', link: '/premium#pricing' }
   },
   {
@@ -110,6 +116,7 @@ export const promotions: Promotion[] = [
     discountPercent: 30,
     emoji: '🥳',
     offers: { monthly: '6b01240008f0340001fabb17', yearly: '6b01240108f0340001fabb19' },
+    sellAppCoupon: 'NEW-YEAR',
     cta: { text: 'pages.premium.landingPage.getPremium', link: '/premium#pricing' }
   },
   {
@@ -121,6 +128,7 @@ export const promotions: Promotion[] = [
     discountPercent: 30,
     emoji: '💝',
     offers: { monthly: '6983ff2fb685ef00018f71a3', yearly: '6983ff52b685ef00018f71a5' },
+    sellAppCoupon: 'VALENTINES',
     cta: {
       text: 'promotions.valentines.cta',
       link: '/premium#pricing'
@@ -134,6 +142,7 @@ export const promotions: Promotion[] = [
     discountPercent: 30,
     emoji: '🏳️‍🌈',
     offers: { monthly: '6b01708808f0340001fabb81', yearly: '6b01708908f0340001fabb83' },
+    sellAppCoupon: 'PRIDE',
     cta: { text: 'pages.premium.landingPage.getPremium', link: '/premium#pricing' }
   }
 ]
