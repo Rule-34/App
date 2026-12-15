@@ -37,4 +37,11 @@ describe('seasonal promotion calendar', () => {
   it.each(promotions)('$baseId has the SellApp coupon named after it', ({ baseId, sellAppCoupon }) => {
     expect(sellAppCoupon).toBe(baseId.toUpperCase().replace(/[^A-Z0-9]/g, '-'))
   })
+
+  it('switches coupon at UTC midnight and has none outside a window', () => {
+    expect(at('2026-12-26T23:59:59Z')?.sellAppCoupon).toBe('CHRISTMAS')
+    expect(at('2026-12-27T00:00:00Z')?.sellAppCoupon).toBe('NEW-YEAR')
+    expect(at('2027-01-03T23:59:59Z')?.sellAppCoupon).toBe('NEW-YEAR')
+    expect(at('2027-01-04T00:00:00Z')?.sellAppCoupon).toBeUndefined()
+  })
 })
