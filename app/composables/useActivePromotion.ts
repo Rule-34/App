@@ -68,6 +68,7 @@ export function getActivePromotion(now: Date): PromotionWithId | null {
  */
 export function useActivePromotion() {
   const { isPremium } = useUserData()
+  const hydrated = useAuthHydrated()
 
   /**
    * Get the currently active promotion based on:
@@ -126,7 +127,8 @@ export function useActivePromotion() {
 
   /** Card prices of a SellApp one-time plan, matching what its coupon charges during a promotion */
   function oneTimePricing(regularPrice: number, listPrice?: number) {
-    const percent = activePromotion.value?.discountPercent
+    // Prerendered HTML has the build date's prices, so the visitor's date applies only after hydration
+    const percent = hydrated.value ? activePromotion.value?.discountPercent : undefined
 
     if (!percent) return { price: regularPrice, checkoutPrice: regularPrice, originalPrice: listPrice }
 

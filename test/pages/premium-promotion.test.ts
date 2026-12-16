@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { setup, url } from '@nuxt/test-utils'
-import { defaultSetupConfig, pushRoute, type TrackedPage, useTrackedPageFactory } from '../helper'
+import {
+  collectConsoleProblems,
+  defaultSetupConfig,
+  pushRoute,
+  type TrackedPage,
+  useTrackedPageFactory
+} from '../helper'
 
 const sellApp = 'https://refinedsoft.sell.app/product'
 
@@ -39,6 +45,27 @@ describe('Premium one-time plans during a promotion', async () => {
   await setup(defaultSetupConfig)
 
   const createTrackedPage = useTrackedPageFactory()
+
+  // /premium is prerendered with the build date's prices, and one of these dates is always across a boundary from it
+  it.each([
+    ['2026-12-10T12:00:00Z', '€699.99 €199.99'],
+    ['2026-12-20T12:00:00Z', '€199.99 €139.99']
+  ])(
+    'hydrates a direct load without errors on %s',
+    async (date, prices) => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+
+      await page.clock.install({ time: new Date(date) })
+      await page.goto(url('/premium'))
+      await page.waitForLoadState('networkidle')
+
+      // A faked past date makes the analytics cookie expire at once, which the browser logs
+      expect(problems.filter((problem) => !problem.includes('error setting cookie'))).toEqual([])
+      await expect.poll(async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ')).toContain(prices)
+    },
+    60000
+  )
 
   describe.each(['original', 'OfferFirst'])('%s landing', (variant) => {
     it('shows the sale price and adds the coupon to both SellApp links', async () => {
