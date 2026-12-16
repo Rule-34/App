@@ -9,36 +9,18 @@
   const { toast } = useLazyToast()
   const { completeSignIn } = usePremiumSignIn()
 
-  /** Email first for everyone (the page is prerendered); the key form is the transition fallback. */
-  const mode = ref<'email' | 'key'>('email')
-  const isEmailBusy = ref(false)
-  /** A key sign-in in flight redirects when it succeeds, so switching to email meanwhile would be cut off. */
-  const isKeyBusy = ref(false)
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
-
-  const formData = shallowRef({
-    password: ''
-  })
 
   function goToDashboard() {
     window.location.href = localePath({ path: '/premium/dashboard', query: { initialLogin: 'true' } })
   }
 
-  async function onSubmit() {
-    const password = formData.value.password
-
-    if (!password || isKeyBusy.value) {
-      return
-    }
-
-    isKeyBusy.value = true
-
+  /** `?license=` links in older customer emails still sign in. */
+  async function signInWithLicense(license: string) {
     // Authenticate to pocketbase
     try {
-      await $pocketBase.collection('users').authWithPassword(password, password)
+      await $pocketBase.collection('users').authWithPassword(license, license)
     } catch (error) {
-      isKeyBusy.value = false
-
       if (error instanceof ClientResponseError) {
         toast.error(error.message)
         return
@@ -49,7 +31,6 @@
       return
     }
 
-    // Stays busy: the page is leaving for the dashboard
     completeSignIn('key')
 
     goToDashboard()
@@ -86,8 +67,6 @@
     }
 
     if (link) {
-      mode.value = 'email'
-      await nextTick()
       emailSignIn.value?.startFromLink(link.otpId, link.otp)
       return
     }
@@ -97,10 +76,7 @@
         $pocketBase.authStore.clear()
       }
 
-      mode.value = 'key'
-      formData.value.password = license
-
-      onSubmit()
+      signInWithLicense(license)
     }
   })
 
@@ -138,84 +114,9 @@
 
       <div class="mt-24 sm:mx-auto sm:w-full sm:max-w-sm">
         <PremiumEmailCodeSignIn
-          v-if="mode === 'email'"
           ref="emailSignIn"
-          show-key-fallback
-          @busy="isEmailBusy = $event"
           @signed-in="onEmailSignedIn"
-          @use-key="mode = 'key'"
         />
-
-        <form
-          v-else
-          class="space-y-6"
-          @submit.prevent="onSubmit"
-        >
-          <div>
-            <!-- License key-->
-            <div class="flex items-center justify-between">
-              <label
-                class="block text-sm leading-6 font-medium text-base-content-highlight"
-                for="license"
-              >
-                {{ $t('pages.premium.signIn.licenseLabel') }}
-              </label>
-              <div class="text-sm">
-                <NuxtLink
-                  :href="localePath('/premium/forgot-password')"
-                  class="font-semibold hover:hover-text-util focus-visible:focus-outline-util"
-                  rel="noopener"
-                >
-                  {{ $t('pages.premium.signIn.forgotLicense') }}
-                </NuxtLink>
-              </div>
-            </div>
-
-            <div class="mt-2">
-              <!-- Fake username for password autofill -->
-              <input
-                id="username"
-                autocomplete="username"
-                name="username"
-                style="display: none"
-                type="text"
-                value="_"
-              />
-
-              <input
-                id="license"
-                v-model.trim="formData.password"
-                autocomplete="current-password"
-                class="block w-full rounded-md border-0 bg-transparent py-1.5 text-base-content-highlight shadow-xs ring-1 ring-base-0/20 ring-inset focus-visible:focus-outline-util sm:text-sm sm:leading-6"
-                name="password"
-                required
-                type="password"
-              />
-            </div>
-          </div>
-
-          <div>
-            <button
-              class="flex w-full justify-center rounded-md bg-primary-500 px-3 py-1.5 text-sm leading-6 font-semibold text-base-content-highlight shadow-xs hover:bg-primary-400 hover:hover-text-util focus-visible:focus-outline-util"
-              type="submit"
-            >
-              {{ $t('pages.premium.signIn.signInButton') }}
-            </button>
-          </div>
-        </form>
-
-        <div class="mt-6 text-center text-sm">
-          <button
-            :disabled="isEmailBusy || isKeyBusy"
-            class="min-h-11 font-semibold hover:hover-text-util focus-visible:focus-outline-util"
-            type="button"
-            @click="mode = mode === 'email' ? 'key' : 'email'"
-          >
-            {{
-              mode === 'email' ? $t('pages.premium.signIn.useLicenseKey') : $t('pages.premium.signIn.useEmailInstead')
-            }}
-          </button>
-        </div>
 
         <p class="mt-10 text-center text-sm">
           {{ $t('pages.premium.signIn.notMember') }}

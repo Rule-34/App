@@ -6,17 +6,12 @@
     defineProps<{
       /** Verify a known address (dashboard): the email field is read-only. */
       fixedEmail?: string | null
-      /** Offer the license-key path in the "No email?" help. */
-      showKeyFallback?: boolean
     }>(),
-    { fixedEmail: null, showKeyFallback: false }
+    { fixedEmail: null }
   )
 
   const emit = defineEmits<{
     signedIn: [method: 'otp' | 'link']
-    useKey: []
-    /** While a request runs, the parent must not unmount this form: a late sign-in would land nowhere. */
-    busy: [isBusy: boolean]
   }>()
 
   const { $pocketBase } = useNuxtApp()
@@ -43,7 +38,6 @@
   const isBusy = ref(false)
   /** The code field is read-only while its code is checked: an edit then would show the old code's result. */
   const isVerifying = ref(false)
-  watch(isBusy, (value) => emit('busy', value))
   const errorMessage = ref('')
   const statusMessage = ref('')
   const needsNewCode = ref(false)
@@ -509,16 +503,6 @@
               @click="changeEmail"
             >
               {{ $t('pages.premium.signIn.changeEmail') }}
-            </button>
-          </li>
-          <li v-if="showKeyFallback">
-            <button
-              :disabled="isBusy"
-              class="font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
-              type="button"
-              @click="emit('useKey')"
-            >
-              {{ $t('pages.premium.signIn.useLicenseKey') }}
             </button>
           </li>
           <li>

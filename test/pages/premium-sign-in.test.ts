@@ -39,8 +39,8 @@ describe('Premium sign-in and dashboard', async () => {
     expect(emailInput).toContain('autocomplete="email"')
     expect(emailInput).toContain('inputmode="email"')
 
-    // The key form is the fallback, not part of the shared HTML
-    expect(html).not.toContain('id="license"')
+    // No key form: email is the only way offered on the page
+    expect(html).not.toContain('type="password"')
   })
 
   it('signs in with an emailed code: email, then code, then the dashboard', async () => {
@@ -220,20 +220,11 @@ describe('Premium sign-in and dashboard', async () => {
     await page.getByRole('heading', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 10000 })
   }, 30000)
 
-  it('keeps the license key path working behind "Use license key instead"', async () => {
+  it('still signs in from a ?license= link in an older customer email', async () => {
     const page = await createTrackedPage()
     const pocketBase = createPocketBaseMockState()
 
-    await openSignIn(page, pocketBase)
-    await page.getByRole('button', { name: 'Use license key instead' }).click()
-
-    // Same form as before: saved credentials (username "_" + key) still fill it
-    const username = page.locator('#username')
-    expect(await username.getAttribute('value')).toBe('_')
-    expect(await page.locator('#license').getAttribute('autocomplete')).toBe('current-password')
-
-    await page.locator('#license').fill('SHOP2-TEST-KEY')
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await openSignIn(page, pocketBase, '/premium/sign-in?license=SHOP2-TEST-KEY')
 
     await page.waitForURL(dashboardUrl, { timeout: 10000 })
     expect(pocketBase.requests).toContain('POST /api/collections/users/auth-with-password')
