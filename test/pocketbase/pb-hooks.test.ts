@@ -527,6 +527,8 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
         expect(await wrongTries(ids[index]![0]!, 5)).toEqual([400, 400, 400, 400, 400])
       }
 
+      const lastIssued = Date.now()
+
       // Just before the first codes expire: both are still dead from 5 tries, and both repeat the 10th id
       await sleepUntil(start + lifetime - 300)
 
@@ -536,7 +538,7 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
       }
 
       // Just after all of them expired: both are unknown ids, and both get a new one
-      await sleepUntil(start + lifetime + 700)
+      await sleepUntil(lastIssued + lifetime + 700)
 
       for (const [index, email] of emails.entries()) {
         expect((await authWithOtp(ids[index]![0]!, '000000')).status).toBe(400)
