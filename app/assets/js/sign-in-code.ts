@@ -19,6 +19,8 @@ export function scrubSignInCode(text: string): string {
   return text.replace(signInCodeParam, '$1[Filtered]')
 }
 
+const isCodeName = (name: unknown) => name === 'otp' || name === 'otpId'
+
 /**
  * Scrubs every string of a Sentry event, breadcrumb or replay payload: a URL can end up in any field. Returns a copy,
  * so objects the app still holds stay as they are.
@@ -29,6 +31,11 @@ export function scrubDeep<T>(value: T, copies = new Map<object, unknown>()): T {
   }
 
   const isArray = Array.isArray(value)
+
+  // A query as `[name, value]` pairs (Sentry's `query_string` allows that)
+  if (isArray && value.length === 2 && isCodeName(value[0])) {
+    return [value[0], '[Filtered]'] as T
+  }
 
   if (!isArray && Object.prototype.toString.call(value) !== '[object Object]') {
     return value
@@ -45,10 +52,8 @@ export function scrubDeep<T>(value: T, copies = new Map<object, unknown>()): T {
   copies.set(source, copy)
 
   for (const [key, entry] of Object.entries(source)) {
-    // A parsed query (`{ otpId, otp }`) has the bare value
-    const isCode = (key === 'otp' || key === 'otpId') && typeof entry === 'string'
-
-    copy[key] = isCode ? '[Filtered]' : scrubDeep(entry, copies)
+    // A parsed query (`{ otpId, otp }`) has the bare value, or a list of values when a name repeats
+    copy[key] = isCodeName(key) && entry ? '[Filtered]' : scrubDeep(entry, copies)
   }
 
   return copy as T

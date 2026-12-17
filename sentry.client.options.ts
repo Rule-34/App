@@ -97,7 +97,7 @@ const scrubSignInCodeIntegration = {
 /**
  * Replay custom events (type 5): performance and navigation spans keep document URLs. Replay calls this for custom
  * events only; the URL in its meta events is clean because Sentry starts after the sign-in page strips the code
- * (`app/plugins/035.sentry.client.ts`), and the page strips a link pasted into the open tab right away.
+ * (`app/plugins/035.sentry.client.ts`), and stops recording if a link is pasted into the open tab.
  */
 export function scrubRecordingEvent<T>(event: T): T {
   return scrubDeep(event)

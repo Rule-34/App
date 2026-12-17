@@ -67,6 +67,18 @@ export default defineNuxtPlugin({
             })
           )
 
+          // A code link pasted into the open tab only changes the fragment. Replay's next full snapshot would record that
+          // URL in an event no hook can scrub, so stop recording first (capture: ahead of the router)
+          window.addEventListener(
+            'popstate',
+            () => {
+              if (hasSignInCodeInUrl(window.location.href)) {
+                void Sentry.getReplay()?.stop()
+              }
+            },
+            { capture: true }
+          )
+
           // NOTE: We intentionally do NOT install `@sentry/vue`'s `vueIntegration` here.
           // With interaction-gated init, the Vue app is already mounted, and `@sentry/vue` will warn:
           // "Misconfigured SDK. Vue app is already mounted. Make sure to call `app.mount()` after `Sentry.init()`."

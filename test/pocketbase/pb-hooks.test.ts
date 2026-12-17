@@ -399,11 +399,15 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
   it('keeps the license key of an unverified account after its first code sign-in', async () => {
     const user = await createUser('unverified@example.test', false)
     const otpId = await requestOtp(user.email)
+    const isVerified = async () => (await admin(`/api/collections/users/records/${user.id}`)).body.verified as boolean
 
-    expect((await authWithOtp(otpId, await sentCode(otpId))).status).toBe(200)
+    // A wrong code never reaches the hook that verifies the account
+    const code = await sentCode(otpId)
+    expect(await wrongTries(otpId, 1)).toEqual([400])
+    expect(await isVerified()).toBe(false)
 
-    const { body } = await admin(`/api/collections/users/records/${user.id}`)
-    expect(body.verified).toBe(true)
+    expect((await authWithOtp(otpId, code)).status).toBe(200)
+    expect(await isVerified()).toBe(true)
     expect((await signInWithKey(user.email, user.password)).status).toBe(200)
   })
 

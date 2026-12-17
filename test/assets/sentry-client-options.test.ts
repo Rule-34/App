@@ -334,6 +334,23 @@ describe('Sentry client options', () => {
       expect(hasSignInCodeInUrl('https://r34.app/premium/sign-in?utm=x')).toBe(false)
     })
 
+    it('removes the code from parsed queries, whatever holds the value', () => {
+      const scrubbed = scrubEvent({
+        extra: { query: { otpId: ['abc123'], otp: ['123456', '654321'] } },
+        request: {
+          query_string: [
+            ['otpId', 'abc123'],
+            ['otp', '123456']
+          ]
+        }
+      } as unknown as Sentry.Event)
+
+      const serialized = JSON.stringify(scrubbed)
+      expect(serialized).not.toContain('123456')
+      expect(serialized).not.toContain('654321')
+      expect(serialized).not.toContain('abc123')
+    })
+
     it('removes the code from every field of an event, without touching the original', () => {
       const extra: Record<string, unknown> = { href: link, query: { otpId: 'abc123', otp: '123456' } }
       extra.self = extra

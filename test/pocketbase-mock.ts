@@ -182,7 +182,7 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
       }
 
       // Only the newest code works with its own id, and a wrong or expired code is the same 400
-      const isNewest = body.otpId === state.otp.issuedIds.at(-1)
+      const isNewest = Boolean(body.otpId) && body.otpId === state.otp.issuedIds.at(-1)
       const isValidLink = body.otpId === 'link-otp' && body.password === state.otp.code
 
       if ((isNewest && body.password === state.otp.code) || isValidLink) {
