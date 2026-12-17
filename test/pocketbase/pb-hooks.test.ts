@@ -716,6 +716,19 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     expect(await requestOtp(user.email)).toMatch(/^[a-z0-9]{15}$/)
   }, 30000)
 
+  it('does not limit per IP when PocketBase cannot tell visitors apart', async () => {
+    // No proxy header: every request seems to come from the proxy, so one counter would be everyone's
+    for (let i = 0; i < 31; i++) {
+      const response = await fetch(`${pb.url}/api/collections/users/request-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: `nobody-no-proxy-header-${i}@example.test` })
+      })
+
+      expect(response.status).toBe(200)
+    }
+  }, 30000)
+
   it('logs a member who reaches the hourly account limit', async () => {
     const user = await createUser('account-log@example.test', true)
 

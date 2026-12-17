@@ -188,8 +188,11 @@ function guardRequestOTP(e) {
     throw new BadRequestError('Send the request as JSON or form data.')
   }
 
+  // Only when a trusted proxy header gave the visitor's address: without one (PocketBase's "User IP proxy headers" not
+  // set), every request comes from the proxy's address and this limit would be everyone's together.
   // Nothing is counted while the store is full: `answerUnknownEmail` refuses everyone then
   if (
+    e.realIP() !== e.remoteIP() &&
     $app.store().length() < MAX_STORE_ENTRIES &&
     !consume('request-ip:' + e.realIP(), REQUEST_IP_LIMIT, REQUEST_IP_WINDOW_SECONDS)
   ) {
@@ -227,6 +230,7 @@ function answerUnknownEmail(e) {
     })
   }
 
+  // PocketBase has already refused emails over 255 characters, so the store never holds longer ones.
   // Fold A-Z only, like the NOCASE email index: `toLowerCase()` also turns U+212A (Kelvin sign) into `k`
   const email = bindField(e, 'email').replace(/[A-Z]/g, (char) => char.toLowerCase())
   let otpId = ''
@@ -316,6 +320,7 @@ function isExpired(key, value) {
 function cleanup() {
   const store = $app.store()
 
+  // The JSVM docs don't list `keys()`, but the Go store has it (the cleanup test runs it)
   for (const key of store.keys()) {
     if (typeof key !== 'string' || !key.startsWith(PREFIX) || !isExpired(key, store.get(key))) {
       continue
