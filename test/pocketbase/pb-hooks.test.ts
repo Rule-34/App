@@ -65,6 +65,15 @@ routerAdd('DELETE', '/test/fill-store', (e) => {
   return e.json(200, {})
 })
 
+// Makes a guard counter's tries \`seconds\` older
+routerAdd('POST', '/test/age', (e) => {
+  const { key, seconds } = e.requestInfo().body
+  const times = JSON.parse($app.store().get('otpguard:' + key))
+  $app.store().set('otpguard:' + key, JSON.stringify(times.map((time) => time - seconds)))
+
+  return e.json(200, {})
+})
+
 routerAdd('GET', '/test/otp/{id}', (e) => {
   return e.json(200, { password: $app.store().get('test:otp:' + e.request.pathValue('id')) || '' })
 })
@@ -359,6 +368,25 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
 
     expect(realStatuses).toEqual([400, 400, 400, 400, 400, 429])
     expect(unknownStatuses).toEqual(realStatuses)
+  })
+
+  it("counts tries for longer than PocketBase's own limit, so real and unknown emails answer alike", async () => {
+    const user = await createUser('window-edge@example.test', true)
+    const accounts = [
+      [user.email, `account:${user.id}`],
+      ['nobody-window-edge@example.test', 'email:nobody-window-edge@example.test']
+    ] as const
+    const statuses: number[] = []
+
+    for (const [email, subject] of accounts) {
+      const ip = nextIp()
+      expect(await wrongTries(await requestOtp(email), 5, ip)).toEqual([400, 400, 400, 400, 400])
+      // PocketBase's 180 s window opens when its handler counts the first try, which can be later than the guard did
+      expect((await api('/test/age', { body: { key: `ip:${subject}:${ip}`, seconds: 181 } })).status).toBe(200)
+      statuses.push((await authWithOtp(await requestOtp(email), '000000', ip)).status)
+    }
+
+    expect(statuses).toEqual([429, 429])
   })
 
   it('caps tries per account across all IPs and codes', async () => {

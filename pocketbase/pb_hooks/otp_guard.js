@@ -18,9 +18,12 @@ const CODE_WINDOW_SECONDS = 3600
  * Tries per account (or per unknown email) and IP. PocketBase's own limit is the same (5 per 180 s per account and
  * IP), but it only counts codes of real accounts, so its 429 revealed who has Premium. Counting the same way for
  * unknown emails, and never less than PocketBase does, means PocketBase's limit never decides alone.
+
+ * The window is 10 s longer than PocketBase's: its window opens when its handler counts a try, a little after this
+ * guard did, and in that gap it alone would answer 429 to a real account.
  */
 const ACCOUNT_IP_LIMIT = 5
-const ACCOUNT_IP_WINDOW_SECONDS = 180
+const ACCOUNT_IP_WINDOW_SECONDS = 190
 
 /** Tries per account (or per unknown email) from all IPs together: caps guessing from many IPs. */
 const ACCOUNT_LIMIT = 10
