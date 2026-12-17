@@ -15,7 +15,10 @@ function readEnvelope(body: Buffer) {
   const recording = body.subarray(body.indexOf('\n', marker) + 1)
 
   // 0x78 starts a zlib stream
-  return body.subarray(0, marker).toString() + (recording[0] === 0x78 ? inflateSync(recording) : recording).toString()
+  return (
+    body.subarray(0, body.length - recording.length).toString() +
+    (recording[0] === 0x78 ? inflateSync(recording) : recording).toString()
+  )
 }
 
 type ReplayIntegration = { flush: () => Promise<void>; _replay?: { isEnabled: () => boolean } }
@@ -48,8 +51,8 @@ describe('Premium sign-in with Sentry Replay running', async () => {
 
   const createTrackedPage = useTrackedPageFactory()
 
-  it('stops recording before a link pasted into an idle tab can be snapshotted', async () => {
-    const page = await createTrackedPage()
+  /** Opens a sign-in URL with Replay recording; returns what the browser sends to Sentry. */
+  async function openRecorded(page: TrackedPage, path: string) {
     const envelopes: string[] = []
 
     await mockPocketBase(page, createPocketBaseMockState())
@@ -61,17 +64,41 @@ describe('Premium sign-in with Sentry Replay running', async () => {
       // Sample every session, so Replay records
       Math.random = () => 0.01
 
-      // Lets the test skip ahead, as if the tab had been idle
+      // Lets a test skip ahead, as if the tab had been idle
       const now = Date.now.bind(Date)
       Date.now = () => now() + ((window as SentryWindow).__skippedMs ?? 0)
     })
-    await page.goto(url('/premium/sign-in'), { waitUntil: 'networkidle' })
+    await page.goto(url(path), { waitUntil: 'networkidle' })
 
     // Sentry starts after the first interaction
     await page.locator('h1').click()
     await expect.poll(() => replay(page, 'isRecording'), { timeout: 15000 }).toBe(true)
-    // Replay sends nothing shorter than 5 s
-    await new Promise((resolve) => setTimeout(resolve, 6000))
+
+    return () => envelopes.join('\n')
+  }
+
+  it('records a sign-in link visit without the code', async () => {
+    const page = await createTrackedPage()
+    const sent = await openRecorded(page, '/premium/sign-in#otpId=secretotpid&otp=918273')
+
+    // Replay sends nothing shorter than 5 s, so keep asking
+    await expect
+      .poll(
+        async () => {
+          await replay(page, 'flush')
+          return sent()
+        },
+        { timeout: 30000, interval: 1000 }
+      )
+      .toContain('"segment_id":')
+
+    expect(sent()).toContain('/premium/sign-in')
+    expect(sent()).not.toContain('secretotpid')
+  }, 60000)
+
+  it('stops recording before a link pasted into an idle tab can be snapshotted', async () => {
+    const page = await createTrackedPage()
+    const sent = await openRecorded(page, '/premium/sign-in')
 
     // The first event after a long idle makes Replay take a new snapshot, page URL included
     await page.evaluate(() => {
@@ -81,14 +108,11 @@ describe('Premium sign-in with Sentry Replay running', async () => {
     })
 
     await expect.poll(() => page.locator('#otp').inputValue()).toBe('918273')
-    expect(page.url()).not.toContain('secretotpid')
+    await expect.poll(() => page.url()).not.toContain('secretotpid')
 
-    // The new snapshot starts the recording over, and Replay sends nothing shorter than 5 s
-    await new Promise((resolve) => setTimeout(resolve, 6000))
-    await replay(page, 'flush')
-    await new Promise((resolve) => setTimeout(resolve, 3000))
-
+    // Stopped, with what it had buffered dropped: none of the recording goes out
     expect(await replay(page, 'isRecording')).toBe(false)
-    expect(envelopes.join('\n')).not.toContain('secretotpid')
+    expect(sent()).not.toContain('replay_recording')
+    expect(sent()).not.toContain('secretotpid')
   }, 60000)
 })

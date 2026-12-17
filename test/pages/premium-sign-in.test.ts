@@ -138,6 +138,28 @@ describe('Premium sign-in and dashboard', async () => {
     expect(pocketBase.otp.authBodies.map((body) => body.otpId)).toEqual(['otp-1'])
   }, 30000)
 
+  it('does not check a code typed during a resend that fails', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    pocketBase.otp.requestStatus = 429
+    pocketBase.otp.requestDelayMs = 2000
+
+    await mockPocketBase(page, pocketBase)
+    await page.addInitScript(() => {
+      sessionStorage.setItem(
+        'premium-otp-pending',
+        JSON.stringify({ email: 'test@example.com', otpId: 'otp-old', sentAt: Date.now() - 61_000 })
+      )
+    })
+    await page.goto(url('/premium/sign-in'), { waitUntil: 'networkidle' })
+
+    await page.getByRole('button', { name: 'Send a new code' }).click()
+    await page.locator('#otp').fill('654321')
+
+    await expect.poll(() => errorText(page), { timeout: 10000 }).toContain('Please wait a minute')
+    expect(pocketBase.otp.authBodies).toEqual([])
+  }, 30000)
+
   it('starts over at the email step when the stored code has expired', async () => {
     const page = await createTrackedPage()
     const pocketBase = createPocketBaseMockState()

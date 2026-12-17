@@ -102,6 +102,7 @@ export type PocketBaseMockState = {
     code: string
     issuedIds: string[]
     requestStatus: number
+    requestDelayMs?: number
     authStatus?: number
     requestBodies: Record<string, unknown>[]
     authBodies: Record<string, unknown>[]
@@ -155,6 +156,7 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
 
     if (requestUrl.pathname === '/api/collections/users/request-otp') {
       state.otp.requestBodies.push(request.postDataJSON() as Record<string, unknown>)
+      await new Promise((resolve) => setTimeout(resolve, state.otp.requestDelayMs ?? 0))
 
       if (state.otp.requestStatus !== 200) {
         await fulfillJson(

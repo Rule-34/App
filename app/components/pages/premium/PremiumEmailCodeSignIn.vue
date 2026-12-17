@@ -140,6 +140,7 @@
     isBusy.value = true
     // Cleared before the request, so a code typed while it is in flight is kept
     code.value = ''
+    let isSent = false
 
     try {
       // The same answer for every address, so the page never reveals who has Premium
@@ -157,6 +158,7 @@
         ? t('pages.premium.signIn.newCodeSent')
         : t('pages.premium.signIn.codeSent', { email: cleanEmail })
       step.value = 'code'
+      isSent = true
 
       await nextTick()
       codeInput.value?.focus()
@@ -174,8 +176,9 @@
       isBusy.value = false
     }
 
-    // The visitor pasted the code while the request was running
-    if (step.value === 'code' && code.value.length === codeLength) {
+    // The visitor pasted the code while the request was running. Not after a failed resend: it may be the code of the
+    // email that was asked for, and checking it against the older one would waste a try
+    if (isSent && code.value.length === codeLength) {
       verifyCode()
     }
   }
@@ -268,7 +271,7 @@
   }
 
   /** The email's button opens `?otpId=&otp=`. Fill the code but wait for a press: link scanners open links too. */
-  async function startFromLink(otpId: string, otp: string) {
+  function startFromLink(otpId: string, otp: string) {
     linkOtpId.value = otpId
     code.value = otp.replace(/\D/g, '').slice(0, codeLength)
     errorMessage.value = ''
