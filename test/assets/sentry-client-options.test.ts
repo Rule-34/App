@@ -359,6 +359,17 @@ describe('Sentry client options', () => {
       expect(serialized).not.toContain('abc123')
     })
 
+    it('filters the license key of a ?license= link, however its name is encoded', () => {
+      for (const name of ['license', '%6cicense', '%4C%49%43%45%4E%53%45', 'lic%65ns%65']) {
+        const link = `https://r34.app/premium/sign-in?${name}=SHOP2-TEST-KEY`
+
+        expect(scrubSignInCode(link)).toBe(`https://r34.app/premium/sign-in?${name}=[Filtered]`)
+        expect(hasSignInCodeInUrl(link)).toBe(true)
+      }
+
+      expect(scrubSignInCode('?licensed=1')).toBe('?licensed=1')
+    })
+
     it('filters the code in a router path too, as analytics gets it', () => {
       expect(scrubSignInCode('/de/premium/sign-in?ref=mail#otpId=abc123&otp=123456')).toBe(
         '/de/premium/sign-in?ref=mail#otpId=[Filtered]&otp=[Filtered]'

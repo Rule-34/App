@@ -3,13 +3,16 @@ import type * as Sentry from '@sentry/nuxt'
 /**
  * Query and fragment parameters that carry the emailed sign-in code (`?otpId=…&otp=…` or `#otpId=…&otp=…`), or the
  * license key of an older `?license=` link, also in a bare query string (`otpId=…&otp=…`, OpenTelemetry's
- * `url.query`). Letters of the code's names may be percent-encoded (`%6FtpId`), in either case: `URLSearchParams` reads
- * those too.
+ * `url.query`). Letters of the names may be percent-encoded (`%6FtpId`), in either case: `URLSearchParams` reads those
+ * too.
  */
-const signInCodeParam =
-  /((?:^|[?&#])(?:(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)(?:(?:i|%[46]9)(?:d|%[46]4))?|license)=)[^&#\s"']*/gi
+const codeName = '(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)'
+const idSuffix = '(?:i|%[46]9)(?:d|%[46]4)'
+const licenseName = '(?:l|%[46]c)(?:i|%[46]9)(?:c|%[46]3)(?:e|%[46]5)(?:n|%[46]e)(?:s|%[57]3)(?:e|%[46]5)'
 
-const signInSecretParam = /(?:^|[?&#])(?:(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)(?:i|%[46]9)(?:d|%[46]4)|license)=/i
+const signInCodeParam = new RegExp(`((?:^|[?&#])(?:${codeName}(?:${idSuffix})?|${licenseName})=)[^&#\\s"']*`, 'gi')
+
+const signInSecretParam = new RegExp(`(?:^|[?&#])(?:${codeName}${idSuffix}|${licenseName})=`, 'i')
 
 /** Whether a URL still carries a sign-in code or license key. */
 export function hasSignInCodeInUrl(url: string) {
