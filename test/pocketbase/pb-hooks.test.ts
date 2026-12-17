@@ -442,6 +442,28 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     ).toEqual(refused)
   })
 
+  it('counts a try for as long as it is on its way to PocketBase', async () => {
+    const user = await createUser('in-flight@example.test', true)
+    const accounts = [
+      [user.email, `account:${user.id}`],
+      ['nobody-in-flight@example.test', 'email:nobody-in-flight@example.test']
+    ] as const
+
+    for (const [email, subject] of accounts) {
+      const ip = nextIp()
+      const otpId = await requestOtp(email)
+      expect((await api('/test/handler-delay/5000', { method: 'POST' })).status).toBe(200)
+      const stalled = authWithOtp(otpId, '000000', ip)
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      // As if it had been on its way for over 180 s already
+      expect((await api('/test/age', { body: { key: `ip:${subject}:${ip}`, seconds: 181 } })).status).toBe(200)
+
+      expect(await wrongTries(otpId, 4, ip)).toEqual([400, 400, 400, 400])
+      expect(await wrongTries(await requestOtp(email), 1, ip)).toEqual([429])
+      expect((await stalled).status).toBe(400)
+    }
+  }, 60000)
+
   it('caps tries per account across all IPs and codes', async () => {
     const user = await createUser('many-ips@example.test', true)
     const statuses: number[] = []

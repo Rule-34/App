@@ -19,8 +19,8 @@ const CODE_WINDOW_SECONDS = 3600
  * IP), but it only counts codes of real accounts, so its 429 revealed who has Premium. Counting the same way for
  * unknown emails, and never less than PocketBase does, means PocketBase's limit never decides alone.
  *
- * A try's window starts again once PocketBase has answered it: PocketBase's own window opens when its handler counts
- * the try, so this one always closes later, however long the request waited in between.
+ * A try counts while it is on its way to PocketBase, then for the window from PocketBase's answer. PocketBase's own
+ * window opens when its handler counts the try, so this guard always counts it at least as long.
  */
 const ACCOUNT_IP_LIMIT = 5
 const ACCOUNT_IP_WINDOW_SECONDS = 180
@@ -47,6 +47,9 @@ const LIVE_CODE_LIMIT = 10
 const MAX_STORE_ENTRIES = 100000
 
 const PREFIX = 'otpguard:'
+
+/** The time of a try that has no answer yet: it stays in every window until `countFromNow` dates it. */
+const PENDING = Number.MAX_SAFE_INTEGER
 
 /** PocketBase's own message for its OTP rate limit, so both limits look the same. */
 const TOO_MANY_MESSAGE = 'Too many attempts, please try again later with a new OTP.'
@@ -79,10 +82,10 @@ function oneAtATime(app, run) {
 }
 
 /**
- * Sliding window: allows the call when fewer than `limit` tries happened in the last `windowSeconds`, and records it.
- * `setFunc` holds the store lock, so parallel requests can't all slip through.
+ * Sliding window: allows the call when fewer than `limit` tries happened in the last `windowSeconds`, and records it
+ * with the time `at` (default: now). `setFunc` holds the store lock, so parallel requests can't all slip through.
  */
-function consume(key, limit, windowSeconds) {
+function consume(key, limit, windowSeconds, at) {
   let allowed = false
 
   oneAtATime($app, () =>
@@ -91,7 +94,7 @@ function consume(key, limit, windowSeconds) {
       const recent = parseTimes(old).filter((time) => now - time < windowSeconds)
 
       if (recent.length < limit) {
-        recent.push(now)
+        recent.push(at || now)
         allowed = true
       }
 
@@ -102,12 +105,12 @@ function consume(key, limit, windowSeconds) {
   return allowed
 }
 
-/** Moves the oldest try counted under `key` to now. */
+/** Dates one pending try under `key` now: they are all alike, so any one of them will do. */
 function countFromNow(key) {
   oneAtATime($app, () =>
     $app.store().setFunc(PREFIX + key, (old) => {
       const times = parseTimes(old).sort((a, b) => a - b)
-      times.shift()
+      times.pop()
       times.push(nowSeconds())
 
       return JSON.stringify(times)
@@ -200,21 +203,23 @@ function guardAuthWithOTP(e) {
 
   if (
     !consume('code:' + otpId, CODE_LIMIT, CODE_WINDOW_SECONDS) ||
-    !consume(ipKey, ACCOUNT_IP_LIMIT, ACCOUNT_IP_WINDOW_SECONDS)
+    !consume(ipKey, ACCOUNT_IP_LIMIT, ACCOUNT_IP_WINDOW_SECONDS, PENDING)
   ) {
     throw new TooManyRequestsError(TOO_MANY_MESSAGE)
   }
 
-  if (!consume(subject, ACCOUNT_LIMIT, ACCOUNT_WINDOW_SECONDS)) {
-    // A third party can cause this, locking the member out of code sign-in: leave support something to go on
-    if (subject.startsWith('account:')) {
-      e.app.logger().warn('Code sign-in refused: the account reached its hourly limit', 'subject', subject)
+  // From here on, every way out dates the pending try
+  try {
+    if (!consume(subject, ACCOUNT_LIMIT, ACCOUNT_WINDOW_SECONDS)) {
+      // A third party can cause this, locking the member out of code sign-in: leave support something to go on. It
+      // lifts within an hour, or at once when PocketBase restarts
+      if (subject.startsWith('account:')) {
+        e.app.logger().warn('Code sign-in refused: the account reached its hourly limit', 'subject', subject)
+      }
+
+      throw new TooManyRequestsError(TOO_MANY_MESSAGE)
     }
 
-    throw new TooManyRequestsError(TOO_MANY_MESSAGE)
-  }
-
-  try {
     return e.next()
   } finally {
     countFromNow(ipKey)

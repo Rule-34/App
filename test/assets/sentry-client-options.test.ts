@@ -359,6 +359,12 @@ describe('Sentry client options', () => {
       expect(serialized).not.toContain('abc123')
     })
 
+    it('filters the code in a router path too, as analytics gets it', () => {
+      expect(scrubSignInCode('/de/premium/sign-in?ref=mail#otpId=abc123&otp=123456')).toBe(
+        '/de/premium/sign-in?ref=mail#otpId=[Filtered]&otp=[Filtered]'
+      )
+    })
+
     it('removes the code from every field of an event, without touching the original', () => {
       const extra: Record<string, unknown> = { href: link, query: { otpId: 'abc123', otp: '123456' } }
       extra.self = extra
