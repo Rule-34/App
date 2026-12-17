@@ -662,23 +662,30 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     expect((await api('/test/guard-counters')).body.count).toBe(before)
   })
 
-  it('stops remembering unknown emails when the store is full, and keeps answering them', async () => {
+  it('refuses new codes to real and unknown emails alike while the store is full', async () => {
     const user = await createUser('full-store@example.test', true)
+    const earlierId = await requestOtp(user.email)
 
     expect((await api('/test/fill-store/100000', { method: 'POST' })).status).toBe(200)
 
     try {
       const before = (await api('/test/guard-counters')).body.count as number
 
-      expect(await requestOtp('nobody-full-store@example.test')).toMatch(/^[a-z0-9]{15}$/)
-      expect((await api('/test/guard-counters')).body.count).toBe(before)
+      for (const email of [user.email, 'nobody-full-store@example.test']) {
+        const { status, body } = await api('/api/collections/users/request-otp', { body: { email } })
 
-      // Real accounts sign in as usual
-      const otpId = await requestOtp(user.email)
-      expect((await authWithOtp(otpId, await sentCode(otpId))).status).toBe(200)
+        expect(status).toBe(429)
+        expect(body.otpId).toBeUndefined()
+      }
+
+      expect((await api('/test/guard-counters')).body.count).toBe(before)
+      // Codes already sent still sign in
+      expect((await authWithOtp(earlierId, await sentCode(earlierId))).status).toBe(200)
     } finally {
       await api('/test/fill-store', { method: 'DELETE' })
     }
+
+    expect(await requestOtp('nobody-full-store@example.test')).toMatch(/^[a-z0-9]{15}$/)
   }, 30000)
 
   it('drops expired entries in the cleanup job and keeps live ones', async () => {
@@ -715,6 +722,43 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
       await setDuration(600)
     }
   }, 30000)
+
+  it('judges which ids are live when its turn comes, not when the request arrives', async () => {
+    const lifetime = 10_000
+    const setDuration = async (duration: number) => {
+      const otp = { enabled: true, duration, length: 6 }
+
+      expect((await admin('/api/collections/users', { method: 'PATCH', body: { otp } })).status).toBe(200)
+    }
+    const sleep = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
+    const user = await createUser('queued@example.test', true)
+    const other = await createUser('queued-slow@example.test', true)
+
+    await setDuration(lifetime / 1000)
+
+    try {
+      for (const email of [user.email, 'nobody-queued@example.test']) {
+        const ids: string[] = []
+
+        for (let i = 0; i < 10; i++) ids.push(await requestOtp(email))
+
+        // Just before they expire, another request holds the database for long enough that they do
+        await sleep(lifetime - 1500)
+        expect((await api('/test/save-delay/3000', { method: 'POST' })).status).toBe(200)
+        const slow = requestOtp(other.email)
+        await sleep(300)
+
+        try {
+          expect(ids).not.toContain(await requestOtp(email))
+          await slow
+        } finally {
+          await api('/test/save-delay/0', { method: 'POST' })
+        }
+      }
+    } finally {
+      await setDuration(600)
+    }
+  }, 60000)
 
   it("expires unknown emails' code ids to the millisecond, like real ones", async () => {
     const lifetime = 10_000

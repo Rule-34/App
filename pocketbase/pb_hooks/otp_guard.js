@@ -32,8 +32,8 @@ const ID_LENGTH = 15
 /** PocketBase reuses an account's newest code once it has this many live ones. */
 const LIVE_CODE_LIMIT = 10
 /**
- * Store entries at which unknown emails' ids are no longer remembered, so a flood of made-up addresses can't grow memory
- * without end. Each remembered id takes up to two entries.
+ * Store entries at which request-otp is refused, to everyone alike, so a flood of made-up addresses can't grow memory
+ * without end. Each remembered id of an unknown email takes up to two entries.
  */
 const MAX_STORE_ENTRIES = 100000
 
@@ -183,6 +183,12 @@ function guardRequestOTP(e) {
  * a real account, it repeats the newest id once the email has 10 live ids.
  */
 function answerUnknownEmail(e) {
+  // Full: unknown emails' ids could not be remembered, so their tries could not be limited like real ones. Refuse real
+  // and unknown emails alike until the cleanup job has made room.
+  if ($app.store().length() >= MAX_STORE_ENTRIES) {
+    throw new TooManyRequestsError(TOO_MANY_MESSAGE)
+  }
+
   // PocketBase counts an account's live codes and saves the new one without a lock, so parallel requests got more than
   // 10 ids, which unknown emails never do. In a transaction, count and save happen one request at a time. PocketBase is
   // made for this: it answers after the commit and sends the email with the app it had before.
@@ -199,20 +205,17 @@ function answerUnknownEmail(e) {
     })
   }
 
-  // Full: answer like stock PocketBase, without remembering the id
-  if ($app.store().length() >= MAX_STORE_ENTRIES) {
-    return e.json(200, { otpId: $security.randomStringWithAlphabet(ID_LENGTH, ID_ALPHABET) })
-  }
-
   // Fold A-Z only, like the NOCASE email index: `toLowerCase()` also turns U+212A (Kelvin sign) into `k`
   const email = bindField(e, 'email').replace(/[A-Z]/g, (char) => char.toLowerCase())
-  const now = Date.now()
-  // Like PocketBase, a code is live until more than the collection's OTP duration has passed, in milliseconds
-  const expiresAt = now + e.collection.otp.duration * 1000
   let otpId = ''
-  let isNew = false
 
-  oneAtATime(e.app, () =>
+  oneAtATime(e.app, () => {
+    // Read here: ids can expire while the request waits for its turn, and real ones are judged after the same wait
+    const now = Date.now()
+    // Like PocketBase, a code is live until more than the collection's OTP duration has passed, in milliseconds
+    const expiresAt = now + e.collection.otp.duration * 1000
+    let isNew = false
+
     $app.store().setFunc(PREFIX + 'dummies:' + email, (old) => {
       const live = parseTimes(old).filter((dummy) => now <= dummy.until)
 
@@ -226,12 +229,12 @@ function answerUnknownEmail(e) {
 
       return JSON.stringify(live)
     })
-  )
 
-  // Outside `setFunc`: the store lock isn't reentrant
-  if (isNew) {
-    $app.store().set(PREFIX + 'dummy:' + otpId, expiresAt + '|' + email)
-  }
+    // Outside `setFunc`: the store lock isn't reentrant
+    if (isNew) {
+      $app.store().set(PREFIX + 'dummy:' + otpId, expiresAt + '|' + email)
+    }
+  })
 
   return e.json(200, { otpId })
 }

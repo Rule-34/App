@@ -87,10 +87,21 @@
   /** PocketBase's name for the code check in flight, to give up on it. */
   const verifyRequestKey = 'premium-auth-with-otp'
 
+  /** Counts the times the form moved on: an answer to a request from before is dropped. */
+  let generation = 0
+
+  /** Gives up on the requests in flight. */
+  function abandonRequests() {
+    generation += 1
+    // Cancelled, so that a late answer can't sign anyone in
+    $pocketBase.cancelRequest(verifyRequestKey)
+    isBusy.value = false
+    isVerifying.value = false
+  }
+
   onBeforeUnmount(() => {
     clearInterval(clock)
-    // A late answer must not sign anyone in once they have left the page
-    $pocketBase.cancelRequest(verifyRequestKey)
+    abandonRequests()
   })
 
   function readPending(): PendingOtp | null {
@@ -148,10 +159,17 @@
     // Cleared before the request, so a code typed while it is in flight is kept
     code.value = ''
     let isSent = false
+    const startedAt = generation
 
     try {
       // The same answer for every address, so the page never reveals who has Premium
       const { otpId } = await $pocketBase.collection('users').requestOTP(cleanEmail, { requestKey: null })
+
+      // The visitor has left the page, or a link has taken over, meanwhile
+      if (startedAt !== generation) {
+        return
+      }
+
       const isResend = pending.value?.email === cleanEmail
 
       pending.value = { email: cleanEmail, otpId, sentAt: Date.now() }
@@ -170,6 +188,10 @@
       await nextTick()
       codeInput.value?.focus()
     } catch (error) {
+      if (startedAt !== generation) {
+        return
+      }
+
       const status = errorStatus(error)
 
       if (status === 429) {
@@ -180,7 +202,9 @@
         errorMessage.value = t('pages.premium.signIn.networkError')
       }
     } finally {
-      isBusy.value = false
+      if (startedAt === generation) {
+        isBusy.value = false
+      }
     }
 
     // The visitor pasted the code while the request was running. Not after a failed resend: it may be the code of the
@@ -206,6 +230,7 @@
 
     isBusy.value = true
     isVerifying.value = true
+    const startedAt = generation
 
     try {
       const method = linkOtpId.value ? 'link' : 'otp'
@@ -219,6 +244,10 @@
       writePending(null)
       emit('signedIn', method)
     } catch (error) {
+      if (startedAt !== generation) {
+        return
+      }
+
       const status = errorStatus(error)
 
       if (status === 429) {
@@ -234,8 +263,10 @@
       await nextTick()
       codeInput.value?.focus()
     } finally {
-      isBusy.value = false
-      isVerifying.value = false
+      if (startedAt === generation) {
+        isBusy.value = false
+        isVerifying.value = false
+      }
     }
   }
 
@@ -281,6 +312,9 @@
 
   /** The email's button opens `?otpId=&otp=`. Fill the code but wait for a press: link scanners open links too. */
   function startFromLink(otpId: string, otp: string) {
+    // A link pasted into the open tab replaces whatever the form was doing
+    abandonRequests()
+    needsNewCode.value = false
     linkOtpId.value = otpId
     code.value = otp.replace(/\D/g, '').slice(0, codeLength)
     errorMessage.value = ''

@@ -186,6 +186,84 @@ describe('Premium sign-in and dashboard', async () => {
     expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth') ?? '')).not.toContain(authRecord.id)
   }, 30000)
 
+  const pasteLink = (page: TrackedPage, otp: string) =>
+    page.evaluate((code) => (window.location.hash = `otpId=link-otp&otp=${code}`), otp)
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 3000))
+  const session = (page: TrackedPage) => page.evaluate(() => localStorage.getItem('pocketbase_auth') ?? '')
+
+  it('drops a resend that answers after the visitor has left, with the code typed meanwhile', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await openSignIn(page, pocketBase)
+    await requestCode(page, 'test@example.com')
+    // Past the resend delay, then a resend that takes a while
+    await page.clock.install()
+    await page.clock.fastForward(61_000)
+    pocketBase.otp.requestDelayMs = 2000
+    await page.getByRole('button', { name: 'Send a new code' }).click()
+    await page.locator('#otp').fill('123456')
+
+    await pushRoute(page, '/premium')
+    await page.clock.resume()
+    await settle()
+
+    expect(pocketBase.otp.authBodies).toEqual([])
+    expect(await session(page)).not.toContain(authRecord.id)
+  }, 30000)
+
+  it('lets a link take over from a code that is still being sent', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    pocketBase.otp.requestDelayMs = 2000
+
+    await openSignIn(page, pocketBase)
+    await page.getByLabel('Email', { exact: true }).fill('test@example.com')
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click()
+    await pasteLink(page, '123456')
+    await settle()
+
+    // Nothing is submitted: the link still waits for its press
+    expect(pocketBase.otp.authBodies).toEqual([])
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
+    expect(pocketBase.otp.authBodies).toEqual([expect.objectContaining({ otpId: 'link-otp' })])
+  }, 30000)
+
+  it('lets a link take over from a code that is still being checked', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    pocketBase.otp.authDelayMs = 2000
+
+    await openSignIn(page, pocketBase)
+    await requestCode(page, 'test@example.com')
+    await page.locator('#otp').fill('123456')
+    await expect.poll(() => pocketBase.otp.authBodies.length).toBe(1)
+    await pasteLink(page, '123456')
+    await settle()
+
+    // The typed code would have been accepted: its answer is given up on
+    expect(page.url()).toContain('/premium/sign-in')
+    expect(await session(page)).not.toContain(authRecord.id)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
+  }, 30000)
+
+  it('offers to sign in with a fresh link pasted after an expired one', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    pocketBase.otp.code = '999999'
+
+    await openSignIn(page, pocketBase, '/premium/sign-in?otpId=link-otp&otp=123456')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.getByRole('button', { name: 'Send a new code' }).waitFor({ state: 'visible', timeout: 10000 })
+
+    await pasteLink(page, '999999')
+
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
+  }, 30000)
+
   it('starts over at the email step when the stored code has expired', async () => {
     const page = await createTrackedPage()
     const pocketBase = createPocketBaseMockState()
