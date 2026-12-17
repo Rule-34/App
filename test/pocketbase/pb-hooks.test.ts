@@ -428,7 +428,10 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
 
     // A first document the guard can't bind, long enough that PocketBase reads on to the next one
     expect(
-      await send('application/json', (otpId, code) => '{"otpId":1}'.padEnd(64) + JSON.stringify({ otpId, password: code }))
+      await send(
+        'application/json',
+        (otpId, code) => '{"otpId":1}'.padEnd(64) + JSON.stringify({ otpId, password: code })
+      )
     ).toEqual(refused)
     // PocketBase keeps what it could parse of a broken form
     expect(
