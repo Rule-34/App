@@ -26,6 +26,12 @@ const ACCOUNT_IP_WINDOW_SECONDS = 180
 const ACCOUNT_LIMIT = 10
 const ACCOUNT_WINDOW_SECONDS = 3600
 
+/**
+ * Codes asked for per IP, whatever the email, so one client can't fill the store and have new codes refused to everyone.
+ */
+const REQUEST_IP_LIMIT = 30
+const REQUEST_IP_WINDOW_SECONDS = 600
+
 /** Matches PocketBase's dummy OTP id (`core.GenerateDefaultRandomId`). */
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
 const ID_LENGTH = 15
@@ -33,7 +39,7 @@ const ID_LENGTH = 15
 const LIVE_CODE_LIMIT = 10
 /**
  * Store entries at which request-otp is refused, to everyone alike, so a flood of made-up addresses can't grow memory
- * without end. Each remembered id of an unknown email takes up to two entries.
+ * without end. A request adds up to three entries: its IP's counter and, for an unknown email, the id and its list.
  */
 const MAX_STORE_ENTRIES = 100000
 
@@ -153,9 +159,17 @@ function guardAuthWithOTP(e) {
 
   if (
     !consume('code:' + otpId, CODE_LIMIT, CODE_WINDOW_SECONDS) ||
-    !consume('ip:' + subject + ':' + e.realIP(), ACCOUNT_IP_LIMIT, ACCOUNT_IP_WINDOW_SECONDS) ||
-    !consume(subject, ACCOUNT_LIMIT, ACCOUNT_WINDOW_SECONDS)
+    !consume('ip:' + subject + ':' + e.realIP(), ACCOUNT_IP_LIMIT, ACCOUNT_IP_WINDOW_SECONDS)
   ) {
+    throw new TooManyRequestsError(TOO_MANY_MESSAGE)
+  }
+
+  if (!consume(subject, ACCOUNT_LIMIT, ACCOUNT_WINDOW_SECONDS)) {
+    // A third party can cause this, locking the member out of code sign-in: leave support something to go on
+    if (subject.startsWith('account:')) {
+      e.app.logger().warn('Code sign-in refused: the account reached its hourly limit', 'subject', subject)
+    }
+
     throw new TooManyRequestsError(TOO_MANY_MESSAGE)
   }
 
@@ -172,6 +186,14 @@ function guardRequestOTP(e) {
 
   if (!allowed.some((prefix) => contentType.startsWith(prefix))) {
     throw new BadRequestError('Send the request as JSON or form data.')
+  }
+
+  // Nothing is counted while the store is full: `answerUnknownEmail` refuses everyone then
+  if (
+    $app.store().length() < MAX_STORE_ENTRIES &&
+    !consume('request-ip:' + e.realIP(), REQUEST_IP_LIMIT, REQUEST_IP_WINDOW_SECONDS)
+  ) {
+    throw new TooManyRequestsError(TOO_MANY_MESSAGE)
   }
 
   return e.next()
@@ -285,8 +307,9 @@ function isExpired(key, value) {
   }
 
   const times = parseTimes(value)
+  const windowSeconds = key.startsWith(PREFIX + 'request-ip:') ? REQUEST_IP_WINDOW_SECONDS : CODE_WINDOW_SECONDS
 
-  return !times.length || nowSeconds() - Math.max(...times) >= CODE_WINDOW_SECONDS
+  return !times.length || nowSeconds() - Math.max(...times) >= windowSeconds
 }
 
 /** Drops expired counters and dummy ids, so memory stays small. */

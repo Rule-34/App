@@ -70,7 +70,19 @@ routerAdd('GET', '/test/otp/{id}', (e) => {
 })
 
 routerAdd('GET', '/test/guard-counters', (e) => {
-  return e.json(200, { count: $app.store().keys().filter((key) => key.startsWith('otpguard:')).length })
+  const keys = $app.store().keys().filter((key) => key.startsWith('otpguard:'))
+  const ips = keys.filter((key) => key.startsWith('otpguard:request-ip:')).length
+
+  // Per-IP counters apart: every request-otp from a new IP adds one, whatever else it does
+  return e.json(200, { count: keys.length - ips, ips })
+})
+
+// An entry last counted \`age\` seconds ago
+routerAdd('POST', '/test/seed/{key}/{age}', (e) => {
+  const time = Math.floor(Date.now() / 1000) - Number(e.request.pathValue('age'))
+  $app.store().set('otpguard:' + e.request.pathValue('key'), JSON.stringify([time]))
+
+  return e.json(200, {})
 })
 `
 
@@ -668,7 +680,7 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     expect((await api('/test/fill-store/100000', { method: 'POST' })).status).toBe(200)
 
     try {
-      const before = (await api('/test/guard-counters')).body.count as number
+      const before = (await api('/test/guard-counters')).body
 
       for (const email of [user.email, 'nobody-full-store@example.test']) {
         const { status, body } = await api('/api/collections/users/request-otp', { body: { email } })
@@ -677,7 +689,7 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
         expect(body.otpId).toBeUndefined()
       }
 
-      expect((await api('/test/guard-counters')).body.count).toBe(before)
+      expect((await api('/test/guard-counters')).body).toEqual(before)
       // Codes already sent still sign in
       expect((await authWithOtp(earlierId, await sentCode(earlierId))).status).toBe(200)
     } finally {
@@ -685,6 +697,37 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     }
 
     expect(await requestOtp('nobody-full-store@example.test')).toMatch(/^[a-z0-9]{15}$/)
+  }, 30000)
+
+  it('limits code requests per IP, for real and unknown emails alike', async () => {
+    const user = await createUser('request-ip@example.test', true)
+    const ip = nextIp()
+
+    // So one client can't fill the store, which would refuse new codes to everyone
+    for (let i = 0; i < 30; i++) await requestOtp(`nobody-request-ip-${i}@example.test`, ip)
+
+    for (const email of [user.email, 'nobody-request-ip@example.test']) {
+      const { status, body } = await api('/api/collections/users/request-otp', { body: { email }, ip })
+
+      expect(status).toBe(429)
+      expect(body.otpId).toBeUndefined()
+    }
+
+    expect(await requestOtp(user.email)).toMatch(/^[a-z0-9]{15}$/)
+  }, 30000)
+
+  it('logs a member who reaches the hourly account limit', async () => {
+    const user = await createUser('account-log@example.test', true)
+
+    for (let i = 0; i < 3; i++) await wrongTries(await requestOtp(user.email), 4)
+
+    const filter = encodeURIComponent(`data.subject="account:${user.id}"`)
+    const logged = async () => (await admin(`/api/logs?filter=${filter}`)).body.items as { message: string }[]
+
+    // PocketBase writes its logs in batches, a few seconds later
+    await expect
+      .poll(async () => (await logged())[0]?.message, { timeout: 10000, interval: 500 })
+      .toBe('Code sign-in refused: the account reached its hourly limit')
   }, 30000)
 
   it('drops expired entries in the cleanup job and keeps live ones', async () => {
@@ -712,10 +755,17 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
       await requestOtp('nobody-cleanup@example.test')
       expect(await counters()).toBe(before + 2)
 
+      // Per-IP counters expire after their own, shorter window: the old one goes, the same-aged code counter stays
+      const ips = async () => (await api('/test/guard-counters')).body.ips as number
+      const ipsBefore = await ips()
+      expect((await api('/test/seed/request-ip:old/601', { method: 'POST' })).status).toBe(200)
+      expect((await api('/test/seed/code:ten-minutes-old/601', { method: 'POST' })).status).toBe(200)
+
       await new Promise((resolve) => setTimeout(resolve, 10_500))
       await runCleanup()
 
-      expect(await counters()).toBe(before)
+      expect(await counters()).toBe(before + 1)
+      expect(await ips()).toBe(ipsBefore)
       expect((await authWithOtp(liveId, '000000')).status).toBe(429)
     } finally {
       await setDuration(600)

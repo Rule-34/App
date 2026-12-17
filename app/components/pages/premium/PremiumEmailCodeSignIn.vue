@@ -209,7 +209,7 @@
 
     // The visitor pasted the code while the request was running. Not after a failed resend: it may be the code of the
     // email that was asked for, and checking it against the older one would waste a try
-    if (isSent && code.value.length === codeLength) {
+    if (startedAt === generation && isSent && code.value.length === codeLength) {
       verifyCode()
     }
   }
@@ -241,6 +241,7 @@
         .collection('users')
         .authWithOTP(otpId, digits, { requestKey: verifyRequestKey, query: { via: method } })
 
+      // No `generation` check: the session is saved by now, so the form must act on it even if it has moved on
       writePending(null)
       emit('signedIn', method)
     } catch (error) {
