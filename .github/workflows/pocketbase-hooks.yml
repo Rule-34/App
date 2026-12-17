@@ -27,6 +27,8 @@ jobs:
       POCKETBASE_SHA256: 0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - uses: pnpm/action-setup@v4
 
@@ -35,8 +37,8 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # No lifecycle scripts: the suite doesn't need the Nuxt app prepared
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+      # Its `postinstall` prepares Nuxt, which writes the tsconfig files Vitest reads
+      - run: pnpm install --frozen-lockfile
 
       - name: Download PocketBase
         # Outside /tmp: PocketBase turns on dev mode for data there, which skips the 10-code reuse
