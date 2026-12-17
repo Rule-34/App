@@ -19,11 +19,11 @@ const CODE_WINDOW_SECONDS = 3600
  * IP), but it only counts codes of real accounts, so its 429 revealed who has Premium. Counting the same way for
  * unknown emails, and never less than PocketBase does, means PocketBase's limit never decides alone.
  *
- * The window is 10 s longer than PocketBase's: its window opens when its handler counts a try, a little after this
- * guard did, and in that gap it alone would answer 429 to a real account.
+ * A try's window starts again once PocketBase has answered it: PocketBase's own window opens when its handler counts
+ * the try, so this one always closes later, however long the request waited in between.
  */
 const ACCOUNT_IP_LIMIT = 5
-const ACCOUNT_IP_WINDOW_SECONDS = 190
+const ACCOUNT_IP_WINDOW_SECONDS = 180
 
 /** Tries per account (or per unknown email) from all IPs together: caps guessing from many IPs. */
 const ACCOUNT_LIMIT = 10
@@ -102,6 +102,19 @@ function consume(key, limit, windowSeconds) {
   return allowed
 }
 
+/** Moves the oldest try counted under `key` to now. */
+function countFromNow(key) {
+  oneAtATime($app, () =>
+    $app.store().setFunc(PREFIX + key, (old) => {
+      const times = parseTimes(old).sort((a, b) => a - b)
+      times.shift()
+      times.push(nowSeconds())
+
+      return JSON.stringify(times)
+    })
+  )
+}
+
 /**
  * Whom a live OTP id belongs to: the account for real codes, the email for the dummy ids of unknown emails. Expired,
  * used and made-up ids get `null`: PocketBase refuses them anyway, and no counter is created for them, so a flood of
@@ -160,9 +173,11 @@ function guardAuthWithOTP(e) {
     return e.next()
   }
 
+  const ipKey = 'ip:' + subject + ':' + e.realIP()
+
   if (
     !consume('code:' + otpId, CODE_LIMIT, CODE_WINDOW_SECONDS) ||
-    !consume('ip:' + subject + ':' + e.realIP(), ACCOUNT_IP_LIMIT, ACCOUNT_IP_WINDOW_SECONDS)
+    !consume(ipKey, ACCOUNT_IP_LIMIT, ACCOUNT_IP_WINDOW_SECONDS)
   ) {
     throw new TooManyRequestsError(TOO_MANY_MESSAGE)
   }
@@ -176,7 +191,11 @@ function guardAuthWithOTP(e) {
     throw new TooManyRequestsError(TOO_MANY_MESSAGE)
   }
 
-  return e.next()
+  try {
+    return e.next()
+  } finally {
+    countFromNow(ipKey)
+  }
 }
 
 /** Logs that the per-IP limit is off, once until the cleanup job drops the mark. */

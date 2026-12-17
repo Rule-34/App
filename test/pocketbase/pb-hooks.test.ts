@@ -74,6 +74,26 @@ routerAdd('POST', '/test/age', (e) => {
   return e.json(200, {})
 })
 
+// Stalls the next code try between the guard (priority 0) and PocketBase's handler
+routerUse(
+  new Middleware((e) => {
+    const ms = $app.store().get('test:handlerDelayMs')
+
+    if (ms && e.request.url.path.endsWith('/auth-with-otp')) {
+      $app.store().set('test:handlerDelayMs', 0)
+      sleep(ms)
+    }
+
+    return e.next()
+  }, 1)
+)
+
+routerAdd('POST', '/test/handler-delay/{ms}', (e) => {
+  $app.store().set('test:handlerDelayMs', Number(e.request.pathValue('ms')))
+
+  return e.json(200, {})
+})
+
 routerAdd('GET', '/test/otp/{id}', (e) => {
   return e.json(200, { password: $app.store().get('test:otp:' + e.request.pathValue('id')) || '' })
 })
@@ -370,7 +390,7 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     expect(unknownStatuses).toEqual(realStatuses)
   })
 
-  it("counts tries for longer than PocketBase's own limit, so real and unknown emails answer alike", async () => {
+  it("outlasts PocketBase's own limit however long a try takes to reach it", async () => {
     const user = await createUser('window-edge@example.test', true)
     const accounts = [
       [user.email, `account:${user.id}`],
@@ -380,14 +400,17 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
 
     for (const [email, subject] of accounts) {
       const ip = nextIp()
-      expect(await wrongTries(await requestOtp(email), 5, ip)).toEqual([400, 400, 400, 400, 400])
-      // PocketBase's 180 s window opens when its handler counts the first try, which can be later than the guard did
-      expect((await api('/test/age', { body: { key: `ip:${subject}:${ip}`, seconds: 181 } })).status).toBe(200)
+      const otpId = await requestOtp(email)
+      // The first try stalls after the guard has counted it, so PocketBase's 180 s window opens that much later
+      expect((await api('/test/handler-delay/16000', { method: 'POST' })).status).toBe(200)
+      expect(await wrongTries(otpId, 5, ip)).toEqual([400, 400, 400, 400, 400])
+      // 175 s later, so PocketBase's window is still open
+      expect((await api('/test/age', { body: { key: `ip:${subject}:${ip}`, seconds: 175 } })).status).toBe(200)
       statuses.push((await authWithOtp(await requestOtp(email), '000000', ip)).status)
     }
 
     expect(statuses).toEqual([429, 429])
-  })
+  }, 60000)
 
   it('caps tries per account across all IPs and codes', async () => {
     const user = await createUser('many-ips@example.test', true)
