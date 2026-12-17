@@ -56,9 +56,10 @@ export default defineNuxtPlugin({
           ])
 
           // Replay records the page URL when it starts (its meta events can't be scrubbed afterwards). The sign-in page
-          // strips the emailed code from the URL right after load, so start Sentry only once the URL has no code,
-          // checked after the imports above: a link can be pasted while they load. No timeout: it could only give up
-          // for good, or start Sentry with the code in the URL. Nothing waits for this.
+          // strips the emailed code from the URL right after load, so start Sentry only once the URL has no code, and no
+          // license key (a refused `?license=` link stays in the URL, so Sentry starts after the next navigation).
+          // Checked after the imports above: a link can be pasted while they load. No timeout: it could only give up for
+          // good, or start Sentry with the code in the URL. Nothing waits for this.
           await whenUrlHasNoSignInCode()
 
           Sentry.init(

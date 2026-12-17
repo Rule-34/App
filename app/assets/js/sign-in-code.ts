@@ -1,17 +1,19 @@
 import type * as Sentry from '@sentry/nuxt'
 
 /**
- * Query and fragment parameters that carry the emailed sign-in code (`?otpId=…&otp=…` or `#otpId=…&otp=…`), also in a
- * bare query string (`otpId=…&otp=…`, OpenTelemetry's `url.query`). Letters of the names may be percent-encoded
- * (`%6FtpId`), in either case: `URLSearchParams` reads those too.
+ * Query and fragment parameters that carry the emailed sign-in code (`?otpId=…&otp=…` or `#otpId=…&otp=…`), or the
+ * license key of an older `?license=` link, also in a bare query string (`otpId=…&otp=…`, OpenTelemetry's
+ * `url.query`). Letters of the code's names may be percent-encoded (`%6FtpId`), in either case: `URLSearchParams` reads
+ * those too.
  */
-const signInCodeParam = /((?:^|[?&#])(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)(?:(?:i|%[46]9)(?:d|%[46]4))?=)[^&#\s"']*/gi
+const signInCodeParam =
+  /((?:^|[?&#])(?:(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)(?:(?:i|%[46]9)(?:d|%[46]4))?|license)=)[^&#\s"']*/gi
 
-const signInCodeIdParam = /(?:^|[?&#])(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)(?:i|%[46]9)(?:d|%[46]4)=/i
+const signInSecretParam = /(?:^|[?&#])(?:(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)(?:i|%[46]9)(?:d|%[46]4)|license)=/i
 
-/** Whether a URL still carries a sign-in code. */
+/** Whether a URL still carries a sign-in code or license key. */
 export function hasSignInCodeInUrl(url: string) {
-  return signInCodeIdParam.test(url)
+  return signInSecretParam.test(url)
 }
 
 /** Replaces sign-in code values in any URL or text, so they never reach Sentry or analytics. */
@@ -19,7 +21,7 @@ export function scrubSignInCode(text: string): string {
   return text.replace(signInCodeParam, '$1[Filtered]')
 }
 
-const isCodeName = (name: unknown) => name === 'otp' || name === 'otpId'
+const isCodeName = (name: unknown) => name === 'otp' || name === 'otpId' || name === 'license'
 
 /**
  * Scrubs every string of a Sentry event, breadcrumb or replay payload: a URL can end up in any field. Returns a copy,

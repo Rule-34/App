@@ -97,6 +97,30 @@ describe('Premium sign-in with Sentry Replay running', async () => {
     expect(sent()).not.toContain('918273')
   }, 60000)
 
+  it('never records the key of a ?license= link, even one that is refused', async () => {
+    const page = await createTrackedPage()
+    const envelopes: string[] = []
+
+    await mockPocketBase(page, createPocketBaseMockState({ passwordAuthStatus: 400 }))
+    await page.route('https://sentry.invalid/**', async (route) => {
+      envelopes.push(readEnvelope(route.request().postDataBuffer()!))
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+    })
+    await page.addInitScript(() => {
+      Math.random = () => 0.01
+    })
+    await page.goto(url('/premium/sign-in?license=SHOP2-SECRETKEY'), { waitUntil: 'networkidle' })
+    await page.locator('h1').click()
+
+    // Long enough for Replay, which sends nothing shorter than 5 s
+    for (let i = 0; i < 12; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      await replay(page, 'flush')
+    }
+
+    expect(envelopes.join('\n')).not.toContain('SECRETKEY')
+  }, 60000)
+
   it('stops recording before a link pasted into an idle tab can be snapshotted', async () => {
     const page = await createTrackedPage()
     const sent = await openRecorded(page, '/premium/sign-in')
