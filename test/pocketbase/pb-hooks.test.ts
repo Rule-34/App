@@ -20,7 +20,9 @@ const superuser = { email: 'admin@example.test', password: 'throwaway-admin-pass
  */
 const mailSinkHook = `
 onMailerRecordOTPSend((e) => {
-  if ($app.store().get('test:failSend')) throw new Error('SMTP is down')
+  // A test turned SMTP on to make sending fail: let the real send run. Throwing here instead would depend on whether
+  // this file or the production hook registered first, and PocketBase loads hook files in random order.
+  if ($app.settings().smtp.enabled) return e.next()
 
   // Mail goes out in the background and, without SMTP's delay, can run before the OTP's transaction commits
   let otp
@@ -45,12 +47,6 @@ onRecordCreateExecute((e) => {
 
 routerAdd('POST', '/test/save-delay/{ms}', (e) => {
   $app.store().set('test:saveDelayMs', Number(e.request.pathValue('ms')))
-
-  return e.json(200, {})
-})
-
-routerAdd('POST', '/test/fail-send/{fail}', (e) => {
-  $app.store().set('test:failSend', e.request.pathValue('fail') === '1')
 
   return e.json(200, {})
 })
@@ -586,7 +582,10 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
   it('answers like unknown emails when the code email cannot be sent', async () => {
     const user = await createUser('send-fails@example.test', true)
 
-    expect((await api('/test/fail-send/1', { method: 'POST' })).status).toBe(200)
+    // Nothing listens on port 1, so every email fails to send
+    const smtp = (enabled: boolean) =>
+      admin('/api/settings', { method: 'PATCH', body: { smtp: { enabled, host: '127.0.0.1', port: 1 } } })
+    expect((await smtp(true)).status).toBe(200)
 
     try {
       for (const email of [user.email, 'nobody-send-fails@example.test']) {
@@ -603,7 +602,7 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
         expect(await wrongTries(ids[0]!, 6)).toEqual([400, 400, 400, 400, 400, 429])
       }
     } finally {
-      await api('/test/fail-send/0', { method: 'POST' })
+      await smtp(false)
     }
   }, 30000)
 
