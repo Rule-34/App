@@ -143,9 +143,30 @@ function subjectOf(app, otpId) {
   return null
 }
 
+/** Refuses a body the guard can't read the way PocketBase will. */
+function refuseBody() {
+  throw new BadRequestError('Send the request as JSON or form data.')
+}
+
+/**
+ * JSON and form bodies only: PocketBase also binds XML, which the guard can't read a second time. The prefixes match
+ * PocketBase's own binder.
+ */
+function requireJsonOrForm(e) {
+  const contentType = e.request.header.get('Content-Type')
+  const allowed = ['application/json', 'application/x-www-form-urlencoded', 'multipart/form-data']
+
+  if (!allowed.some((prefix) => contentType.startsWith(prefix))) {
+    refuseBody()
+  }
+}
+
 /**
  * Reads one body field with PocketBase's own binder, so JSON keys in any letter case and form bodies bind exactly as
  * they do for PocketBase's handler. `requestInfo().body` matches keys exactly, which let `OTPID` skip the guard.
+ *
+ * A body that fails to bind is refused. PocketBase would read it again and can then get further than the guard did (the
+ * next JSON document, or the readable part of a broken form), and check a code that was never counted.
  */
 function bindField(e, name) {
   const form = new DynamicModel({ [name]: '' })
@@ -153,7 +174,7 @@ function bindField(e, name) {
   try {
     e.bindBody(form)
   } catch {
-    // PocketBase answers the unreadable body itself
+    refuseBody()
   }
 
   return typeof form[name] === 'string' ? form[name] : ''
@@ -161,6 +182,8 @@ function bindField(e, name) {
 
 /** Router middleware for auth-with-otp (`otp_guard.pb.js` checks the route): runs before PocketBase's handler. */
 function guardAuthWithOTP(e) {
+  requireJsonOrForm(e)
+
   const otpId = bindField(e, 'otpId')
 
   if (!otpId || otpId.length > 255) {
@@ -208,17 +231,9 @@ function warnNoProxyHeader(app) {
   app.logger().warn('Code requests are not limited per IP: no trusted proxy header gave the visitor address')
 }
 
-/**
- * Router middleware for request-otp. PocketBase also binds XML, but the guard can't read an XML body a second time, so
- * all unknown emails sent that way shared one dummy list. The prefixes match PocketBase's own binder.
- */
+/** Router middleware for request-otp. Unknown emails sent as XML would all share one dummy list. */
 function guardRequestOTP(e) {
-  const contentType = e.request.header.get('Content-Type')
-  const allowed = ['application/json', 'application/x-www-form-urlencoded', 'multipart/form-data']
-
-  if (!allowed.some((prefix) => contentType.startsWith(prefix))) {
-    throw new BadRequestError('Send the request as JSON or form data.')
-  }
+  requireJsonOrForm(e)
 
   // Only when a trusted proxy header gave the visitor's address: without one (PocketBase's "User IP proxy headers" not
   // set), every request comes from the proxy's address and this limit would be everyone's together.

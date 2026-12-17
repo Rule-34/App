@@ -412,6 +412,33 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     expect(statuses).toEqual([429, 429])
   }, 60000)
 
+  it('refuses a code try it cannot read the way PocketBase will, so none goes uncounted', async () => {
+    const user = await createUser('unreadable-body@example.test', true)
+    const send = async (type: string, body: (otpId: string, code: string) => string) => {
+      const otpId = await requestOtp(user.email)
+      const response = await fetch(`${pb.url}/api/collections/users/auth-with-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': type, 'CF-Connecting-IP': nextIp() },
+        body: body(otpId, await sentCode(otpId))
+      })
+
+      return [response.status, ((await response.json()) as { message: string }).message]
+    }
+    const refused = [400, expect.stringMatching(/^Send the request as JSON or form data/)]
+
+    // A first document the guard can't bind, long enough that PocketBase reads on to the next one
+    expect(
+      await send('application/json', (otpId, code) => '{"otpId":1}'.padEnd(64) + JSON.stringify({ otpId, password: code }))
+    ).toEqual(refused)
+    // PocketBase keeps what it could parse of a broken form
+    expect(
+      await send('application/x-www-form-urlencoded', (otpId, code) => `otpId=${otpId}&password=${code}&broken=%zz`)
+    ).toEqual(refused)
+    expect(
+      await send('application/xml', (otpId, code) => `<f><OTPId>${otpId}</OTPId><Password>${code}</Password></f>`)
+    ).toEqual(refused)
+  })
+
   it('caps tries per account across all IPs and codes', async () => {
     const user = await createUser('many-ips@example.test', true)
     const statuses: number[] = []
