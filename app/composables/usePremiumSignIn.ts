@@ -44,7 +44,9 @@ export function suggestEmail(value: string) {
     return null
   }
 
-  const fixedDomain = domainTypos[value.slice(at + 1)]
+  const domain = value.slice(at + 1)
+  // Own keys only: `me@constructor` is not a typo
+  const fixedDomain = Object.prototype.hasOwnProperty.call(domainTypos, domain) ? domainTypos[domain] : undefined
 
   return fixedDomain ? `${value.slice(0, at + 1)}${fixedDomain}` : null
 }

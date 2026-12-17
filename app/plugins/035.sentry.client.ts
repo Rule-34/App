@@ -46,11 +46,6 @@ export default defineNuxtPlugin({
 
       initPromise = (async () => {
         try {
-          // Replay records the page URL when it starts (its meta events can't be scrubbed afterwards). The sign-in page
-          // strips the emailed code from the URL right after load, so start Sentry only once the URL has no code. No
-          // timeout: it could only give up for good, or start Sentry with the code in the URL. Nothing waits for this.
-          await whenUrlHasNoSignInCode()
-
           const [Sentry, { isNuxtError }, { reportNuxtError }, { buildSentryClientInitOptions }] = await Promise.all([
             import('@sentry/nuxt'),
             import('nuxt/app'),
@@ -59,6 +54,12 @@ export default defineNuxtPlugin({
             import('../../node_modules/@sentry/nuxt/build/module/runtime/utils.js'),
             import('~~/sentry.client.options')
           ])
+
+          // Replay records the page URL when it starts (its meta events can't be scrubbed afterwards). The sign-in page
+          // strips the emailed code from the URL right after load, so start Sentry only once the URL has no code,
+          // checked after the imports above: a link can be pasted while they load. No timeout: it could only give up
+          // for good, or start Sentry with the code in the URL. Nothing waits for this.
+          await whenUrlHasNoSignInCode()
 
           Sentry.init(
             buildSentryClientInitOptions({

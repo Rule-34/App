@@ -85,6 +85,29 @@ describe('Premium sign-in and dashboard', async () => {
 
     await expect.poll(() => errorText(page), { timeout: 10000 }).toContain("That code didn't work")
     expect(page.url()).toContain('/premium/sign-in')
+
+    // A seventh character is dropped: the field keeps showing the code, which is not sent again
+    await page.locator('#otp').press('End')
+    await page.locator('#otp').press('1')
+
+    expect(await page.locator('#otp').inputValue()).toBe('000000')
+    expect(pocketBase.otp.authBodies).toHaveLength(1)
+  }, 30000)
+
+  it('suggests a fix for a mistyped domain only', async () => {
+    const page = await createTrackedPage()
+
+    await openSignIn(page, createPocketBaseMockState())
+    const emailInput = page.getByLabel('Email', { exact: true })
+    const suggestion = page.getByRole('button', { name: /^Did you mean/ })
+
+    await emailInput.fill('me@gmial.com')
+    await suggestion.waitFor({ state: 'visible' })
+    expect(await suggestion.textContent()).toContain('me@gmail.com')
+
+    // Not a typo, just a name every object has
+    await emailInput.fill('me@constructor')
+    await expect.poll(() => suggestion.count()).toBe(0)
   }, 30000)
 
   it('checks each code once, against the newest email only', async () => {

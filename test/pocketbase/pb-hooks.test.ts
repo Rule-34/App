@@ -20,6 +20,8 @@ const superuser = { email: 'admin@example.test', password: 'throwaway-admin-pass
  */
 const mailSinkHook = `
 onMailerRecordOTPSend((e) => {
+  if ($app.store().get('test:failSend')) throw new Error('SMTP is down')
+
   // Mail goes out in the background and, without SMTP's delay, can run before the OTP's transaction commits
   let otp
   for (let i = 0; !otp && i < 1000; i++) {
@@ -43,6 +45,12 @@ onRecordCreateExecute((e) => {
 
 routerAdd('POST', '/test/save-delay/{ms}', (e) => {
   $app.store().set('test:saveDelayMs', Number(e.request.pathValue('ms')))
+
+  return e.json(200, {})
+})
+
+routerAdd('POST', '/test/fail-send/{fail}', (e) => {
+  $app.store().set('test:failSend', e.request.pathValue('fail') === '1')
 
   return e.json(200, {})
 })
@@ -557,6 +565,30 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
       }
 
       expect(new Set(ids).size).toBe(10)
+    }
+  }, 30000)
+
+  it('answers like unknown emails when the code email cannot be sent', async () => {
+    const user = await createUser('send-fails@example.test', true)
+
+    expect((await api('/test/fail-send/1', { method: 'POST' })).status).toBe(200)
+
+    try {
+      for (const email of [user.email, 'nobody-send-fails@example.test']) {
+        const ids: string[] = []
+
+        for (let i = 0; i < 12; i++) {
+          ids.push(await requestOtp(email))
+          // The email is sent in the background: give its failure time to be handled
+          await new Promise((resolve) => setTimeout(resolve, 100))
+        }
+
+        // Ten ids, then the newest again, and each one dies after 5 tries
+        expect(new Set(ids).size).toBe(10)
+        expect(await wrongTries(ids[0]!, 6)).toEqual([400, 400, 400, 400, 400, 429])
+      }
+    } finally {
+      await api('/test/fail-send/0', { method: 'POST' })
     }
   }, 30000)
 

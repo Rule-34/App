@@ -22,6 +22,16 @@ routerUse((e) => {
 // Unknown emails get a remembered dummy id, so their tries are limited exactly like real ones
 onRecordRequestOTPRequest((e) => require(`${__hooks}/otp_guard.js`).answerUnknownEmail(e), 'users')
 
+// PocketBase deletes a code whose email fails to send, and only real accounts have codes: the id would stop counting
+// toward the limits and the 10-code reuse, unlike an unknown email's. Keep the code (nobody received it; it expires).
+onMailerRecordOTPSend((e) => {
+  try {
+    e.next()
+  } catch (error) {
+    $app.logger().error('Failed to send OTP email', 'error', String(error), 'otpId', e.meta.otpId)
+  }
+}, 'users')
+
 // The first code sign-in of an unverified account must not replace its license key
 onRecordAuthWithOTPRequest((e) => require(`${__hooks}/otp_guard.js`).keepLicenseKey(e), 'users')
 

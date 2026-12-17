@@ -38,6 +38,7 @@ export default withNuxt(
         cronAdd: 'readonly',
         DynamicModel: 'readonly',
         onRecordAuthRequest: 'readonly',
+        onMailerRecordOTPSend: 'readonly',
         onRecordAuthWithOTPRequest: 'readonly',
         onRecordRequestOTPRequest: 'readonly',
         Record: 'readonly',

@@ -228,12 +228,16 @@
   }
 
   function onCodeInput(event: Event) {
-    const digits = (event.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, codeLength)
+    const input = event.target as HTMLInputElement
+    const digits = input.value.replace(/\D/g, '').slice(0, codeLength)
+    const hasChanged = digits !== code.value
 
+    // Vue patches the field only when the state changes, so a dropped character would stay on screen
+    input.value = digits
     code.value = digits
 
     // Typed or pasted ("123 456" too) and complete: no need to press the button
-    if (digits.length === codeLength && !linkOtpId.value) {
+    if (hasChanged && digits.length === codeLength && !linkOtpId.value) {
       verifyCode()
     }
   }
