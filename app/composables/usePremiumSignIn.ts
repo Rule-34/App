@@ -7,6 +7,9 @@ export const premiumLastMethodKey = 'premium-last-method'
 /** sessionStorage: the code step of a sign-in in progress (email and code id), so a tab reload keeps it. */
 export const premiumPendingOtpKey = 'premium-otp-pending'
 
+/** localStorage: when this browser last signed out. A code step stored in another tab before then is dropped. */
+export const premiumSignedOutKey = 'premium-signed-out-at'
+
 /** Mirrors the `login_events.method` select in PocketBase. */
 export type PremiumLoginMethod = 'otp' | 'link' | 'key'
 
@@ -72,6 +75,8 @@ export function forgetPremiumSignIn() {
     window.localStorage.removeItem(premiumLastEmailKey)
     window.localStorage.removeItem(premiumLastMethodKey)
     window.sessionStorage.removeItem(premiumPendingOtpKey)
+    // Also tells the other open tabs (`storage` event), which still hold their own
+    window.localStorage.setItem(premiumSignedOutKey, String(Date.now()))
   } catch {
     // Private mode can refuse storage
   }

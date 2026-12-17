@@ -71,10 +71,13 @@
       return
     }
 
+    window.addEventListener('storage', onStorage)
+
     const stored = readPending()
+    const signedOutAt = Number(safeLocalStorageGet(premiumSignedOutKey))
 
     // Keep the code step across a reload (iOS often reloads the tab after a trip to the Mail app)
-    if (stored && Date.now() - stored.sentAt < otpLifetimeMs) {
+    if (stored && stored.sentAt > signedOutAt && Date.now() - stored.sentAt < otpLifetimeMs) {
       pending.value = stored
       email.value = stored.email
       step.value = 'code'
@@ -99,7 +102,19 @@
     isVerifying.value = false
   }
 
+  /** Another tab signed out: the next person on this device must not see the address left here. */
+  function onStorage(event: StorageEvent) {
+    if (event.key !== premiumSignedOutKey) {
+      return
+    }
+
+    abandonRequests()
+    changeEmail()
+    email.value = ''
+  }
+
   onBeforeUnmount(() => {
+    window.removeEventListener('storage', onStorage)
     clearInterval(clock)
     abandonRequests()
   })

@@ -505,6 +505,39 @@ describe('Premium sign-in and dashboard', async () => {
     await expect.poll(remembered, { timeout: 10000 }).toEqual([null, null, null])
   }, 30000)
 
+  it('drops the code step of other tabs on sign out, for shared devices', async () => {
+    // Two tabs of one browser: they share local storage
+    const context = await (await createTrackedPage()).context().browser()!.newContext()
+    const page = (await context.newPage()) as TrackedPage
+
+    await openSignIn(page, createPocketBaseMockState())
+    await requestCode(page, 'test@example.com')
+    const pendingStep = await page.evaluate(() => sessionStorage.getItem('premium-otp-pending')!)
+
+    const otherTab = (await context.newPage()) as TrackedPage
+    await openDashboard(otherTab, createPocketBaseMockState())
+    await otherTab.getByRole('button', { name: 'Sign out' }).click()
+
+    // The open tab starts over, with no address left on screen
+    const emailField = page.getByLabel('Email', { exact: true })
+    await expect.poll(() => emailField.isVisible(), { timeout: 10000 }).toBe(true)
+    expect(await emailField.inputValue()).toBe('')
+    expect(await page.locator('body').textContent()).not.toContain('test@example.com')
+
+    // A tab that was asleep then still has the step stored, and drops it on reload. The other tab's test login comes
+    // back on each of its page loads, so close it and sign out again first
+    await otherTab.close()
+    await context.clearCookies()
+    await page.evaluate((step) => {
+      localStorage.removeItem('pocketbase_auth')
+      sessionStorage.setItem('premium-otp-pending', step)
+    }, pendingStep)
+    await page.reload({ waitUntil: 'networkidle' })
+    await emailField.waitFor({ state: 'visible', timeout: 10000 })
+    expect(await page.locator('#otp').count()).toBe(0)
+    await context.close()
+  }, 60000)
+
   it('warns when mail to the account email cannot be delivered', async () => {
     const page = await createTrackedPage()
     const pocketBase = createPocketBaseMockState({ authRecord: { ...authRecord, email_status: 'bounced' } })
