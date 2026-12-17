@@ -727,6 +727,16 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
 
       expect(response.status).toBe(200)
     }
+
+    // It says so, so a missing PocketBase setting gets noticed
+    const filter = encodeURIComponent('message~"not limited per IP"')
+
+    await expect
+      .poll(async () => (await admin(`/api/logs?filter=${filter}`)).body.items.length, {
+        timeout: 10000,
+        interval: 500
+      })
+      .toBeGreaterThan(0)
   }, 30000)
 
   it('logs a member who reaches the hourly account limit', async () => {

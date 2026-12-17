@@ -176,6 +176,16 @@ function guardAuthWithOTP(e) {
   return e.next()
 }
 
+/** Logs that the per-IP limit is off, once until the cleanup job drops the mark. */
+function warnNoProxyHeader(app) {
+  if ($app.store().has(PREFIX + 'no-proxy-header')) {
+    return
+  }
+
+  $app.store().set(PREFIX + 'no-proxy-header', '')
+  app.logger().warn('Code requests are not limited per IP: no trusted proxy header gave the visitor address')
+}
+
 /**
  * Router middleware for request-otp. PocketBase also binds XML, but the guard can't read an XML body a second time, so
  * all unknown emails sent that way shared one dummy list. The prefixes match PocketBase's own binder.
@@ -190,9 +200,10 @@ function guardRequestOTP(e) {
 
   // Only when a trusted proxy header gave the visitor's address: without one (PocketBase's "User IP proxy headers" not
   // set), every request comes from the proxy's address and this limit would be everyone's together.
-  // Nothing is counted while the store is full: `answerUnknownEmail` refuses everyone then
-  if (
-    e.realIP() !== e.remoteIP() &&
+  if (e.realIP() === e.remoteIP()) {
+    warnNoProxyHeader(e.app)
+  } else if (
+    // Nothing is counted while the store is full: `answerUnknownEmail` refuses everyone then
     $app.store().length() < MAX_STORE_ENTRIES &&
     !consume('request-ip:' + e.realIP(), REQUEST_IP_LIMIT, REQUEST_IP_WINDOW_SECONDS)
   ) {

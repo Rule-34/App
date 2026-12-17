@@ -411,6 +411,24 @@ describe('Premium sign-in and dashboard', async () => {
     await page.waitForURL(dashboardUrl, { timeout: 10000 })
   }, 30000)
 
+  it('takes a second link pasted by a signed-in visitor, without leaving the page', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await addPocketBaseAuthCookie(page, url('/'))
+    await openSignIn(page, pocketBase, '/premium/sign-in#otpId=first-link&otp=111111')
+    await expect.poll(() => page.url()).not.toContain('otp')
+
+    await page.evaluate(() => (window.location.hash = 'otpId=link-otp&otp=123456'))
+    await expect.poll(() => page.locator('#otp').inputValue()).toBe('123456')
+    await expect.poll(() => page.url()).not.toContain('otp')
+    expect(page.url()).toContain('/premium/sign-in')
+
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
+    expect(pocketBase.otp.authBodies).toEqual([expect.objectContaining({ otpId: 'link-otp' })])
+  }, 30000)
+
   async function openDashboard(page: TrackedPage, pocketBase: PocketBaseMockState) {
     await mockPocketBase(page, pocketBase)
     await addPocketBaseAuthCookie(page, url('/'))
