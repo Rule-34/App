@@ -94,6 +94,7 @@ describe('Premium sign-in with Sentry Replay running', async () => {
 
     expect(sent()).toContain('/premium/sign-in')
     expect(sent()).not.toContain('secretotpid')
+    expect(sent()).not.toContain('918273')
   }, 60000)
 
   it('stops recording before a link pasted into an idle tab can be snapshotted', async () => {
@@ -114,5 +115,6 @@ describe('Premium sign-in with Sentry Replay running', async () => {
     expect(await replay(page, 'isRecording')).toBe(false)
     expect(sent()).not.toContain('replay_recording')
     expect(sent()).not.toContain('secretotpid')
+    expect(sent()).not.toContain('918273')
   }, 60000)
 })

@@ -84,7 +84,14 @@
     email.value = safeLocalStorageGet(premiumLastEmailKey) ?? ''
   })
 
-  onBeforeUnmount(() => clearInterval(clock))
+  /** PocketBase's name for the code check in flight, to give up on it. */
+  const verifyRequestKey = 'premium-auth-with-otp'
+
+  onBeforeUnmount(() => {
+    clearInterval(clock)
+    // A late answer must not sign anyone in once they have left the page
+    $pocketBase.cancelRequest(verifyRequestKey)
+  })
 
   function readPending(): PendingOtp | null {
     try {
@@ -205,7 +212,9 @@
 
       // One try per code: each wrong code counts against the account's limit, so an older email's code is not retried
       // with its own id. The page asks for the code from the newest email. `via` labels the server-side login event.
-      await $pocketBase.collection('users').authWithOTP(otpId, digits, { requestKey: null, query: { via: method } })
+      await $pocketBase
+        .collection('users')
+        .authWithOTP(otpId, digits, { requestKey: verifyRequestKey, query: { via: method } })
 
       writePending(null)
       emit('signedIn', method)
@@ -315,7 +324,7 @@
             v-model="email"
             :aria-describedby="errorMessage ? 'sign-in-error' : undefined"
             :aria-invalid="errorMessage ? 'true' : undefined"
-            :readonly="Boolean(fixedEmail)"
+            :readonly="Boolean(fixedEmail) || isBusy"
             autocapitalize="off"
             autocomplete="email"
             class="block w-full rounded-md border-0 bg-transparent py-1.5 text-base-content-highlight shadow-xs ring-1 ring-base-0/20 ring-inset focus-visible:focus-outline-util sm:text-sm sm:leading-6"
@@ -333,6 +342,7 @@
           class="mt-2 text-sm"
         >
           <button
+            :disabled="isBusy"
             class="font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
             type="button"
             @click="applySuggestion"

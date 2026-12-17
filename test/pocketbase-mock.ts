@@ -103,6 +103,7 @@ export type PocketBaseMockState = {
     issuedIds: string[]
     requestStatus: number
     requestDelayMs?: number
+    authDelayMs?: number
     authStatus?: number
     requestBodies: Record<string, unknown>[]
     authBodies: Record<string, unknown>[]
@@ -177,6 +178,7 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
       const body = request.postDataJSON() as { otpId?: string; password?: string }
       state.otp.authBodies.push(body)
       state.otp.authVia.push(requestUrl.searchParams.get('via'))
+      await new Promise((resolve) => setTimeout(resolve, state.otp.authDelayMs ?? 0))
 
       if (state.otp.authStatus) {
         await fulfillJson(route, { status: state.otp.authStatus, message: 'Mock OTP auth error' }, state.otp.authStatus)

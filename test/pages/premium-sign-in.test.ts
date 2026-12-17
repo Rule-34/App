@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { $fetch, setup, url } from '@nuxt/test-utils'
-import { defaultSetupConfig, useTrackedPageFactory, type TrackedPage } from '../helper'
+import { defaultSetupConfig, pushRoute, useTrackedPageFactory, type TrackedPage } from '../helper'
 import {
   addPocketBaseAuthCookie,
   authRecord,
@@ -96,14 +96,23 @@ describe('Premium sign-in and dashboard', async () => {
 
   it('suggests a fix for a mistyped domain only', async () => {
     const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    pocketBase.otp.requestDelayMs = 2000
 
-    await openSignIn(page, createPocketBaseMockState())
+    await openSignIn(page, pocketBase)
     const emailInput = page.getByLabel('Email', { exact: true })
     const suggestion = page.getByRole('button', { name: /^Did you mean/ })
 
     await emailInput.fill('me@gmial.com')
     await suggestion.waitFor({ state: 'visible' })
     expect(await suggestion.textContent()).toContain('me@gmail.com')
+
+    // While the code is being sent, the address it goes to can't be changed
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click()
+    expect(await emailInput.getAttribute('readonly')).not.toBeNull()
+    expect(await suggestion.isDisabled()).toBe(true)
+    await page.locator('#otp').waitFor({ state: 'visible', timeout: 10000 })
+    await page.getByRole('button', { name: 'Change' }).click()
 
     // Not a typo, just a name every object has
     await emailInput.fill('me@constructor')
@@ -158,6 +167,23 @@ describe('Premium sign-in and dashboard', async () => {
 
     await expect.poll(() => errorText(page), { timeout: 10000 }).toContain('Please wait a minute')
     expect(pocketBase.otp.authBodies).toEqual([])
+  }, 30000)
+
+  it('gives up on a code check when the visitor leaves the page', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+    pocketBase.otp.authDelayMs = 2000
+
+    await openSignIn(page, pocketBase)
+    await requestCode(page, 'test@example.com')
+    await page.locator('#otp').fill('123456')
+    await expect.poll(() => pocketBase.otp.authBodies.length).toBe(1)
+
+    await pushRoute(page, '/premium')
+    // Long enough for the late answer to have arrived
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+
+    expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth') ?? '')).not.toContain(authRecord.id)
   }, 30000)
 
   it('starts over at the email step when the stored code has expired', async () => {
