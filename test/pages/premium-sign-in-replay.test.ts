@@ -1,7 +1,7 @@
 import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { setup, url } from '@nuxt/test-utils'
-import { defaultSetupConfig, useTrackedPageFactory, type TrackedPage } from '../helper'
+import { defaultSetupConfig, pushRoute, useTrackedPageFactory, type TrackedPage } from '../helper'
 import { createPocketBaseMockState, mockPocketBase } from '../pocketbase-mock'
 
 // Sentry is off in tests. This suite starts the browser's, with a DSN only the browser mock below answers
@@ -112,11 +112,22 @@ describe('Premium sign-in with Sentry Replay running', async () => {
     await page.goto(url('/premium/sign-in?license=SHOP2-SECRETKEY'), { waitUntil: 'networkidle' })
     await page.locator('h1').click()
 
-    // Long enough for Replay, which sends nothing shorter than 5 s
-    for (let i = 0; i < 12; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      await replay(page, 'flush')
-    }
+    // The key was refused and stays in the URL, so Sentry holds off
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+    expect(await replay(page, 'isRecording')).toBe(false)
+
+    // It starts after the next navigation, and records without the key
+    await pushRoute(page, '/premium')
+    await expect.poll(() => replay(page, 'isRecording'), { timeout: 15000 }).toBe(true)
+    await expect
+      .poll(
+        async () => {
+          await replay(page, 'flush')
+          return envelopes.join('\n')
+        },
+        { timeout: 30000, interval: 1000 }
+      )
+      .toContain('"segment_id":')
 
     expect(envelopes.join('\n')).not.toContain('SECRETKEY')
   }, 60000)
