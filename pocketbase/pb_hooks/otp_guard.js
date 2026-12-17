@@ -237,6 +237,18 @@ function answerUnknownEmail(e) {
 }
 
 /**
+ * A right code, after PocketBase checked it. PocketBase deletes it only now, so parallel requests all got a session for
+ * one code: only the first may go on.
+ */
+function acceptCode(e) {
+  if (!consume('used:' + e.otp.id, 1, CODE_WINDOW_SECONDS)) {
+    throw new BadRequestError('Invalid or expired OTP')
+  }
+
+  return keepLicenseKey(e)
+}
+
+/**
  * PocketBase verifies an unverified account on its first code sign-in and then replaces its password, which is the
  * license key. Keys must keep working until they are retired, so verify the account here, without the new password.
  * Accounts are only created by provisioning (the users create rule is closed), so nobody can pre-register someone
@@ -299,6 +311,6 @@ module.exports = {
   guardAuthWithOTP,
   guardRequestOTP,
   answerUnknownEmail,
-  keepLicenseKey,
+  acceptCode,
   cleanup
 }

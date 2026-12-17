@@ -331,7 +331,15 @@ describe('Sentry client options', () => {
       expect(scrubSignInCode(encoded)).toBe('https://r34.app/premium/sign-in#%6ftpId=[Filtered]&%6F%74%70=[Filtered]')
       expect(hasSignInCodeInUrl(encoded)).toBe(true)
       expect(hasSignInCodeInUrl('https://r34.app/premium/sign-in?ot%70%49%64=abc123')).toBe(true)
+      // Either case of an encoded letter, like the plain ones
+      expect(scrubSignInCode('?%4F%54%50%69%44=abc123')).toBe('?%4F%54%50%69%44=[Filtered]')
       expect(hasSignInCodeInUrl('https://r34.app/premium/sign-in?utm=x')).toBe(false)
+    })
+
+    it('removes the code from the route-relative path Matomo gets', () => {
+      expect(scrubSignInCode('/premium/sign-in#otpId=abc123&otp=123456')).toBe(
+        '/premium/sign-in#otpId=[Filtered]&otp=[Filtered]'
+      )
     })
 
     it('removes the code from parsed queries, whatever holds the value', () => {

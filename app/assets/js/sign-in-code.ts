@@ -3,11 +3,11 @@ import type * as Sentry from '@sentry/nuxt'
 /**
  * Query and fragment parameters that carry the emailed sign-in code (`?otpId=…&otp=…` or `#otpId=…&otp=…`), also in a
  * bare query string (`otpId=…&otp=…`, OpenTelemetry's `url.query`). Letters of the names may be percent-encoded
- * (`%6FtpId`): `URLSearchParams` reads those too.
+ * (`%6FtpId`), in either case: `URLSearchParams` reads those too.
  */
-const signInCodeParam = /((?:^|[?&#])(?:o|%6f)(?:t|%74)(?:p|%70)(?:(?:i|%49)(?:d|%64))?=)[^&#\s"']*/gi
+const signInCodeParam = /((?:^|[?&#])(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)(?:(?:i|%[46]9)(?:d|%[46]4))?=)[^&#\s"']*/gi
 
-const signInCodeIdParam = /(?:^|[?&#])(?:o|%6f)(?:t|%74)(?:p|%70)(?:i|%49)(?:d|%64)=/i
+const signInCodeIdParam = /(?:^|[?&#])(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)(?:i|%[46]9)(?:d|%[46]4)=/i
 
 /** Whether a URL still carries a sign-in code. */
 export function hasSignInCodeInUrl(url: string) {

@@ -32,7 +32,7 @@ onMailerRecordOTPSend((e) => {
   }
 }, 'users')
 
-// The first code sign-in of an unverified account must not replace its license key
-onRecordAuthWithOTPRequest((e) => require(`${__hooks}/otp_guard.js`).keepLicenseKey(e), 'users')
+// A code signs in once, and the first code sign-in of an unverified account must not replace its license key
+onRecordAuthWithOTPRequest((e) => require(`${__hooks}/otp_guard.js`).acceptCode(e), 'users')
 
 cronAdd('otpGuardCleanup', '*/10 * * * *', () => require(`${__hooks}/otp_guard.js`).cleanup())

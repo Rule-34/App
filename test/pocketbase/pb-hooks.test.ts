@@ -404,6 +404,21 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
     expect(body.record.id).toBe(user.id)
   })
 
+  it('lets one of several parallel requests with the right code sign in', async () => {
+    const user = await createUser('one-use@example.test', true)
+
+    for (let round = 0; round < 3; round++) {
+      const otpId = await requestOtp(user.email, nextIp())
+      const code = await sentCode(otpId)
+      // 3 rounds of 3: within the account's 10 tries per hour
+      const statuses = await Promise.all(
+        Array.from({ length: 3 }, () => authWithOtp(otpId, code).then((r) => r.status))
+      )
+
+      expect(statuses.sort()).toEqual([200, 400, 400])
+    }
+  })
+
   it('keeps the license key of an unverified account after its first code sign-in', async () => {
     const user = await createUser('unverified@example.test', false)
     const otpId = await requestOtp(user.email)
