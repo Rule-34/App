@@ -65,6 +65,7 @@
       const query = { ...route.query }
       delete query.otpId
       delete query.otp
+      // `auth-redirect-if-logged-in` lets this navigation through, as it comes from a code link.
       // A failed navigation must not stop the sign-in: the link's values are already read
       await router.replace({ query, hash: '' }).catch(console.error)
     }
