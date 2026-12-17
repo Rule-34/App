@@ -4,6 +4,9 @@ export const premiumLastEmailKey = 'premium-last-email'
 /** localStorage: how this browser last signed in. The dashboard asks key users to try their email. */
 export const premiumLastMethodKey = 'premium-last-method'
 
+/** sessionStorage: the code step of a sign-in in progress (email and code id), so a tab reload keeps it. */
+export const premiumPendingOtpKey = 'premium-otp-pending'
+
 /** Mirrors the `login_events.method` select in PocketBase. */
 export type PremiumLoginMethod = 'otp' | 'link' | 'key'
 
@@ -66,6 +69,7 @@ export function forgetPremiumSignIn() {
   try {
     window.localStorage.removeItem(premiumLastEmailKey)
     window.localStorage.removeItem(premiumLastMethodKey)
+    window.sessionStorage.removeItem(premiumPendingOtpKey)
   } catch {
     // Private mode can refuse storage
   }

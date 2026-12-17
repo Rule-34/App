@@ -234,6 +234,34 @@ describe('Premium sign-in and dashboard', async () => {
     await page.getByRole('heading', { name: 'Sign in with your email' }).waitFor({ state: 'visible', timeout: 10000 })
   }, 30000)
 
+  it('holds the email form back while a ?license= link signs in, and frees it if the key is refused', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState({ delayPasswordAuthMs: 3000, passwordAuthStatus: 400 })
+
+    await mockPocketBase(page, pocketBase)
+    await page.goto(url('/premium/sign-in?license=SHOP2-OLD-KEY'))
+
+    const sendButton = page.getByRole('button', { name: 'Email me a sign-in code' })
+    await expect.poll(() => sendButton.isDisabled(), { timeout: 10000 }).toBe(true)
+    expect(await page.getByLabel('Email', { exact: true }).isDisabled()).toBe(true)
+
+    await expect.poll(() => sendButton.isDisabled(), { timeout: 10000 }).toBe(false)
+  }, 30000)
+
+  it('takes a code link pasted into the open tab, and strips it from the address bar', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await openSignIn(page, pocketBase)
+    await page.evaluate(() => (window.location.hash = 'otpId=link-otp&otp=123456'))
+
+    await expect.poll(() => page.url()).not.toContain('otp')
+    await expect.poll(() => page.locator('#otp').inputValue()).toBe('123456')
+
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
+  }, 30000)
+
   async function openDashboard(page: TrackedPage, pocketBase: PocketBaseMockState) {
     await mockPocketBase(page, pocketBase)
     await addPocketBaseAuthCookie(page, url('/'))
@@ -291,6 +319,7 @@ describe('Premium sign-in and dashboard', async () => {
         sessionStorage.setItem('seeded', '1')
         localStorage.setItem('premium-last-email', 'test@example.com')
         localStorage.setItem('premium-last-method', 'otp')
+        sessionStorage.setItem('premium-otp-pending', '{}')
       }
     })
     await openDashboard(page, pocketBase)
@@ -300,9 +329,13 @@ describe('Premium sign-in and dashboard', async () => {
     // The test's auth cookie comes back on the next page load, so read storage whatever page this lands on
     const remembered = () =>
       page
-        .evaluate(() => [localStorage.getItem('premium-last-email'), localStorage.getItem('premium-last-method')])
+        .evaluate(() => [
+          localStorage.getItem('premium-last-email'),
+          localStorage.getItem('premium-last-method'),
+          sessionStorage.getItem('premium-otp-pending')
+        ])
         .catch(() => 'navigating')
-    await expect.poll(remembered, { timeout: 10000 }).toEqual([null, null])
+    await expect.poll(remembered, { timeout: 10000 }).toEqual([null, null, null])
   }, 30000)
 
   it('warns when mail to the account email cannot be delivered', async () => {

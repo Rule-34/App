@@ -1,6 +1,6 @@
 import type * as Sentry from '@sentry/nuxt'
 import { project } from './config/project'
-import { scrubSignInCode } from './app/assets/js/sign-in-code'
+import { scrubBreadcrumb, scrubDeep, scrubEvent } from './app/assets/js/sign-in-code'
 
 type SentryNuxtInitOptions = Parameters<typeof import('@sentry/nuxt').init>[0]
 
@@ -89,89 +89,18 @@ export function buildSentryClientInitOptions(params: {
   return options
 }
 
-function scrubValue<T>(value: T): T {
-  return (typeof value === 'string' ? scrubSignInCode(value) : value) as T
-}
-
-function scrubRecord(record: Record<string, unknown> | undefined, keys: string[]) {
-  if (!record) return
-
-  for (const key of keys) {
-    record[key] = scrubValue(record[key])
-  }
-}
-
-// `previous`: Replay's navigation spans keep the URL the page came from. `http.target`: server request spans
-const urlDataKeys = ['from', 'to', 'previous', 'url', 'http.url', 'url.full', 'http.target', 'http.query', 'url.query']
-
-export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
-  breadcrumb.message = scrubValue(breadcrumb.message)
-  scrubRecord(breadcrumb.data, urlDataKeys)
-
-  return breadcrumb
-}
-
-type ScrubbableEvent = Sentry.Event & { urls?: unknown }
-
-export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
-  event.transaction = scrubValue(event.transaction)
-  event.message = scrubValue(event.message)
-
-  // Error messages can quote a URL (router and fetch errors)
-  for (const exception of event.exception?.values ?? []) {
-    exception.value = scrubValue(exception.value)
-  }
-
-  if (event.request) {
-    event.request.url = scrubValue(event.request.url)
-
-    if (typeof event.request.query_string === 'string') {
-      event.request.query_string = scrubSignInCode(`?${event.request.query_string}`).slice(1)
-    } else if (event.request.query_string) {
-      event.request.query_string = scrubSignInCode(
-        `?${new URLSearchParams(event.request.query_string as Record<string, string>)}`
-      ).slice(1)
-    }
-  }
-
-  // Replay events list every URL the session visited
-  if (Array.isArray(event.urls)) {
-    event.urls = event.urls.map(scrubValue)
-  }
-
-  event.breadcrumbs?.forEach(scrubBreadcrumb)
-
-  for (const span of event.spans ?? []) {
-    span.description = scrubValue(span.description)
-    scrubRecord(span.data as Record<string, unknown> | undefined, urlDataKeys)
-  }
-
-  scrubRecord(event.contexts?.trace?.data as Record<string, unknown> | undefined, urlDataKeys)
-
-  return event
-}
-
 const scrubSignInCodeIntegration = {
   name: 'ScrubSignInCode',
   processEvent: scrubEvent
 }
 
-type RecordingEvent = { type: number; data?: { payload?: { description?: unknown; data?: unknown } } }
-
 /**
  * Replay custom events (type 5): performance and navigation spans keep document URLs. Replay calls this for custom
  * events only; the URL in its meta events is clean because Sentry starts after the sign-in page strips the code
- * (`app/plugins/035.sentry.client.ts`).
+ * (`app/plugins/035.sentry.client.ts`), and the page strips a link pasted into the open tab right away.
  */
 export function scrubRecordingEvent<T>(event: T): T {
-  const recording = event as RecordingEvent
-
-  if (recording.type === 5 && recording.data?.payload) {
-    recording.data.payload.description = scrubValue(recording.data.payload.description)
-    scrubRecord(recording.data.payload.data as Record<string, unknown> | undefined, urlDataKeys)
-  }
-
-  return event
+  return scrubDeep(event)
 }
 
 const denyUrls: RegExp[] = [

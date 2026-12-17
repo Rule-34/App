@@ -20,7 +20,6 @@
   const codeLength = 6
   const resendDelaySeconds = 60
   const otpLifetimeMs = 10 * 60 * 1000
-  const pendingStorageKey = 'premium-otp-pending'
 
   type PendingOtp = {
     email: string
@@ -89,7 +88,7 @@
 
   function readPending(): PendingOtp | null {
     try {
-      const value = JSON.parse(sessionStorage.getItem(pendingStorageKey) ?? 'null') as PendingOtp | null
+      const value = JSON.parse(sessionStorage.getItem(premiumPendingOtpKey) ?? 'null') as PendingOtp | null
 
       if (value && typeof value.otpId === 'string' && typeof value.email === 'string') {
         return value
@@ -109,9 +108,9 @@
 
     try {
       if (value) {
-        sessionStorage.setItem(pendingStorageKey, JSON.stringify(value))
+        sessionStorage.setItem(premiumPendingOtpKey, JSON.stringify(value))
       } else {
-        sessionStorage.removeItem(pendingStorageKey)
+        sessionStorage.removeItem(premiumPendingOtpKey)
       }
     } catch {
       // Private mode can refuse storage; the flow still works in this tab

@@ -6,10 +6,9 @@ import {
   isChunkLoadError,
   isSafariNativeTrackMenuError,
   isUnknownOrExtensionError,
-  scrubBreadcrumb,
-  scrubEvent,
   scrubRecordingEvent
 } from '../../sentry.client.options'
+import { hasSignInCodeInUrl, scrubBreadcrumb, scrubEvent, scrubSignInCode } from '../../app/assets/js/sign-in-code'
 
 describe('Sentry client options', () => {
   const mockSentry = {
@@ -324,6 +323,42 @@ describe('Sentry client options', () => {
       })
 
       expect(JSON.stringify([span, navigation])).not.toContain('123456')
+    })
+
+    it('removes the code when the parameter names are percent-encoded', () => {
+      const encoded = 'https://r34.app/premium/sign-in#%6ftpId=abc123&%6F%74%70=123456'
+
+      expect(scrubSignInCode(encoded)).toBe('https://r34.app/premium/sign-in#%6ftpId=[Filtered]&%6F%74%70=[Filtered]')
+      expect(hasSignInCodeInUrl(encoded)).toBe(true)
+      expect(hasSignInCodeInUrl('https://r34.app/premium/sign-in?ot%70%49%64=abc123')).toBe(true)
+      expect(hasSignInCodeInUrl('https://r34.app/premium/sign-in?utm=x')).toBe(false)
+    })
+
+    it('removes the code from every field of an event, without touching the original', () => {
+      const extra: Record<string, unknown> = { href: link, query: { otpId: 'abc123', otp: '123456' } }
+      extra.self = extra
+      const event = {
+        extra,
+        tags: { url: fragmentLink },
+        contexts: { page: { referrer: link } },
+        exception: {
+          values: [
+            {
+              type: 'Error',
+              mechanism: { type: 'generic', data: { url: link } },
+              stacktrace: { frames: [{ filename: link, abs_path: fragmentLink }] }
+            }
+          ]
+        }
+      }
+
+      const scrubbed = scrubEvent(event as unknown as Sentry.Event)
+
+      // The cycle is kept, so compare without it
+      const serialized = JSON.stringify(scrubbed, (key, value) => (key === 'self' ? undefined : value))
+      expect(serialized).not.toContain('123456')
+      expect(serialized).not.toContain('abc123')
+      expect(extra.href).toBe(link)
     })
   })
 })

@@ -94,6 +94,9 @@ export type PocketBaseMockState = {
   blockListRecords: PocketBaseRecord[]
   delaySavedPostSummariesMs: number
   delaySavedPostMutationMs: number
+  /** Key sign-in: how long it takes, and whether it is refused. */
+  delayPasswordAuthMs: number
+  passwordAuthStatus: number
   /** Email-code sign-in: each request-otp call answers the next id; only `otp.code` with a known id signs in. */
   otp: {
     code: string
@@ -121,6 +124,8 @@ export function createPocketBaseMockState(overrides: Partial<PocketBaseMockState
     blockListRecords: [],
     delaySavedPostSummariesMs: 0,
     delaySavedPostMutationMs: 0,
+    delayPasswordAuthMs: 0,
+    passwordAuthStatus: 200,
     otp: { code: '123456', issuedIds: [], requestStatus: 200, requestBodies: [], authBodies: [], authVia: [] },
     authRecord,
     loginEvents: [],
@@ -137,6 +142,13 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
     state.requests.push(requestKey)
 
     if (requestUrl.pathname === '/api/collections/users/auth-with-password') {
+      await new Promise((resolve) => setTimeout(resolve, state.delayPasswordAuthMs))
+
+      if (state.passwordAuthStatus !== 200) {
+        await fulfillJson(route, { message: 'Failed to authenticate.' }, state.passwordAuthStatus)
+        return
+      }
+
       await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
       return
     }

@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/nuxt'
-import { scrubBreadcrumb, scrubEvent } from './sentry.client.options'
+import { scrubBreadcrumb, scrubEvent } from './app/assets/js/sign-in-code'
 
 // `useRuntimeConfig()` is not available here (this file must run before Nuxt boots).
 const dsn = process.env.SENTRY_DSN || process.env.NUXT_PUBLIC_SENTRY_DSN

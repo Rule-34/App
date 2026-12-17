@@ -20,11 +20,45 @@ const superuser = { email: 'admin@example.test', password: 'throwaway-admin-pass
  */
 const mailSinkHook = `
 onMailerRecordOTPSend((e) => {
-  $app.store().set('test:otp:' + e.meta.otpId, e.meta.password)
+  // Mail goes out in the background and, without SMTP's delay, can run before the OTP's transaction commits
+  let otp
+  for (let i = 0; !otp && i < 1000; i++) {
+    try {
+      otp = e.app.findOTPById(e.meta.otpId)
+    } catch {
+      sleep(5)
+    }
+  }
 
-  const otp = e.app.findOTPById(e.meta.otpId)
   otp.setSentTo(e.message.to[0].address)
   e.app.save(otp)
+  $app.store().set('test:otp:' + e.meta.otpId, e.meta.password)
+})
+
+// Makes saving a code slow, like a busy database
+onRecordCreateExecute((e) => {
+  sleep($app.store().get('test:saveDelayMs') || 0)
+  e.next()
+}, '_otps')
+
+routerAdd('POST', '/test/save-delay/{ms}', (e) => {
+  $app.store().set('test:saveDelayMs', Number(e.request.pathValue('ms')))
+
+  return e.json(200, {})
+})
+
+routerAdd('POST', '/test/fill-store/{count}', (e) => {
+  for (let i = 0; i < Number(e.request.pathValue('count')); i++) $app.store().set('test:filler:' + i, '')
+
+  return e.json(200, {})
+})
+
+routerAdd('DELETE', '/test/fill-store', (e) => {
+  for (const key of $app.store().keys()) {
+    if (key.startsWith('test:filler:')) $app.store().remove(key)
+  }
+
+  return e.json(200, {})
 })
 
 routerAdd('GET', '/test/otp/{id}', (e) => {
@@ -174,7 +208,8 @@ async function startPocketBase(source: string, skip: string[] = []): Promise<Poc
   server.on('exit', () => (exited = true))
 
   const stop = async () => {
-    if (server.exitCode === null) {
+    // Not `exitCode`: it stays `null` when a signal killed the process
+    if (!exited) {
       const done = new Promise((resolve) => server.once('exit', resolve))
       server.kill()
       await done
@@ -500,6 +535,135 @@ describe.skipIf(!pocketBaseBin)('PocketBase hooks (throwaway PocketBase)', () =>
       expect(new Set(ids).size).toBe(10)
     }
   })
+
+  it('hands out no extra code ids while saving a code is slow', async () => {
+    const user = await createUser('slow-save@example.test', true)
+
+    for (const email of [user.email, 'nobody-slow-save@example.test']) {
+      const ids: string[] = []
+
+      for (let i = 0; i < 9; i++) ids.push(await requestOtp(email))
+
+      expect((await api('/test/save-delay/3500', { method: 'POST' })).status).toBe(200)
+
+      try {
+        ids.push(...(await Promise.all([requestOtp(email), requestOtp(email)])))
+      } finally {
+        await api('/test/save-delay/0', { method: 'POST' })
+      }
+
+      expect(new Set(ids).size).toBe(10)
+    }
+  }, 30000)
+
+  it('limits code tries on every path PocketBase serves the code routes under', async () => {
+    const variants = [
+      '/api/collections/users/auth-with-otp/',
+      '//api/collections/users/auth-with-otp',
+      '/api//collections/users/auth-with-otp',
+      '/API/collections/users/auth-with-otp',
+      '/api/collections/users/Auth-With-OTP',
+      '/api/collections/users/%61uth-with-otp',
+      '/api/%63ollections/users/auth-with-otp',
+      '/api/collections/%75sers/auth-with-otp',
+      '/api/collections/_pb_users_auth_/auth-with-otp',
+      '/api/collections/users%2F/auth-with-otp'
+    ]
+    const served: string[] = []
+
+    for (const [index, path] of variants.entries()) {
+      const otpId = await requestOtp(`nobody-path-${index}@example.test`)
+      const statuses: number[] = []
+
+      // A new IP every time, so only the guard can answer 429
+      for (let i = 0; i < 6; i++) {
+        const response = await fetch(pb.url + path, {
+          method: 'POST',
+          redirect: 'manual',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': nextIp() },
+          body: JSON.stringify({ otpId, password: '000000' })
+        })
+        statuses.push(response.status)
+      }
+
+      // PocketBase checked the code (400): then the guard must have counted the try
+      if (statuses.includes(400)) {
+        served.push(path)
+        expect({ path, statuses }).toEqual({ path, statuses: [400, 400, 400, 400, 400, 429] })
+      } else {
+        expect(statuses.every((status) => status === 404 || (status >= 300 && status < 400))).toBe(true)
+      }
+    }
+
+    // Percent-encoded letters and the collection id are served
+    expect(served).toContain('/api/collections/users/%61uth-with-otp')
+    expect(served).toContain('/api/collections/_pb_users_auth_/auth-with-otp')
+  })
+
+  it('refuses an email over 255 characters before the hooks remember anything', async () => {
+    const before = (await api('/test/guard-counters')).body.count as number
+    const email = `${'a'.repeat(244)}@example.test`
+    const { status, body } = await api('/api/collections/users/request-otp', { body: { email } })
+
+    expect(email.length).toBeGreaterThan(255)
+    expect(status).toBe(400)
+    expect(body.otpId).toBeUndefined()
+    expect((await api('/test/guard-counters')).body.count).toBe(before)
+  })
+
+  it('stops remembering unknown emails when the store is full, and keeps answering them', async () => {
+    const user = await createUser('full-store@example.test', true)
+
+    expect((await api('/test/fill-store/100000', { method: 'POST' })).status).toBe(200)
+
+    try {
+      const before = (await api('/test/guard-counters')).body.count as number
+
+      expect(await requestOtp('nobody-full-store@example.test')).toMatch(/^[a-z0-9]{15}$/)
+      expect((await api('/test/guard-counters')).body.count).toBe(before)
+
+      // Real accounts sign in as usual
+      const otpId = await requestOtp(user.email)
+      expect((await authWithOtp(otpId, await sentCode(otpId))).status).toBe(200)
+    } finally {
+      await api('/test/fill-store', { method: 'DELETE' })
+    }
+  }, 30000)
+
+  it('drops expired entries in the cleanup job and keeps live ones', async () => {
+    const setDuration = async (duration: number) => {
+      const otp = { enabled: true, duration, length: 6 }
+
+      expect((await admin('/api/collections/users', { method: 'PATCH', body: { otp } })).status).toBe(200)
+    }
+    const counters = async () => (await api('/test/guard-counters')).body.count as number
+    const runCleanup = async () => {
+      expect((await admin('/api/crons/otpGuardCleanup', { method: 'POST' })).status).toBe(204)
+      // The job runs in the background
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+
+    const liveId = await requestOtp('nobody-live@example.test')
+    expect(await wrongTries(liveId, 5)).toEqual([400, 400, 400, 400, 400])
+    await runCleanup()
+    const before = await counters()
+
+    await setDuration(10)
+
+    try {
+      // A list and one id
+      await requestOtp('nobody-cleanup@example.test')
+      expect(await counters()).toBe(before + 2)
+
+      await new Promise((resolve) => setTimeout(resolve, 10_500))
+      await runCleanup()
+
+      expect(await counters()).toBe(before)
+      expect((await authWithOtp(liveId, '000000')).status).toBe(429)
+    } finally {
+      await setDuration(600)
+    }
+  }, 30000)
 
   it("expires unknown emails' code ids to the millisecond, like real ones", async () => {
     const lifetime = 10_000

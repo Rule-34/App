@@ -11,6 +11,9 @@
 
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
 
+  /** A `?license=` sign-in ends on the dashboard: an email sign-in started meanwhile would be cut off. */
+  const isKeySignInPending = ref(false)
+
   function goToDashboard() {
     window.location.href = localePath({ path: '/premium/dashboard', query: { initialLogin: 'true' } })
   }
@@ -21,6 +24,8 @@
     try {
       await $pocketBase.collection('users').authWithPassword(license, license)
     } catch (error) {
+      isKeySignInPending.value = false
+
       if (error instanceof ClientResponseError) {
         toast.error(error.message)
         return
@@ -48,14 +53,11 @@
     return typeof first === 'string' ? first : ''
   }
 
-  onNuxtReady(async () => {
-    const route = useRoute()
-    const license = firstQueryValue(route.query.license)
-    const link = readSignInCodeLink(route)
+  const route = useRoute()
 
-    if (route.query.authFailed) {
-      toast.info(t('toasts.authFailed'))
-    }
+  /** Takes the code of a sign-in link out of the URL and fills it in. */
+  async function consumeSignInLink() {
+    const link = readSignInCodeLink(route)
 
     if (link || hasSignInCodeLink(route)) {
       // Codes never stay in the address bar, history or analytics. The current session stays until the code is
@@ -63,11 +65,46 @@
       const query = { ...route.query }
       delete query.otpId
       delete query.otp
-      await router.replace({ query, hash: '' })
+      // A failed navigation must not stop the sign-in: the link's values are already read
+      await router.replace({ query, hash: '' }).catch(console.error)
     }
 
     if (link) {
       emailSignIn.value?.startFromLink(link.otpId, link.otp)
+    }
+
+    return Boolean(link)
+  }
+
+  // A link pasted into this tab only changes the fragment: no page load
+  watch(
+    () => route.hash,
+    () => {
+      if (readSignInCodeLink(route)) {
+        consumeSignInLink()
+      }
+    }
+  )
+
+  // Watched: a prerendered page gets its query only after hydration, before the `onNuxtReady` below runs
+  watch(
+    () => firstQueryValue(route.query.license),
+    (license) => {
+      isKeySignInPending.value = Boolean(license)
+    },
+    { immediate: true }
+  )
+
+  onNuxtReady(async () => {
+    const license = firstQueryValue(route.query.license)
+
+    if (route.query.authFailed) {
+      toast.info(t('toasts.authFailed'))
+    }
+
+    if (await consumeSignInLink()) {
+      // A code link wins over a license
+      isKeySignInPending.value = false
       return
     }
 
@@ -113,10 +150,12 @@
       </div>
 
       <div class="mt-24 sm:mx-auto sm:w-full sm:max-w-sm">
-        <PremiumEmailCodeSignIn
-          ref="emailSignIn"
-          @signed-in="onEmailSignedIn"
-        />
+        <fieldset :disabled="isKeySignInPending">
+          <PremiumEmailCodeSignIn
+            ref="emailSignIn"
+            @signed-in="onEmailSignedIn"
+          />
+        </fieldset>
 
         <p class="mt-10 text-center text-sm">
           {{ $t('pages.premium.signIn.notMember') }}

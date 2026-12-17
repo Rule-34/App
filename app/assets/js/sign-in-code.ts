@@ -1,10 +1,63 @@
+import type * as Sentry from '@sentry/nuxt'
+
 /**
  * Query and fragment parameters that carry the emailed sign-in code (`?otpId=…&otp=…` or `#otpId=…&otp=…`), also in a
- * bare query string (`otpId=…&otp=…`, OpenTelemetry's `url.query`).
+ * bare query string (`otpId=…&otp=…`, OpenTelemetry's `url.query`). Letters of the names may be percent-encoded
+ * (`%6FtpId`): `URLSearchParams` reads those too.
  */
-const signInCodeParam = /((?:^|[?&#])(?:otpId|otp)=)[^&#\s"']*/g
+const signInCodeParam = /((?:^|[?&#])(?:o|%6f)(?:t|%74)(?:p|%70)(?:(?:i|%49)(?:d|%64))?=)[^&#\s"']*/gi
+
+const signInCodeIdParam = /(?:^|[?&#])(?:o|%6f)(?:t|%74)(?:p|%70)(?:i|%49)(?:d|%64)=/i
+
+/** Whether a URL still carries a sign-in code. */
+export function hasSignInCodeInUrl(url: string) {
+  return signInCodeIdParam.test(url)
+}
 
 /** Replaces sign-in code values in any URL or text, so they never reach Sentry or analytics. */
 export function scrubSignInCode(text: string): string {
   return text.replace(signInCodeParam, '$1[Filtered]')
+}
+
+/**
+ * Scrubs every string of a Sentry event, breadcrumb or replay payload: a URL can end up in any field. Returns a copy,
+ * so objects the app still holds stay as they are.
+ */
+export function scrubDeep<T>(value: T, copies = new Map<object, unknown>()): T {
+  if (typeof value === 'string') {
+    return scrubSignInCode(value) as T
+  }
+
+  const isArray = Array.isArray(value)
+
+  if (!isArray && Object.prototype.toString.call(value) !== '[object Object]') {
+    return value
+  }
+
+  const source = value as Record<string, unknown>
+  const known = copies.get(source)
+
+  if (known) {
+    return known as T
+  }
+
+  const copy = (isArray ? [] : {}) as Record<string, unknown>
+  copies.set(source, copy)
+
+  for (const [key, entry] of Object.entries(source)) {
+    // A parsed query (`{ otpId, otp }`) has the bare value
+    const isCode = (key === 'otp' || key === 'otpId') && typeof entry === 'string'
+
+    copy[key] = isCode ? '[Filtered]' : scrubDeep(entry, copies)
+  }
+
+  return copy as T
+}
+
+export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
+  return scrubDeep(breadcrumb)
+}
+
+export function scrubEvent<T extends Sentry.Event>(event: T): T {
+  return scrubDeep(event)
 }
