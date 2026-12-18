@@ -24,6 +24,7 @@
   }
 
   async function signInWithLicense(license: string) {
+    isKeySignInPending.value = true
     try {
       await $pocketBase.collection('users').authWithPassword(license, license)
     } catch (error) {
@@ -57,18 +58,10 @@
   }
 
   watch(
-    () => route.hash,
+    () => route.fullPath,
     () => {
       if (hasSignInCodeLink(route)) consumeSignInLink()
     }
-  )
-
-  watch(
-    () => getSingleQueryValue(route.query.license),
-    (license) => {
-      isKeySignInPending.value = Boolean(license)
-    },
-    { immediate: true }
   )
 
   onNuxtReady(async () => {
@@ -76,10 +69,7 @@
 
     if (route.query.authFailed) toast.info(t('toasts.authFailed'))
 
-    if (await consumeSignInLink()) {
-      isKeySignInPending.value = false
-      return
-    }
+    if (await consumeSignInLink()) return
 
     if (license) {
       if ($pocketBase.authStore.isValid) $pocketBase.authStore.clear()

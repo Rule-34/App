@@ -76,9 +76,10 @@
   }
 
   useEventListener('storage', (event: StorageEvent) => {
-    if (props.fixedEmail || event.key !== premiumSignedOutKey) return
+    if (event.key !== premiumSignedOutKey) return
 
     abandonRequests()
+    if (props.fixedEmail) return
     changeEmail()
     email.value = ''
   })
