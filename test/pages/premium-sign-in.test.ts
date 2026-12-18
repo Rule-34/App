@@ -100,7 +100,7 @@ describe('Premium sign-in with an emailed code', async () => {
       pocketBase.otp.code = '123456'
       await page.getByRole('button', { name: 'Send a new code' }).click()
       await page.getByRole('button', { name: 'Email me a sign-in code' }).waitFor({ state: 'visible' })
-      await page.goto(url('/premium'), { waitUntil: 'networkidle' })
+      await page.goto('about:blank')
       await page.goto(url(`/premium/sign-in${link}`), { waitUntil: 'networkidle' })
       await signInButton(page).click()
 
