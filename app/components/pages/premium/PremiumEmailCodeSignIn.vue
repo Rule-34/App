@@ -22,7 +22,6 @@
 
   const isBusy = ref(false)
   const errorMessage = ref('')
-  const statusMessage = ref('')
   const needsNewCode = ref(false)
   const now = ref(Date.now())
 
@@ -86,7 +85,6 @@
     const cleanEmail = normalizeEmail(email.value)
 
     errorMessage.value = ''
-    statusMessage.value = ''
 
     if (!isValidEmail(cleanEmail)) {
       errorMessage.value = t('pages.premium.signIn.invalidEmail')
@@ -111,7 +109,6 @@
       email.value = cleanEmail
       needsNewCode.value = false
       linkOtpId.value = null
-      statusMessage.value = t('pages.premium.signIn.codeSent', { email: cleanEmail })
       step.value = 'code'
 
       await nextTick()
@@ -203,7 +200,6 @@
     linkOtpId.value = null
     code.value = ''
     errorMessage.value = ''
-    statusMessage.value = ''
     needsNewCode.value = false
     step.value = 'email'
 
@@ -217,7 +213,6 @@
     linkOtpId.value = otpId
     code.value = otp.replace(/\D/g, '').slice(0, codeLength)
     errorMessage.value = ''
-    statusMessage.value = t('pages.premium.signIn.linkLanding')
     step.value = 'code'
   }
 
@@ -226,14 +221,6 @@
 
 <template>
   <div>
-    <p
-      aria-live="polite"
-      class="sr-only"
-      role="status"
-    >
-      {{ statusMessage }}
-    </p>
-
     <!-- Step 1: email -->
     <form
       v-if="step === 'email'"
