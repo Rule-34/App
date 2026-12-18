@@ -21,6 +21,7 @@
 
   const { email, license, isPremium, billingSource, emailStatus } = useUserData()
   const { deleteCloudData, deleteAccount } = usePremiumCloudSync()
+  const { forgetSignIn } = usePremiumSignInStorage()
 
   const discordOauthUrl = computed(() => {
     const { clientId, redirectUri } = project.discordOauth
@@ -65,7 +66,7 @@
   async function signOut() {
     // Log out from pocketbase
     $pocketBase.authStore.clear()
-    forgetPremiumSignIn()
+    forgetSignIn()
 
     window.location.href = localePath('/premium/sign-in')
   }
@@ -133,7 +134,7 @@
     }
 
     if (await deleteAccount()) {
-      forgetPremiumSignIn()
+      forgetSignIn()
       window.location.href = localePath('/premium')
     }
   }

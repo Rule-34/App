@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+  import { useEventListener, useTimestamp } from '@vueuse/core'
   import { ClientResponseError } from 'pocketbase'
   import { project } from '~~/config/project'
 
@@ -7,10 +8,12 @@
 
   const { $pocketBase } = useNuxtApp()
   const { t } = useI18n()
+  const { lastEmail, signedOutAt, pendingOtp } = usePremiumSignInStorage()
 
   const codeLength = 6
   const resendDelayMs = 60_000
   const otpLifetimeMs = 10 * 60_000
+  const requestOtpKey = 'premium-request-otp'
   const verifyRequestKey = 'premium-auth-with-otp'
   const domainTypos = new Map([
     ['gmial.com', 'gmail.com'],
@@ -29,24 +32,23 @@
     ['iclod.com', 'icloud.com']
   ])
 
-  type PendingOtp = { email: string; otpId: string; sentAt: number }
-
   const step = ref<'email' | 'code'>('email')
   const email = ref(props.fixedEmail ?? '')
   const code = ref('')
-  const pending = shallowRef<PendingOtp | null>(null)
+  const pending = props.fixedEmail ? shallowRef<PendingOtp | null>(null) : pendingOtp
   const linkOtpId = ref<string | null>(null)
   const isBusy = ref(false)
   const isVerifying = ref(false)
   const errorMessage = ref('')
   const statusMessage = ref('')
   const needsNewCode = ref(false)
-  const now = ref(Date.now())
+  const now = useTimestamp({ interval: 1000 })
 
   const emailInput = useTemplateRef<HTMLInputElement>('emailInput')
   const codeInput = useTemplateRef<HTMLInputElement>('codeInput')
 
   const errorStatus = (error: unknown) => (error instanceof ClientResponseError ? error.status : -1)
+  const isAbortError = (error: unknown) => error instanceof ClientResponseError && error.isAbort
 
   const secondsUntilResend = computed(() =>
     pending.value ? Math.max(0, Math.ceil((pending.value.sentAt + resendDelayMs - now.value) / 1000)) : 0
@@ -66,70 +68,39 @@
     () => `mailto:${project.email}?subject=${encodeURIComponent(t('pages.premium.signIn.supportEmailSubject'))}`
   )
 
-  function readPending(): PendingOtp | null {
-    try {
-      const value = JSON.parse(sessionStorage.getItem(premiumPendingOtpKey) ?? 'null') as PendingOtp | null
-
-      return value && typeof value.otpId === 'string' && typeof value.email === 'string' ? value : null
-    } catch {
-      return null
-    }
-  }
-
-  function writePending(value: PendingOtp | null) {
-    if (props.fixedEmail) return
-
-    try {
-      if (value) sessionStorage.setItem(premiumPendingOtpKey, JSON.stringify(value))
-      else sessionStorage.removeItem(premiumPendingOtpKey)
-    } catch {
-      // Private mode can refuse storage
-    }
-  }
-
-  let clock: ReturnType<typeof setInterval> | undefined
-  let generation = 0
-
   function abandonRequests() {
-    generation += 1
+    $pocketBase.cancelRequest(requestOtpKey)
     $pocketBase.cancelRequest(verifyRequestKey)
     isBusy.value = false
     isVerifying.value = false
   }
 
-  function onStorage(event: StorageEvent) {
-    if (event.key !== premiumSignedOutKey) return
+  useEventListener('storage', (event: StorageEvent) => {
+    if (props.fixedEmail || event.key !== premiumSignedOutKey) return
 
     abandonRequests()
     changeEmail()
     email.value = ''
-  }
+  })
 
   onMounted(() => {
-    clock = setInterval(() => (now.value = Date.now()), 1000)
-
     if (props.fixedEmail) return
 
-    window.addEventListener('storage', onStorage)
-
-    const stored = readPending()
-    const signedOutAt = Number(safeLocalStorageGet(premiumSignedOutKey))
-
-    if (stored && stored.sentAt > signedOutAt && Date.now() - stored.sentAt < otpLifetimeMs) {
-      pending.value = stored
-      email.value = stored.email
+    if (
+      pending.value &&
+      pending.value.sentAt > (signedOutAt.value || 0) &&
+      Date.now() - pending.value.sentAt < otpLifetimeMs
+    ) {
+      email.value = pending.value.email
       step.value = 'code'
       return
     }
 
-    email.value = safeLocalStorageGet(premiumLastEmailKey) ?? ''
+    pending.value = null
+    email.value = lastEmail.value ?? ''
   })
 
-  onBeforeUnmount(() => {
-    window.removeEventListener('storage', onStorage)
-    clearInterval(clock)
-    abandonRequests()
-  })
+  onScopeDispose(abandonRequests)
 
   async function requestCode() {
     const cleanEmail = normalizeEmail(email.value)
@@ -145,17 +116,12 @@
     if (isBusy.value) return
     isBusy.value = true
     code.value = ''
-    let isSent = false
-    const startedAt = generation
 
     try {
-      const { otpId } = await $pocketBase.collection('users').requestOTP(cleanEmail, { requestKey: null })
-      if (startedAt !== generation) return
-
+      const { otpId } = await $pocketBase.collection('users').requestOTP(cleanEmail, { requestKey: requestOtpKey })
       const isResend = pending.value?.email === cleanEmail
       now.value = Date.now()
       pending.value = { email: cleanEmail, otpId, sentAt: now.value }
-      writePending(pending.value)
       email.value = cleanEmail
       needsNewCode.value = false
       linkOtpId.value = null
@@ -163,12 +129,13 @@
         ? t('pages.premium.signIn.newCodeSent')
         : t('pages.premium.signIn.codeSent', { email: cleanEmail })
       step.value = 'code'
-      isSent = true
+      isBusy.value = false
 
       await nextTick()
       codeInput.value?.focus()
+      if (code.value.length === codeLength && !linkOtpId.value && step.value === 'code') verifyCode()
     } catch (error) {
-      if (startedAt !== generation) return
+      if (isAbortError(error)) return
 
       const status = errorStatus(error)
       errorMessage.value =
@@ -177,11 +144,8 @@
           : status === 400
             ? t('pages.premium.signIn.invalidEmail')
             : t('pages.premium.signIn.networkError')
-    } finally {
-      if (startedAt === generation) isBusy.value = false
+      isBusy.value = false
     }
-
-    if (startedAt === generation && isSent && code.value.length === codeLength) verifyCode()
   }
 
   async function verifyCode() {
@@ -196,7 +160,6 @@
 
     isBusy.value = true
     isVerifying.value = true
-    const startedAt = generation
 
     try {
       const method = linkOtpId.value ? 'link' : 'otp'
@@ -204,10 +167,12 @@
         .collection('users')
         .authWithOTP(otpId, digits, { requestKey: verifyRequestKey, query: { via: method } })
 
-      writePending(null)
+      pending.value = null
+      isBusy.value = false
+      isVerifying.value = false
       emit('signedIn', method)
     } catch (error) {
-      if (startedAt !== generation) return
+      if (isAbortError(error)) return
 
       const status = errorStatus(error)
       if (status === 429) {
@@ -220,13 +185,10 @@
         errorMessage.value = t('pages.premium.signIn.networkError')
       }
 
+      isBusy.value = false
+      isVerifying.value = false
       await nextTick()
       codeInput.value?.focus()
-    } finally {
-      if (startedAt === generation) {
-        isBusy.value = false
-        isVerifying.value = false
-      }
     }
   }
 
@@ -244,7 +206,6 @@
   async function changeEmail() {
     if (isBusy.value) return
 
-    writePending(null)
     pending.value = null
     linkOtpId.value = null
     code.value = ''

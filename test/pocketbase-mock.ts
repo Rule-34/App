@@ -94,8 +94,6 @@ export type PocketBaseMockState = {
   blockListRecords: PocketBaseRecord[]
   delaySavedPostSummariesMs: number
   delaySavedPostMutationMs: number
-  delayPasswordAuthMs: number
-  passwordAuthStatus: number
   otp: {
     code: string
     issuedIds: string[]
@@ -105,7 +103,6 @@ export type PocketBaseMockState = {
     authBodies: Record<string, unknown>[]
     authVia: (string | null)[]
   }
-  authRecord: Record<string, unknown>
 }
 
 export function createPocketBaseMockState(overrides: Partial<PocketBaseMockState> = {}): PocketBaseMockState {
@@ -118,10 +115,7 @@ export function createPocketBaseMockState(overrides: Partial<PocketBaseMockState
     blockListRecords: [],
     delaySavedPostSummariesMs: 0,
     delaySavedPostMutationMs: 0,
-    delayPasswordAuthMs: 0,
-    passwordAuthStatus: 200,
     otp: { code: '123456', issuedIds: [], requestStatus: 200, requestBodies: [], authBodies: [], authVia: [] },
-    authRecord,
     ...overrides
   }
 }
@@ -135,12 +129,7 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
     state.requests.push(requestKey)
 
     if (requestUrl.pathname === '/api/collections/users/auth-with-password') {
-      if (state.delayPasswordAuthMs) await new Promise((resolve) => setTimeout(resolve, state.delayPasswordAuthMs))
-      if (state.passwordAuthStatus !== 200) {
-        await fulfillJson(route, { message: 'Failed to authenticate.' }, state.passwordAuthStatus)
-        return
-      }
-      await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
+      await fulfillJson(route, { token: validPocketbaseToken, record: authRecord })
       return
     }
 
@@ -172,7 +161,7 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
       const isKnownId = body.otpId === state.otp.issuedIds.at(-1) || body.otpId === 'link-otp'
 
       if (isKnownId && body.password === state.otp.code) {
-        await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
+        await fulfillJson(route, { token: validPocketbaseToken, record: authRecord })
         return
       }
 
@@ -181,7 +170,7 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
     }
 
     if (requestUrl.pathname === '/api/collections/users/auth-refresh') {
-      await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
+      await fulfillJson(route, { token: validPocketbaseToken, record: authRecord })
       return
     }
 

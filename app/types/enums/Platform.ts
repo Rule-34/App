@@ -31,7 +31,7 @@ export function resolvePurchasePlatform(
   billingSource: string | null | undefined,
   license: string | null
 ): Platform | undefined {
-  if (billingSource && Object.prototype.hasOwnProperty.call(BILLING_SOURCE_PLATFORMS, billingSource)) {
+  if (billingSource && Object.hasOwn(BILLING_SOURCE_PLATFORMS, billingSource)) {
     return BILLING_SOURCE_PLATFORMS[billingSource]
   }
 

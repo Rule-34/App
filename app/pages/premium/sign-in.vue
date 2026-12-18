@@ -1,5 +1,6 @@
 <script lang="ts" setup>
   import { ClientResponseError } from 'pocketbase'
+  import { getSingleQueryValue } from '~/assets/js/RouterHelper'
   import { project } from '~~/config/project'
 
   const { $pocketBase } = useNuxtApp()
@@ -8,6 +9,7 @@
   const route = useRoute()
   const { t } = useI18n()
   const { toast } = useLazyToast()
+  const { completeSignIn } = usePremiumSignInStorage()
 
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
   const isKeySignInPending = ref(false)
@@ -17,7 +19,7 @@
   }
 
   function onEmailSignedIn(method: 'otp' | 'link') {
-    completePremiumSignIn($pocketBase.authStore.record?.email, method)
+    completeSignIn($pocketBase.authStore.record?.email, method)
     goToDashboard()
   }
 
@@ -37,7 +39,7 @@
       return
     }
 
-    completePremiumSignIn($pocketBase.authStore.record?.email, 'key')
+    completeSignIn($pocketBase.authStore.record?.email, 'key')
     goToDashboard()
   }
 
@@ -62,7 +64,7 @@
   )
 
   watch(
-    () => firstQueryString(route.query.license),
+    () => getSingleQueryValue(route.query.license),
     (license) => {
       isKeySignInPending.value = Boolean(license)
     },
@@ -70,7 +72,7 @@
   )
 
   onNuxtReady(async () => {
-    const license = firstQueryString(route.query.license)
+    const license = getSingleQueryValue(route.query.license)
 
     if (route.query.authFailed) toast.info(t('toasts.authFailed'))
 

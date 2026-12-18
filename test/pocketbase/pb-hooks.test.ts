@@ -4,10 +4,12 @@
  *   POCKETBASE_BIN=/path/to/pocketbase TMPDIR=$HOME/r34-pbtest-tmp pnpm vitest run test/pocketbase/pb-hooks.test.ts
  */
 import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { setTimeout as wait } from 'node:timers/promises'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 const pocketBaseBin = process.env.POCKETBASE_BIN
 const hooksSource = resolve(__dirname, '../../pocketbase/pb_hooks')
@@ -72,7 +74,6 @@ type ApiInit = {
 let pb: PocketBase
 let ipCounter = 1
 const nextIp = () => `198.51.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function api(path: string, init: ApiInit = {}, base = pb.url) {
   const headers: Record<string, string> = {
@@ -115,14 +116,11 @@ async function requestOtp(email: string, ip?: string) {
   return body.otpId as string
 }
 
-async function sentCode(otpId: string) {
-  for (let i = 0; i < 50; i++) {
-    const { body } = await api(`/test/otp/${otpId}`)
-    if (body.password) return body.password as string
-    await wait(50)
-  }
-  throw new Error('no OTP email captured')
-}
+const sentCode = (otpId: string) =>
+  vi.waitUntil(async () => (await api(`/test/otp/${otpId}`)).body.password as string, {
+    timeout: 2500,
+    interval: 50
+  })
 
 const authWithOtp = (otpId: string, password: string, ip?: string, query = '', base = pb.url) =>
   api(`/api/collections/users/auth-with-otp${query}`, { body: { otpId, password }, ip }, base)
@@ -190,7 +188,7 @@ async function startPocketBase(skip: string[] = []): Promise<PocketBase> {
 
   const stop = async () => {
     if (!exited) {
-      const done = new Promise((r) => server.once('exit', r))
+      const done = once(server, 'exit')
       server.kill()
       await done
     }
@@ -198,16 +196,15 @@ async function startPocketBase(skip: string[] = []): Promise<PocketBase> {
   }
 
   try {
-    for (let i = 0; i < 100 && !exited; i++) {
-      if (
-        await fetch(`${url}/api/health`).then(
+    await vi.waitUntil(
+      () =>
+        exited ||
+        fetch(`${url}/api/health`).then(
           (r) => r.ok,
           () => false
-        )
-      )
-        break
-      await wait(100)
-    }
+        ),
+      { timeout: 10_000, interval: 100 }
+    )
     if (exited) throw new Error(`PocketBase did not start:\n${output}`)
 
     const { body: auth } = await api(

@@ -1,23 +1,17 @@
 <script lang="ts" setup>
   import { CheckCircleIcon, EnvelopeIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/solid'
+  import { useMounted } from '@vueuse/core'
   import { project } from '~~/config/project'
 
   const props = defineProps<{ email: string | null; emailStatus: string | null }>()
 
   const { $pocketBase } = useNuxtApp()
   const { t } = useI18n()
-
-  const lastMethod = ref<string | null>(null)
-  const isVerified = ref(false)
-  const isMounted = ref(false)
+  const isMounted = useMounted()
+  const { lastMethod, completeSignIn } = usePremiumSignInStorage()
   const state = ref<'idle' | 'checking' | 'done'>('idle')
 
-  onMounted(() => {
-    lastMethod.value = safeLocalStorageGet(premiumLastMethodKey)
-    isVerified.value = $pocketBase.authStore.record?.verified === true
-    isMounted.value = true
-  })
-
+  const isVerified = computed(() => isMounted.value && $pocketBase.authStore.record?.verified === true)
   const isUndeliverable = computed(() => ['suppressed', 'bounced', 'unreachable'].includes(props.emailStatus ?? ''))
   const usesEmail = computed(() => lastMethod.value === 'otp' || lastMethod.value === 'link')
   const isVisible = computed(
@@ -31,8 +25,7 @@
   )
 
   function onSignedIn() {
-    completePremiumSignIn($pocketBase.authStore.record?.email, 'otp')
-    lastMethod.value = 'otp'
+    completeSignIn($pocketBase.authStore.record?.email, 'otp')
     state.value = 'done'
   }
 </script>

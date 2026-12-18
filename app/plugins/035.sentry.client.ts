@@ -1,4 +1,5 @@
 import { watch } from 'vue'
+import { until } from '@vueuse/core'
 import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#imports'
 import { useInteractionDetector } from '~/composables/useInteractionDetector'
 import { useIdleTask } from '~/composables/useIdleTask'
@@ -57,7 +58,7 @@ export default defineNuxtPlugin({
 
           // Replay records the page URL when it starts and can't scrub it afterwards: start Sentry once the sign-in page
           // has stripped the code (or a refused `?license=` key) from the URL.
-          await whenUrlHasNoSignInCode()
+          await until(router.currentRoute).toMatch(() => !hasSignInCodeInUrl(window.location.href))
 
           Sentry.init(
             buildSentryClientInitOptions({
@@ -100,19 +101,6 @@ export default defineNuxtPlugin({
       })()
 
       return initPromise
-    }
-
-    function whenUrlHasNoSignInCode() {
-      if (!hasSignInCodeInUrl(window.location.href)) return Promise.resolve()
-
-      return new Promise<void>((resolve) => {
-        const removeHook = router.afterEach(() => {
-          if (!hasSignInCodeInUrl(window.location.href)) {
-            removeHook()
-            resolve()
-          }
-        })
-      })
     }
   }
 })
