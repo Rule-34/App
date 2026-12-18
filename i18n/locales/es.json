@@ -180,11 +180,13 @@
         "codeHelp": "Escribe o pega el código del correo más reciente.",
         "resendIn": "Enviar un código nuevo en {seconds} s",
         "resend": "Enviar un código nuevo",
+        "newCodeSent": "Te hemos enviado un código nuevo. Usa el correo más reciente.",
         "noEmailTitle": "¿Aún no te ha llegado?",
         "noEmailSpam": "Revisa las carpetas de spam y promociones.",
         "noEmailCheckAddress": "¿Es {email} el correo con el que compraste Premium?",
         "contactSupport": "Contactar soporte",
         "supportEmailSubject": "Ayuda para iniciar sesión en Premium",
+        "errorPrefix": "Error:",
         "invalidEmail": "Introduce un correo electrónico válido.",
         "wrongCode": "Ese código no ha funcionado. Usa el código del correo más reciente o pide uno nuevo.",
         "tooManyTries": "Demasiados intentos. Pide un código nuevo.",
@@ -222,7 +224,13 @@
         "billingDescription": "¿Necesitas cancelar, actualizar el pago o encontrar tu compra? Abre la plataforma donde compraste Premium.",
         "cancelOrManageSubscription": "Cancelar o gestionar suscripción",
         "cancellationSupportEmailSubject": "Ayuda para cancelar mi suscripción Premium",
-        "cancellationSupportEmailBody": "Hola, necesito ayuda para cancelar o gestionar mi suscripción Premium.\n\nCorreo de la cuenta: {email}\nLicencia: {license}"
+        "cancellationSupportEmailBody": "Hola, necesito ayuda para cancelar o gestionar mi suscripción Premium.\n\nCorreo de la cuenta: {email}\nLicencia: {license}\nID de la cuenta: {id}",
+        "emailSignInTitle": "Inicia sesión con tu correo",
+        "emailSignInText": "Pronto iniciarás sesión con {email} y un código que te enviaremos por correo, en lugar de una clave de licencia. Comprueba que te llegan nuestros correos.",
+        "emailSignInCheck": "Comprobar que funciona",
+        "emailSignInDone": "Todo listo. La próxima vez, inicia sesión con tu correo.",
+        "emailUndeliverableTitle": "No podemos enviarte correos",
+        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta antes de que dejen de funcionar las claves de licencia."
       },
       "tagCollectionsPage": {
         "seoTitle": "Colecciones de etiquetas",

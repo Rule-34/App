@@ -70,7 +70,7 @@ export default defineNuxtPlugin({
       _paq.push(['setDomains', ['*.r34.app']])
 
       _paq.push(['enableCrossDomainLinking'])
-      _paq.push(['setExcludedQueryParams', ['page', 'cursor', 'license', 'otp', 'otpId']])
+      _paq.push(['setExcludedQueryParams', ['page', 'cursor', 'license', 'otp', 'otpId', 'email']])
       _paq.push(['enableLinkTracking'])
 
       trackPageView(_paq, router.currentRoute.value.fullPath, premiumLandingVariation)

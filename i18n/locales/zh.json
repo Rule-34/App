@@ -180,11 +180,13 @@
         "codeHelp": "输入或粘贴最新邮件中的验证码。",
         "resendIn": "{seconds} 秒后可重新发送",
         "resend": "发送新验证码",
+        "newCodeSent": "我们已发送新的验证码。请使用最新的邮件。",
         "noEmailTitle": "还没收到邮件？",
         "noEmailSpam": "请检查垃圾邮件和推广邮件文件夹。",
         "noEmailCheckAddress": "您是用 {email} 购买的高级会员吗？",
         "contactSupport": "联系支持人员",
         "supportEmailSubject": "高级会员登录求助",
+        "errorPrefix": "错误：",
         "invalidEmail": "请输入有效的电子邮件地址。",
         "wrongCode": "验证码无效。请使用最新邮件中的验证码，或获取新的验证码。",
         "tooManyTries": "尝试次数过多。请获取新的验证码。",
@@ -222,7 +224,13 @@
         "billingDescription": "需要取消、更新付款或查找购买记录？请打开你购买 Premium 的平台。",
         "cancelOrManageSubscription": "取消或管理订阅",
         "cancellationSupportEmailSubject": "帮助取消我的 Premium 订阅",
-        "cancellationSupportEmailBody": "你好，我需要帮助取消或管理我的 Premium 订阅。\n\n账户邮箱：{email}\n许可证：{license}"
+        "cancellationSupportEmailBody": "你好，我需要帮助取消或管理我的 Premium 订阅。\n\n账户邮箱：{email}\n许可证：{license}\n账户 ID：{id}",
+        "emailSignInTitle": "使用电子邮件登录",
+        "emailSignInText": "很快，您将使用 {email} 和我们通过邮件发送的验证码登录，而不再使用许可证密钥。请确认您能收到我们的邮件。",
+        "emailSignInCheck": "立即检查",
+        "emailSignInDone": "一切就绪。下次请使用电子邮件登录。",
+        "emailUndeliverableTitle": "我们无法向您发送邮件",
+        "emailUndeliverableText": "我们发往 {email} 的邮件无法送达。请在许可证密钥停用前联系支持人员更改账户邮箱。"
       },
       "tagCollectionsPage": {
         "seoTitle": "标签集合",

@@ -180,11 +180,13 @@
         "codeHelp": "Введите или вставьте код из последнего письма.",
         "resendIn": "Новый код можно отправить через {seconds} с",
         "resend": "Отправить новый код",
+        "newCodeSent": "Мы отправили новый код. Используйте последнее письмо.",
         "noEmailTitle": "Письмо не пришло?",
         "noEmailSpam": "Проверьте папки «Спам» и «Промоакции».",
         "noEmailCheckAddress": "Вы покупали Premium на {email}?",
         "contactSupport": "Связаться с поддержкой",
         "supportEmailSubject": "Помощь со входом в Premium",
+        "errorPrefix": "Ошибка:",
         "invalidEmail": "Введите корректный email.",
         "wrongCode": "Код не подошёл. Используйте код из последнего письма или запросите новый.",
         "tooManyTries": "Слишком много попыток. Запросите новый код.",
@@ -222,7 +224,13 @@
         "billingDescription": "Нужно отменить, обновить оплату или найти покупку? Откройте платформу, где вы купили Premium.",
         "cancelOrManageSubscription": "Отменить или управлять подпиской",
         "cancellationSupportEmailSubject": "Помощь с отменой подписки Premium",
-        "cancellationSupportEmailBody": "Здравствуйте, мне нужна помощь с отменой или управлением подпиской Premium.\n\nEmail аккаунта: {email}\nЛицензия: {license}"
+        "cancellationSupportEmailBody": "Здравствуйте, мне нужна помощь с отменой или управлением подпиской Premium.\n\nEmail аккаунта: {email}\nЛицензия: {license}\nID аккаунта: {id}",
+        "emailSignInTitle": "Входите по email",
+        "emailSignInText": "Скоро вы будете входить с {email} и кодом из письма вместо лицензионного ключа. Проверьте, что наши письма доходят до вас.",
+        "emailSignInCheck": "Проверить",
+        "emailSignInDone": "Готово. В следующий раз входите по email.",
+        "emailUndeliverableTitle": "Мы не можем доставить вам письма",
+        "emailUndeliverableText": "Наши письма на {email} не доходят. Свяжитесь с поддержкой, чтобы сменить email аккаунта до отключения лицензионных ключей."
       },
       "tagCollectionsPage": {
         "seoTitle": "Коллекции тегов",

@@ -100,8 +100,8 @@ describe('Premium sign-in with an emailed code', async () => {
       pocketBase.otp.code = '123456'
       await page.getByRole('button', { name: 'Send a new code' }).click()
       await page.getByRole('button', { name: 'Email me a sign-in code' }).waitFor({ state: 'visible' })
-      await page.goto('about:blank')
       await page.goto(url(`/premium/sign-in${link}`), { waitUntil: 'networkidle' })
+      await expect.poll(() => page.url()).not.toContain('otp')
       await signInButton(page).click()
 
       await page.waitForURL(dashboardUrl, { timeout: 10000 })
@@ -128,6 +128,7 @@ describe('Premium sign-in with an emailed code', async () => {
     await mockPocketBase(page, createPocketBaseMockState())
     await addPocketBaseAuthCookie(page, url('/'))
     await page.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
+    await page.getByRole('button', { name: 'Check it works' }).waitFor({ state: 'visible' })
     await page.getByRole('button', { name: 'Sign out' }).click()
 
     const remembered = () => page.evaluate(() => localStorage.getItem('premium-last-email')).catch(() => 'navigating')

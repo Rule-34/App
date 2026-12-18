@@ -180,11 +180,13 @@
         "codeHelp": "Scrivi o incolla il codice dell'email più recente.",
         "resendIn": "Invia un nuovo codice tra {seconds} s",
         "resend": "Invia un nuovo codice",
+        "newCodeSent": "Ti abbiamo inviato un nuovo codice. Usa l'email più recente.",
         "noEmailTitle": "Nessuna email?",
         "noEmailSpam": "Controlla le cartelle spam e promozioni.",
         "noEmailCheckAddress": "Hai acquistato Premium con {email}?",
         "contactSupport": "Contatta l'assistenza",
         "supportEmailSubject": "Aiuto per accedere a Premium",
+        "errorPrefix": "Errore:",
         "invalidEmail": "Inserisci un indirizzo email valido.",
         "wrongCode": "Il codice non ha funzionato. Usa il codice dell'email più recente o richiedine uno nuovo.",
         "tooManyTries": "Troppi tentativi. Richiedi un nuovo codice.",
@@ -222,7 +224,13 @@
         "billingDescription": "Devi annullare, aggiornare il pagamento o trovare il tuo acquisto? Apri la piattaforma dove hai comprato Premium.",
         "cancelOrManageSubscription": "Annulla o gestisci abbonamento",
         "cancellationSupportEmailSubject": "Aiuto per annullare il mio abbonamento Premium",
-        "cancellationSupportEmailBody": "Ciao, ho bisogno di aiuto per annullare o gestire il mio abbonamento Premium.\n\nEmail account: {email}\nLicenza: {license}"
+        "cancellationSupportEmailBody": "Ciao, ho bisogno di aiuto per annullare o gestire il mio abbonamento Premium.\n\nEmail account: {email}\nLicenza: {license}\nID account: {id}",
+        "emailSignInTitle": "Accedi con la tua email",
+        "emailSignInText": "Presto accederai con {email} e un codice che ti invieremo via email, invece che con una chiave di licenza. Verifica che le nostre email ti arrivino.",
+        "emailSignInCheck": "Verifica che funzioni",
+        "emailSignInDone": "Tutto pronto. La prossima volta accedi con la tua email.",
+        "emailUndeliverableTitle": "Non riusciamo a inviarti email",
+        "emailUndeliverableText": "Le nostre email a {email} non arrivano. Contatta l'assistenza per cambiare l'email dell'account prima che le chiavi di licenza vengano dismesse."
       },
       "tagCollectionsPage": {
         "seoTitle": "Tagga le raccolte",

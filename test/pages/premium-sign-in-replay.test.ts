@@ -55,7 +55,11 @@ describe('Premium sign-in with Sentry Replay running', async () => {
       envelopes.push(readEnvelope(route.request().postDataBuffer()!))
       await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
     })
-    await page.addInitScript(() => (Math.random = () => 0.01))
+    await page.addInitScript(() => {
+      Math.random = () => 0.01
+      const now = Date.now.bind(Date)
+      Date.now = () => now() + ((window as Window & { __skippedMs?: number }).__skippedMs ?? 0)
+    })
     await page.goto(url('/premium/sign-in#otpId=secretotpid&otp=918273'), { waitUntil: 'networkidle' })
 
     await page.locator('h1').click()
@@ -75,5 +79,17 @@ describe('Premium sign-in with Sentry Replay running', async () => {
     expect(recorded).toContain('/premium/sign-in')
     expect(recorded).not.toContain('secretotpid')
     expect(recorded).not.toContain('918273')
+
+    // Pasting a code link into an open idle tab stops Replay before its next snapshot
+    await page.evaluate(() => {
+      ;(window as Window & { __skippedMs?: number }).__skippedMs = 70_000
+      window.location.hash = 'otpId=pastedid&otp=445566'
+      document.body.click()
+    })
+    await expect.poll(() => page.locator('#otp').inputValue()).toBe('445566')
+    await expect.poll(() => page.url()).not.toContain('pastedid')
+    expect(await flushReplay(page)).toBe(false)
+    expect(envelopes.join('\n')).not.toContain('pastedid')
+    expect(envelopes.join('\n')).not.toContain('445566')
   }, 60000)
 })

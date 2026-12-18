@@ -10,7 +10,7 @@
     TagIcon
   } from '@heroicons/vue/24/solid'
   import type { Platform } from '~/types/enums/Platform'
-  import { detectPlatform, PLATFORM_URLS } from '~/types/enums/Platform'
+  import { PLATFORM_URLS, resolvePurchasePlatform } from '~/types/enums/Platform'
   import { project } from '~~/config/project'
 
   const { $pocketBase } = useNuxtApp()
@@ -19,7 +19,7 @@
   const { t } = useI18n()
   const { toast } = useLazyToast()
 
-  const { email, license, isPremium } = useUserData()
+  const { email, license, isPremium, billingSource, emailStatus } = useUserData()
   const { deleteCloudData, deleteAccount } = usePremiumCloudSync()
 
   const discordOauthUrl = computed(() => {
@@ -70,12 +70,15 @@
     window.location.href = localePath('/premium/sign-in')
   }
 
-  const platformOfPurchase = computed<Platform | undefined>(() => detectPlatform(license.value))
+  const platformOfPurchase = computed<Platform | undefined>(() =>
+    resolvePurchasePlatform(billingSource.value, license.value)
+  )
   const cancellationSupportEmailHref = computed(() => {
     const subject = t('pages.premium.dashboard.cancellationSupportEmailSubject')
     const body = t('pages.premium.dashboard.cancellationSupportEmailBody', {
       email: email.value || '?',
-      license: license.value || '?'
+      license: license.value || '?',
+      id: $pocketBase.authStore.record?.id || '?'
     })
 
     return `mailto:${project.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
@@ -278,6 +281,11 @@
 
       <p>{{ $t('pages.premium.dashboard.thankYouText') }}</p>
     </div>
+
+    <PremiumEmailCheckBanner
+      :email="email"
+      :email-status="emailStatus"
+    />
 
     <!-- Expired Subscription Warning -->
     <div

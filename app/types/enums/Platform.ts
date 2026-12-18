@@ -16,6 +16,28 @@ export const PLATFORM_URLS = {
   [Platform.SHOP2]: 'https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/account'
 } as const
 
+const BILLING_SOURCE_PLATFORMS: Record<string, Platform | undefined> = {
+  stripe_llc: Platform.SHOP2,
+  stripe_old: Platform.SHOP,
+  kofi: Platform.KOFI,
+  patreon: Platform.PATREON,
+  sellix: Platform.SELLIX,
+  sellapp_llc: undefined,
+  sellapp_old: undefined,
+  manual: undefined
+}
+
+export function resolvePurchasePlatform(
+  billingSource: string | null | undefined,
+  license: string | null
+): Platform | undefined {
+  if (billingSource && Object.prototype.hasOwnProperty.call(BILLING_SOURCE_PLATFORMS, billingSource)) {
+    return BILLING_SOURCE_PLATFORMS[billingSource]
+  }
+
+  return detectPlatform(license)
+}
+
 /**
  * Detects the platform based on the license key format
  */
