@@ -94,13 +94,11 @@ export default defineNuxtPlugin({
     }
 
     function whenUrlHasNoSignInCode() {
-      const hasCode = () => hasSignInCodeInUrl(window.location.href)
-
-      if (!hasCode()) return Promise.resolve()
+      if (!hasSignInCodeInUrl(window.location.href)) return Promise.resolve()
 
       return new Promise<void>((resolve) => {
         const removeHook = router.afterEach(() => {
-          if (!hasCode()) {
+          if (!hasSignInCodeInUrl(window.location.href)) {
             removeHook()
             resolve()
           }

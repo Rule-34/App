@@ -93,7 +93,6 @@ export type PocketBaseMockState = {
   blockListRecords: PocketBaseRecord[]
   delaySavedPostSummariesMs: number
   delaySavedPostMutationMs: number
-  /** Email-code sign-in: each request-otp call answers the next id; only `otp.code` with a known id signs in. */
   otp: {
     code: string
     issuedIds: string[]
@@ -101,7 +100,6 @@ export type PocketBaseMockState = {
     authStatus?: number
     requestBodies: Record<string, unknown>[]
     authBodies: Record<string, unknown>[]
-    /** The `via` query of each auth-with-otp call: the label of the login event PocketBase records. */
     authVia: (string | null)[]
   }
 }
