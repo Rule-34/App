@@ -73,6 +73,10 @@ Single Nuxt app. Key directories:
 
 ### Dependencies
 
+- Use what is installed before writing code. For browser storage, event listeners, timers, URL handling, request
+  cancellation or error scrubbing, check `@vueuse/core`, `ufo`, the PocketBase SDK, `@sentry/nuxt` options and Nuxt/Vue
+  built-ins first. Hand-rolled copies add review surface and tend to break SSR or hydration. When fixing a review
+  finding, prefer the library feature or deleting code over adding another guard.
 - Do not carry local dependency patches (`pnpm patch`, `patch-package`, `patchedDependencies`) in this repo. For
   third-party bugs, prefer an upstream release, a supported configuration/workaround, or ignoring the specific Sentry
   issue when it is non-user-facing noise.
