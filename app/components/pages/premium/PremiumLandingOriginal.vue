@@ -14,7 +14,7 @@
   } from '@headlessui/vue'
   import { project } from '~~/config/project'
 
-  const { shouldShow, checkoutUrl, oneTimePricing } = useActivePromotion()
+  const { shouldShow, checkoutUrl, planPricing } = useActivePromotion()
   const { t } = useI18n()
   const localePath = useLocalePath()
   const customerCount = 2363
@@ -49,8 +49,10 @@
       key: 'monthly',
       name: t('pages.premium.landingPage.planMonthlyName'),
       description: t('pages.premium.landingPage.planMonthlyDescription'),
-      price: 7,
-      originalPrice: 12.99,
+      ...planPricing(7, {
+        listPrice: 12.99,
+        promoNote: t('pages.premium.landingPage.promoFirstYearNote')
+      }),
       interval: 'month',
       links: [
         {
@@ -72,7 +74,7 @@
       key: '30days',
       name: t('pages.premium.landingPage.plan30DaysName'),
       description: t('pages.premium.landingPage.oneTimePayment'),
-      ...oneTimePricing(12.99),
+      ...planPricing(12.99),
       interval: 'once',
       links: [
         {
@@ -95,8 +97,11 @@
       key: 'yearly',
       name: t('pages.premium.landingPage.planYearlyName'),
       description: t('pages.premium.landingPage.planYearlyDescription'),
-      price: 4.97,
-      originalPrice: 12.99,
+      ...planPricing(4.97, {
+        listPrice: 12.99,
+        checkoutPrice: 59.64,
+        promoNote: t('pages.premium.landingPage.promoFirstYearNote')
+      }),
       interval: 'month',
       links: [
         {
@@ -118,7 +123,7 @@
       key: 'lifetime',
       name: t('pages.premium.landingPage.planLifetimeName'),
       description: t('pages.premium.landingPage.oneTimePayment'),
-      ...oneTimePricing(199.99, 699.99),
+      ...planPricing(199.99, { listPrice: 699.99 }),
       interval: 'once',
       links: [
         {
@@ -478,12 +483,12 @@
                       v-if="interval.originalPrice"
                       class="text-sm text-base-content line-through"
                     >
-                      €{{ interval.originalPrice }}
+                      €{{ formatPrice(interval.originalPrice) }}
                     </p>
 
                     <div class="inline">
                       <p class="inline text-4xl font-bold tracking-tight text-base-content-highlight">
-                        €{{ interval.price }}
+                        €{{ formatPrice(interval.price) }}
                       </p>
                     </div>
 
@@ -492,6 +497,13 @@
                       class="ml-2 inline text-sm leading-5"
                     >
                       /{{ $t('pages.premium.landingPage.perMonth') }}
+                    </p>
+
+                    <p
+                      v-if="interval.promoNote"
+                      class="mt-2 text-xs text-base-content"
+                    >
+                      {{ interval.promoNote }}
                     </p>
                   </div>
 

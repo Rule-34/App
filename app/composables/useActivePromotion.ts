@@ -61,6 +61,16 @@ export function getActivePromotion(now: Date): PromotionWithId | null {
   }
 }
 
+/** Format a EUR price without trailing `.00` on whole amounts (e.g. 7 -> "7", 4.9 -> "4.90") */
+export function formatPrice(amount: number): string {
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2)
+}
+
+function applyDiscount(amount: number, percent: number): number {
+  const cents = Math.round(amount * 100)
+  return (cents - Math.round((cents * percent) / 100)) / 100
+}
+
 /**
  * Composable to manage the currently active promotion
  * Handles promotion selection, dismissal state, and visibility logic
@@ -125,17 +135,30 @@ export function useActivePromotion() {
     return url.href
   }
 
-  /** Card prices of a SellApp one-time plan, matching what its coupon charges during a promotion */
-  function oneTimePricing(regularPrice: number, listPrice?: number) {
+  /** Card prices of a plan, matching what the active promotion charges */
+  function planPricing(
+    regularPrice: number,
+    options?: { listPrice?: number; checkoutPrice?: number; promoNote?: string }
+  ) {
     // Prerendered HTML has the build date's prices, so the visitor's date applies only after hydration
     const percent = hydrated.value ? activePromotion.value?.discountPercent : undefined
+    const regularCheckoutPrice = options?.checkoutPrice ?? regularPrice
 
-    if (!percent) return { price: regularPrice, checkoutPrice: regularPrice, originalPrice: listPrice }
+    if (!percent) {
+      return {
+        price: regularPrice,
+        checkoutPrice: regularCheckoutPrice,
+        originalPrice: options?.listPrice,
+        promoNote: undefined
+      }
+    }
 
-    const cents = Math.round(regularPrice * 100)
-    const price = (cents - Math.round((cents * percent) / 100)) / 100
-
-    return { price, checkoutPrice: price, originalPrice: regularPrice }
+    return {
+      price: applyDiscount(regularPrice, percent),
+      checkoutPrice: applyDiscount(regularCheckoutPrice, percent),
+      originalPrice: regularPrice,
+      promoNote: options?.promoNote
+    }
   }
 
   return {
@@ -148,6 +171,6 @@ export function useActivePromotion() {
     /** Function to dismiss the current promotion */
     dismiss,
     checkoutUrl,
-    oneTimePricing
+    planPricing
   }
 }

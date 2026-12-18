@@ -9,6 +9,10 @@ import {
 } from '../helper'
 
 const sellApp = 'https://refinedsoft.sell.app/product'
+const ghostSignup =
+  'https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/signup/6881f5fb9c83c40001487e13'
+const ghostOffers = 'https://www.refinedsoft.com/#/portal/offers'
+const firstYearNote = 'Discount applies to the first year only'
 
 // The browser clock is faked and /premium is reached client-side, so the server's date does not matter
 async function openPremium(page: TrackedPage, date: string, variant: string) {
@@ -29,30 +33,36 @@ async function openPremium(page: TrackedPage, date: string, variant: string) {
   await page.waitForLoadState('networkidle')
 }
 
-// One page per plan: the dialog stays open, so the next plan needs a fresh page
 async function readPlan(page: TrackedPage, name: string) {
   const card = page.getByRole('heading', { name, exact: true }).locator('xpath=ancestor::*[.//button][1]')
   const text = (await card.innerText()).replace(/\s+/g, ' ')
 
   await card.getByRole('button').click()
-  const links = page.getByRole('dialog').locator('a')
+  const dialog = page.getByRole('dialog')
+  const links = dialog.locator('a')
   await links.nth(1).waitFor()
 
-  return { text, links: await links.evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href'))) }
+  const dialogText = (await dialog.innerText()).replace(/\s+/g, ' ')
+  const hrefs = await links.evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href')))
+
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await dialog.waitFor({ state: 'hidden' })
+
+  return { text, dialogText, links: hrefs }
 }
 
-describe('Premium one-time plans during a promotion', async () => {
+describe('Premium plans during a promotion', async () => {
   await setup(defaultSetupConfig)
 
   const createTrackedPage = useTrackedPageFactory()
 
   // /premium is prerendered with the build date's prices, and one of these dates is always across a boundary from it
   it.each([
-    ['2026-12-10T12:00:00Z', '€699.99 €199.99'],
-    ['2026-12-20T12:00:00Z', '€199.99 €139.99']
+    ['2026-12-10T12:00:00Z', ['€12.99 €7', '€12.99 €4.97', '€699.99 €199.99']],
+    ['2026-12-20T12:00:00Z', ['€7 €4.90', '€4.97 €3.48', '€199.99 €139.99']]
   ])(
     'hydrates a direct load without errors on %s',
-    async (date, prices) => {
+    async (date, expectedPrices) => {
       const page = await createTrackedPage()
       const problems = collectConsoleProblems(page)
 
@@ -62,30 +72,57 @@ describe('Premium one-time plans during a promotion', async () => {
 
       // A faked past date makes the analytics cookie expire at once, which the browser logs
       expect(problems.filter((problem) => !problem.includes('error setting cookie'))).toEqual([])
-      await expect.poll(async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ')).toContain(prices)
+      for (const prices of expectedPrices) {
+        await expect.poll(async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ')).toContain(prices)
+      }
     },
     60000
   )
 
   describe.each(['original', 'OfferFirst'])('%s landing', (variant) => {
-    it('shows the sale price and adds the coupon to both SellApp links', async () => {
-      const plan = async (name: string) => {
-        const page = await createTrackedPage()
-        await openPremium(page, '2026-12-20T12:00:00Z', variant)
-        return readPlan(page, name)
+    it('shows the sale price, first-year note on subscriptions, and discounted checkout links', async () => {
+      const page = await createTrackedPage()
+      await openPremium(page, '2026-12-20T12:00:00Z', variant)
+
+      const monthly = await readPlan(page, 'Monthly')
+      expect(monthly.text).toContain('Save 30%')
+      expect(monthly.text).toContain('€7 €4.90')
+      expect(monthly.text).toContain(firstYearNote)
+      expect(monthly.links).toEqual([
+        `${ghostOffers}/6b0123ff08f0340001fabb13`,
+        `${sellApp}/premium-monthly-crypto?payment_method=XMR`
+      ])
+      if (variant === 'OfferFirst') {
+        expect(monthly.dialogText).toContain('€4.90')
+        expect(monthly.dialogText).toContain(firstYearNote)
       }
 
-      const month = await plan('30 days access')
+      const month = await readPlan(page, '30 days access')
       expect(month.text).toContain('Save 30%')
       expect(month.text).toContain('€12.99 €9.09')
+      expect(month.text).not.toContain(firstYearNote)
       expect(month.links).toEqual([
         `${sellApp}/premium-30-days-access?coupon=CHRISTMAS`,
         `${sellApp}/premium-30-days-access?payment_method=XMR&coupon=CHRISTMAS`
       ])
 
-      const lifetime = await plan('Lifetime')
+      const yearly = await readPlan(page, 'Yearly')
+      expect(yearly.text).toContain('Save 30%')
+      expect(yearly.text).toContain('€4.97 €3.48')
+      expect(yearly.text).toContain(firstYearNote)
+      expect(yearly.links).toEqual([
+        `${ghostOffers}/6b0123ff08f0340001fabb15`,
+        `${sellApp}/premium-yearly-crypto?payment_method=XMR`
+      ])
+      if (variant === 'OfferFirst') {
+        expect(yearly.dialogText).toContain('€41.75')
+        expect(yearly.dialogText).toContain(firstYearNote)
+      }
+
+      const lifetime = await readPlan(page, 'Lifetime')
       expect(lifetime.text).toContain('Save 30%')
       expect(lifetime.text).toContain('€199.99 €139.99')
+      expect(lifetime.text).not.toContain(firstYearNote)
       expect(lifetime.links).toEqual([
         `${sellApp}/premium-lifetime?coupon=CHRISTMAS`,
         `${sellApp}/premium-lifetime?payment_method=XMR&coupon=CHRISTMAS`
@@ -93,23 +130,42 @@ describe('Premium one-time plans during a promotion', async () => {
     }, 60000)
 
     it('keeps normal prices and plain links outside a promotion', async () => {
-      const plan = async (name: string) => {
-        const page = await createTrackedPage()
-        await openPremium(page, '2026-12-10T12:00:00Z', variant)
-        return readPlan(page, name)
+      const page = await createTrackedPage()
+      await openPremium(page, '2026-12-10T12:00:00Z', variant)
+
+      const monthly = await readPlan(page, 'Monthly')
+      expect(monthly.text).toContain('Save 46%')
+      expect(monthly.text).toContain('€12.99 €7')
+      expect(monthly.text).not.toContain(firstYearNote)
+      expect(monthly.links).toEqual([`${ghostSignup}/monthly`, `${sellApp}/premium-monthly-crypto?payment_method=XMR`])
+      if (variant === 'OfferFirst') {
+        expect(monthly.dialogText).toContain('€7')
+        expect(monthly.dialogText).not.toContain(firstYearNote)
       }
 
-      const month = await plan('30 days access')
+      const month = await readPlan(page, '30 days access')
       expect(month.text).not.toContain('Save')
       expect(month.text).toContain('€12.99')
+      expect(month.text).not.toContain(firstYearNote)
       expect(month.links).toEqual([
         `${sellApp}/premium-30-days-access`,
         `${sellApp}/premium-30-days-access?payment_method=XMR`
       ])
 
-      const lifetime = await plan('Lifetime')
+      const yearly = await readPlan(page, 'Yearly')
+      expect(yearly.text).toContain('Save 62%')
+      expect(yearly.text).toContain('€12.99 €4.97')
+      expect(yearly.text).not.toContain(firstYearNote)
+      expect(yearly.links).toEqual([`${ghostSignup}/yearly`, `${sellApp}/premium-yearly-crypto?payment_method=XMR`])
+      if (variant === 'OfferFirst') {
+        expect(yearly.dialogText).toContain('€59.64')
+        expect(yearly.dialogText).not.toContain(firstYearNote)
+      }
+
+      const lifetime = await readPlan(page, 'Lifetime')
       expect(lifetime.text).toContain('Save 71%')
       expect(lifetime.text).toContain('€699.99 €199.99')
+      expect(lifetime.text).not.toContain(firstYearNote)
       expect(lifetime.links).toEqual([`${sellApp}/premium-lifetime`, `${sellApp}/premium-lifetime?payment_method=XMR`])
     }, 60000)
   })
