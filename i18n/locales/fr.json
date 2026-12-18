@@ -186,7 +186,7 @@
         "contactSupport": "Contacter le support",
         "supportEmailSubject": "Aide pour me connecter à Premium",
         "invalidEmail": "Saisis une adresse e-mail valide.",
-        "wrongCode": "Ce code n'a pas fonctionné. Utilise le code du dernier e-mail ou demandes-en un nouveau.",
+        "wrongCode": "Ce code n'a pas fonctionné. Utilise le code du dernier e-mail ou demande-en un nouveau.",
         "tooManyTries": "Trop de tentatives. Demande un nouveau code.",
         "waitBeforeResend": "Attends une minute avant de demander un autre code.",
         "networkError": "Impossible de joindre le serveur. Vérifie ta connexion et réessaie."

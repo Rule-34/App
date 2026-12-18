@@ -31,10 +31,21 @@ export function suggestEmail(value: string) {
   return at > 0 && fixedDomain ? `${value.slice(0, at + 1)}${fixedDomain}` : null
 }
 
+/** Storage can be refused (blocked cookies, quota): signing in works without it. */
+export function tryStorage(action: () => void) {
+  try {
+    action()
+  } catch {
+    // Nothing to do
+  }
+}
+
 /** Shared devices: the next person must not see this account's email prefilled. */
 export function forgetPremiumSignIn() {
-  localStorage.removeItem(premiumLastEmailKey)
-  sessionStorage.removeItem(premiumPendingOtpKey)
+  tryStorage(() => {
+    localStorage.removeItem(premiumLastEmailKey)
+    sessionStorage.removeItem(premiumPendingOtpKey)
+  })
 }
 
 type RouteLike = { query: Record<string, unknown>; hash: string }

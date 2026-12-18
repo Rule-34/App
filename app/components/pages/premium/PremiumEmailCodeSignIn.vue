@@ -56,7 +56,7 @@
       return
     }
 
-    email.value = localStorage.getItem(premiumLastEmailKey) ?? ''
+    tryStorage(() => (email.value = localStorage.getItem(premiumLastEmailKey) ?? ''))
   })
 
   onBeforeUnmount(() => clearInterval(clock))
@@ -72,11 +72,11 @@
   }
 
   function writePending(value: PendingOtp | null) {
-    if (value) {
-      sessionStorage.setItem(premiumPendingOtpKey, JSON.stringify(value))
-    } else {
-      sessionStorage.removeItem(premiumPendingOtpKey)
-    }
+    tryStorage(() =>
+      value
+        ? sessionStorage.setItem(premiumPendingOtpKey, JSON.stringify(value))
+        : sessionStorage.removeItem(premiumPendingOtpKey)
+    )
   }
 
   const errorStatus = (error: unknown) => (error instanceof ClientResponseError ? error.status : -1)
@@ -154,7 +154,7 @@
       const record = $pocketBase.authStore.record
 
       if (typeof record?.email === 'string') {
-        localStorage.setItem(premiumLastEmailKey, normalizeEmail(record.email))
+        tryStorage(() => localStorage.setItem(premiumLastEmailKey, normalizeEmail(record.email)))
       }
 
       writePending(null)
