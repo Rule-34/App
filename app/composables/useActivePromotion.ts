@@ -61,6 +61,24 @@ export function getActivePromotion(now: Date): PromotionWithId | null {
   }
 }
 
+/** Format a EUR price without trailing `.00` on whole amounts (e.g. 7 -> "7", 4.9 -> "4.90") */
+export function formatPrice(amount: number, locale?: string): string {
+  const formatted = Number.isInteger(amount) ? String(amount) : amount.toFixed(2)
+
+  // Portuguese copy in i18n/locales/pt.json uses a dot decimal separator (matching origin/main)
+  if (!locale || locale === 'pt' || locale.startsWith('pt-')) {
+    return formatted
+  }
+
+  const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find((part) => part.type === 'decimal')?.value
+  return decimal && decimal !== '.' ? formatted.replace('.', decimal) : formatted
+}
+
+function applyDiscount(amount: number, percent: number): number {
+  const cents = Math.round(amount * 100)
+  return (cents - Math.round((cents * percent) / 100)) / 100
+}
+
 /**
  * Composable to manage the currently active promotion
  * Handles promotion selection, dismissal state, and visibility logic
@@ -68,6 +86,7 @@ export function getActivePromotion(now: Date): PromotionWithId | null {
  */
 export function useActivePromotion() {
   const { isPremium } = useUserData()
+  const hydrated = useAuthHydrated()
 
   /**
    * Get the currently active promotion based on:
@@ -117,11 +136,47 @@ export function useActivePromotion() {
       return promotion && link.category === 'creditCard' ? ghostOfferUrl(promotion.offers[plan]) : link.url
     }
 
-    if (!promotion?.sellAppCoupon) return link.url
+    if (!promotion) return link.url
 
     const url = new URL(link.url)
     url.searchParams.set('coupon', promotion.sellAppCoupon)
     return url.href
+  }
+
+  /** Card prices of a plan, matching what the active promotion charges */
+  function planPricing(
+    regularPrice: number,
+    options?: { listPrice?: number; checkoutPrice?: number; yearlyListPrice?: number; promoNote?: string }
+  ) {
+    // Prerendered HTML has the build date's prices, so the visitor's date applies only after hydration
+    const percent = hydrated.value ? activePromotion.value?.discountPercent : undefined
+    const regularCheckoutPrice = options?.checkoutPrice ?? regularPrice
+
+    if (!percent) {
+      return {
+        price: regularPrice,
+        checkoutPrice: regularCheckoutPrice,
+        originalPrice: options?.listPrice,
+        promoNote: undefined
+      }
+    }
+
+    if (options?.yearlyListPrice !== undefined) {
+      const checkoutPrice = applyDiscount(options.yearlyListPrice, percent)
+      return {
+        price: Math.round(Math.round(checkoutPrice * 100) / 12) / 100,
+        checkoutPrice,
+        originalPrice: regularPrice,
+        promoNote: options.promoNote
+      }
+    }
+
+    return {
+      price: applyDiscount(regularPrice, percent),
+      checkoutPrice: applyDiscount(regularCheckoutPrice, percent),
+      originalPrice: regularPrice,
+      promoNote: options?.promoNote
+    }
   }
 
   return {
@@ -133,6 +188,7 @@ export function useActivePromotion() {
 
     /** Function to dismiss the current promotion */
     dismiss,
-    checkoutUrl
+    checkoutUrl,
+    planPricing
   }
 }
