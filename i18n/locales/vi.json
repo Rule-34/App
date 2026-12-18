@@ -180,13 +180,11 @@
         "codeHelp": "Nhập hoặc dán mã từ email mới nhất.",
         "resendIn": "Gửi mã mới sau {seconds} giây",
         "resend": "Gửi mã mới",
-        "newCodeSent": "Chúng tôi đã gửi mã mới. Hãy dùng email mới nhất.",
         "noEmailTitle": "Chưa nhận được email?",
         "noEmailSpam": "Kiểm tra thư mục Thư rác và Quảng cáo.",
         "noEmailCheckAddress": "Bạn đã mua Premium bằng {email} phải không?",
         "contactSupport": "Liên hệ hỗ trợ",
         "supportEmailSubject": "Cần trợ giúp đăng nhập Premium",
-        "errorPrefix": "Lỗi:",
         "invalidEmail": "Hãy nhập địa chỉ email hợp lệ.",
         "wrongCode": "Mã đó không đúng. Hãy dùng mã trong email mới nhất hoặc yêu cầu mã mới.",
         "tooManyTries": "Thử quá nhiều lần. Hãy yêu cầu mã mới.",
@@ -224,13 +222,7 @@
         "billingDescription": "Cần hủy, cập nhật thanh toán hoặc tìm giao dịch mua? Mở nền tảng nơi bạn đã mua Premium.",
         "cancelOrManageSubscription": "Hủy hoặc quản lý đăng ký",
         "cancellationSupportEmailSubject": "Hỗ trợ hủy đăng ký Premium của tôi",
-        "cancellationSupportEmailBody": "Xin chào, tôi cần trợ giúp để hủy hoặc quản lý đăng ký Premium của mình.\n\nEmail tài khoản: {email}\nGiấy phép: {license}\nID tài khoản: {id}",
-        "emailSignInTitle": "Đăng nhập bằng email",
-        "emailSignInText": "Sắp tới, bạn sẽ đăng nhập bằng {email} và một mã chúng tôi gửi qua email, thay cho khóa giấy phép. Hãy kiểm tra xem email của chúng tôi có đến được với bạn không.",
-        "emailSignInCheck": "Kiểm tra ngay",
-        "emailSignInDone": "Xong. Lần sau, hãy đăng nhập bằng email.",
-        "emailUndeliverableTitle": "Chúng tôi không thể gửi email cho bạn",
-        "emailUndeliverableText": "Email của chúng tôi gửi tới {email} không đến nơi. Hãy liên hệ hỗ trợ để đổi email tài khoản trước khi khóa giấy phép ngừng hoạt động."
+        "cancellationSupportEmailBody": "Xin chào, tôi cần trợ giúp để hủy hoặc quản lý đăng ký Premium của mình.\n\nEmail tài khoản: {email}\nGiấy phép: {license}"
       },
       "tagCollectionsPage": {
         "seoTitle": "Bộ sưu tập thẻ",

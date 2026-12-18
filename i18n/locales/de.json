@@ -180,13 +180,11 @@
         "codeHelp": "Gib den Code aus der neuesten E-Mail ein oder füge ihn ein.",
         "resendIn": "Neuen Code senden in {seconds} s",
         "resend": "Neuen Code senden",
-        "newCodeSent": "Wir haben dir einen neuen Code geschickt. Nimm die neueste E-Mail.",
         "noEmailTitle": "Noch keine E-Mail?",
         "noEmailSpam": "Sieh in deinen Spam- und Werbung-Ordnern nach.",
         "noEmailCheckAddress": "Hast du Premium mit {email} gekauft?",
         "contactSupport": "Support kontaktieren",
         "supportEmailSubject": "Hilfe bei der Premium-Anmeldung",
-        "errorPrefix": "Fehler:",
         "invalidEmail": "Gib eine gültige E-Mail-Adresse ein.",
         "wrongCode": "Dieser Code hat nicht funktioniert. Nimm den Code aus der neuesten E-Mail oder fordere einen neuen an.",
         "tooManyTries": "Zu viele Versuche. Fordere einen neuen Code an.",
@@ -224,13 +222,7 @@
         "billingDescription": "Möchtest du kündigen, die Zahlung aktualisieren oder deinen Kauf finden? Öffne die Plattform, auf der du Premium gekauft hast.",
         "cancelOrManageSubscription": "Abo kündigen oder verwalten",
         "cancellationSupportEmailSubject": "Hilfe beim Kündigen meines Premium-Abos",
-        "cancellationSupportEmailBody": "Hallo, ich brauche Hilfe beim Kündigen oder Verwalten meines Premium-Abos.\n\nKonto-E-Mail: {email}\nLizenz: {license}\nKonto-ID: {id}",
-        "emailSignInTitle": "Mit deiner E-Mail anmelden",
-        "emailSignInText": "Bald meldest du dich statt mit einem Lizenzschlüssel mit {email} und einem Code an, den wir dir per E-Mail schicken. Prüfe, ob unsere E-Mails bei dir ankommen.",
-        "emailSignInCheck": "Jetzt testen",
-        "emailSignInDone": "Alles bereit. Melde dich nächstes Mal mit deiner E-Mail an.",
-        "emailUndeliverableTitle": "Wir können dir keine E-Mails zustellen",
-        "emailUndeliverableText": "Unsere E-Mails an {email} kommen nicht an. Kontaktiere den Support, um die E-Mail deines Kontos zu ändern, bevor Lizenzschlüssel abgeschafft werden."
+        "cancellationSupportEmailBody": "Hallo, ich brauche Hilfe beim Kündigen oder Verwalten meines Premium-Abos.\n\nKonto-E-Mail: {email}\nLizenz: {license}"
       },
       "tagCollectionsPage": {
         "seoTitle": "Tag-Sammlungen",

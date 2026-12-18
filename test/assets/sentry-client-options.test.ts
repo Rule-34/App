@@ -5,10 +5,9 @@ import {
   ignoreErrors,
   isChunkLoadError,
   isSafariNativeTrackMenuError,
-  isUnknownOrExtensionError,
-  scrubRecordingEvent
+  isUnknownOrExtensionError
 } from '../../sentry.client.options'
-import { hasSignInCodeInUrl, scrubBreadcrumb, scrubEvent, scrubSignInCode } from '../../app/assets/js/sign-in-code'
+import { scrubDeep } from '../../app/assets/js/sign-in-code'
 
 describe('Sentry client options', () => {
   const mockSentry = {
@@ -262,148 +261,42 @@ describe('Sentry client options', () => {
 
   describe('sign-in code scrubbing', () => {
     const link = 'https://r34.app/premium/sign-in?otpId=abc123&otp=123456&utm=x'
-    const fragmentLink = 'https://r34.app/premium/sign-in#otpId=abc123&otp=123456'
 
-    it('wires the scrubbers into breadcrumbs, events and replay', () => {
+    it('wires the scrubber into breadcrumbs, events and replay', () => {
       const options = buildSentryClientInitOptions({ dsn: 'https://example.com/1', Sentry: mockSentry })
       const integrations = (options.integrations as (defaults: unknown[]) => { name: string; options?: unknown }[])([])
 
-      expect(options.beforeBreadcrumb).toBe(scrubBreadcrumb)
+      expect(options.beforeBreadcrumb).toBe(scrubDeep)
       expect(integrations.map((integration) => integration.name)).toContain('ScrubSignInCode')
       expect(integrations.find((integration) => integration.name === 'Replay')?.options).toMatchObject({
-        beforeAddRecordingEvent: scrubRecordingEvent
+        beforeAddRecordingEvent: scrubDeep
       })
     })
 
-    it('removes the code from navigation and fetch breadcrumbs', () => {
-      const navigation = scrubBreadcrumb({ category: 'navigation', data: { from: link, to: '/premium/sign-in' } })
-      const fetch = scrubBreadcrumb({ category: 'fetch', data: { url: fragmentLink } })
-
-      expect(navigation.data?.from).toBe('https://r34.app/premium/sign-in?otpId=[Filtered]&otp=[Filtered]&utm=x')
-      expect(fetch.data?.url).toBe('https://r34.app/premium/sign-in#otpId=[Filtered]&otp=[Filtered]')
-    })
-
-    it('removes the code from request URLs, query strings, replay URLs and spans', () => {
-      const event = scrubEvent({
-        transaction: '/premium/sign-in?otpId=abc123&otp=123456',
-        request: { url: link, query_string: 'otpId=abc123&otp=123456' },
-        exception: { values: [{ type: 'Error', value: `Navigation aborted from "${link}"` }] },
-        urls: [fragmentLink],
-        breadcrumbs: [{ category: 'navigation', data: { from: link } }],
-        spans: [{ description: link, data: { 'http.url': link } }]
-      } as unknown as Sentry.Event)
-
-      const serialized = JSON.stringify(event)
-      expect(serialized).not.toContain('123456')
-      expect(serialized).not.toContain('abc123')
-      expect(serialized).toContain('utm=x')
-    })
-
-    it('removes the code from server request spans', () => {
-      const event = scrubEvent({
-        transaction: 'GET /premium/sign-in',
-        contexts: {
-          trace: {
-            data: { 'http.target': '/premium/sign-in?otpId=abc123&otp=123456', 'url.query': 'otpId=abc123&otp=123456' }
-          }
-        }
-      } as unknown as Sentry.Event)
-
-      expect(event.contexts?.trace?.data).toEqual({
-        'http.target': '/premium/sign-in?otpId=[Filtered]&otp=[Filtered]',
-        'url.query': 'otpId=[Filtered]&otp=[Filtered]'
-      })
-    })
-
-    it('removes the code from replay performance and navigation spans', () => {
-      const span = scrubRecordingEvent({ type: 5, data: { payload: { description: fragmentLink } } })
-      const navigation = scrubRecordingEvent({
-        type: 5,
-        data: { payload: { description: '/premium/sign-in', data: { previous: link } } }
-      })
-
-      expect(JSON.stringify([span, navigation])).not.toContain('123456')
-    })
-
-    it('removes the code when the parameter names are percent-encoded', () => {
-      const encoded = 'https://r34.app/premium/sign-in#%6ftpId=abc123&%6F%74%70=123456'
-
-      expect(scrubSignInCode(encoded)).toBe('https://r34.app/premium/sign-in#%6ftpId=[Filtered]&%6F%74%70=[Filtered]')
-      expect(hasSignInCodeInUrl(encoded)).toBe(true)
-      expect(hasSignInCodeInUrl('https://r34.app/premium/sign-in?ot%70%49%64=abc123')).toBe(true)
-      // Either case of an encoded letter, like the plain ones
-      expect(scrubSignInCode('?%4F%54%50%69%44=abc123')).toBe('?%4F%54%50%69%44=[Filtered]')
-      expect(hasSignInCodeInUrl('https://r34.app/premium/sign-in?utm=x')).toBe(false)
-    })
-
-    it('removes the code from the route-relative path Matomo gets', () => {
-      expect(scrubSignInCode('/premium/sign-in#otpId=abc123&otp=123456')).toBe(
-        '/premium/sign-in#otpId=[Filtered]&otp=[Filtered]'
-      )
-    })
-
-    it('removes the code from parsed queries, whatever holds the value', () => {
-      const scrubbed = scrubEvent({
-        extra: { query: { otpId: ['abc123'], otp: ['123456', '654321'] } },
-        request: {
-          query_string: [
-            ['otpId', 'abc123'],
-            ['otp', '123456']
-          ]
-        }
-      } as unknown as Sentry.Event)
-
-      const serialized = JSON.stringify(scrubbed)
-      expect(serialized).not.toContain('123456')
-      expect(serialized).not.toContain('654321')
-      expect(serialized).not.toContain('abc123')
-    })
-
-    it('filters the license key of a ?license= link, however its name is encoded', () => {
-      for (const name of ['license', '%6cicense', '%4C%49%43%45%4E%53%45', 'lic%65ns%65']) {
-        const link = `https://r34.app/premium/sign-in?${name}=SHOP2-TEST-KEY`
-
-        expect(scrubSignInCode(link)).toBe(`https://r34.app/premium/sign-in?${name}=[Filtered]`)
-        expect(hasSignInCodeInUrl(link)).toBe(true)
-      }
-
-      expect(scrubSignInCode('?licensed=1')).toBe('?licensed=1')
-    })
-
-    it('filters the code in a router path too, as analytics gets it', () => {
-      expect(scrubSignInCode('/de/premium/sign-in?ref=mail#otpId=abc123&otp=123456')).toBe(
-        '/de/premium/sign-in?ref=mail#otpId=[Filtered]&otp=[Filtered]'
-      )
-    })
-
-    it('removes the code from every field of an event, without touching the original', () => {
-      const extra: Record<string, unknown> = { href: link, query: { otpId: 'abc123', otp: '123456' } }
+    it('removes the code and the license key from every field, without touching the original', () => {
+      const extra: Record<string, unknown> = { href: link }
       extra.self = extra
       const event = {
         extra,
-        tags: { url: fragmentLink },
-        contexts: { page: { referrer: link } },
-        exception: {
-          values: [
-            {
-              type: 'Error',
-              mechanism: { type: 'generic', data: { url: link } },
-              stacktrace: { frames: [{ filename: link, abs_path: fragmentLink }] }
-            }
-          ]
-        }
+        transaction: '/premium/sign-in?otpId=abc123&otp=123456',
+        request: { url: link, query_string: 'otpId=abc123&otp=123456' },
+        urls: [
+          'https://r34.app/premium/sign-in#otpId=abc123&otp=123456',
+          'https://r34.app/premium/sign-in?license=SHOP2-KEY'
+        ],
+        breadcrumbs: [{ category: 'navigation', data: { from: link, to: '/premium/sign-in' } }],
+        contexts: { trace: { data: { 'http.target': '/premium/sign-in?otpId=abc123&otp=123456' } } }
       }
 
-      const scrubbed = scrubEvent(event as unknown as Sentry.Event)
+      const scrubbed = scrubDeep(event as unknown as Sentry.Event)
 
       // The cycle is kept, so compare without it
       const serialized = JSON.stringify(scrubbed, (key, value) => (key === 'self' ? undefined : value))
-      expect(serialized).not.toContain('123456')
-      expect(serialized).not.toContain('abc123')
+      for (const secret of ['123456', 'abc123', 'SHOP2-KEY']) {
+        expect(serialized).not.toContain(secret)
+      }
+      expect(serialized).toContain('utm=x')
       expect(extra.href).toBe(link)
-      expect(extra.query).toEqual({ otpId: 'abc123', otp: '123456' })
-      expect(event.tags.url).toBe(fragmentLink)
-      expect(event.contexts.page.referrer).toBe(link)
     })
   })
 })

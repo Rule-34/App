@@ -180,13 +180,11 @@
         "codeHelp": "En son e-postadaki kodu yazın veya yapıştırın.",
         "resendIn": "{seconds} sn sonra yeni kod gönder",
         "resend": "Yeni kod gönder",
-        "newCodeSent": "Yeni bir kod gönderdik. En son e-postayı kullanın.",
         "noEmailTitle": "E-posta gelmedi mi?",
         "noEmailSpam": "Spam ve Promosyonlar klasörlerinizi kontrol edin.",
         "noEmailCheckAddress": "Premium'u {email} ile mi satın aldınız?",
         "contactSupport": "Destek Ekibiyle İletişime Geçin",
         "supportEmailSubject": "Premium oturum açma yardımı",
-        "errorPrefix": "Hata:",
         "invalidEmail": "Geçerli bir e-posta adresi girin.",
         "wrongCode": "Bu kod çalışmadı. En son e-postadaki kodu kullanın veya yeni bir kod isteyin.",
         "tooManyTries": "Çok fazla deneme. Yeni bir kod isteyin.",
@@ -224,13 +222,7 @@
         "billingDescription": "İptal etmek, ödemeyi güncellemek veya satın alımını bulmak mı istiyorsun? Premium aldığın platformu aç.",
         "cancelOrManageSubscription": "Aboneliği iptal et veya yönet",
         "cancellationSupportEmailSubject": "Premium aboneliğimi iptal etme yardımı",
-        "cancellationSupportEmailBody": "Merhaba, Premium aboneliğimi iptal etmek veya yönetmek için yardıma ihtiyacım var.\n\nHesap e-postası: {email}\nLisans: {license}\nHesap kimliği: {id}",
-        "emailSignInTitle": "E-postanızla oturum açın",
-        "emailSignInText": "Yakında lisans anahtarı yerine {email} ve e-postayla gönderdiğimiz bir kodla oturum açacaksınız. E-postalarımızın size ulaştığını kontrol edin.",
-        "emailSignInCheck": "Şimdi dene",
-        "emailSignInDone": "Her şey hazır. Bir dahaki sefere e-postanızla oturum açın.",
-        "emailUndeliverableTitle": "Size e-posta gönderemiyoruz",
-        "emailUndeliverableText": "{email} adresine gönderdiğimiz e-postalar ulaşmıyor. Lisans anahtarları kaldırılmadan önce hesap e-postanızı değiştirmek için destek ekibiyle iletişime geçin."
+        "cancellationSupportEmailBody": "Merhaba, Premium aboneliğimi iptal etmek veya yönetmek için yardıma ihtiyacım var.\n\nHesap e-postası: {email}\nLisans: {license}"
       },
       "tagCollectionsPage": {
         "seoTitle": "Koleksiyonları etiketleyin",

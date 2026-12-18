@@ -1,6 +1,6 @@
 import type * as Sentry from '@sentry/nuxt'
 import { project } from './config/project'
-import { scrubBreadcrumb, scrubDeep, scrubEvent } from './app/assets/js/sign-in-code'
+import { scrubDeep } from './app/assets/js/sign-in-code'
 
 type SentryNuxtInitOptions = Parameters<typeof import('@sentry/nuxt').init>[0]
 
@@ -31,11 +31,11 @@ export function buildSentryClientInitOptions(params: {
         Sentry.replayIntegration({
           maskAllText: false,
           unblock: ['svg'],
-          beforeAddRecordingEvent: scrubRecordingEvent
+          beforeAddRecordingEvent: scrubDeep
         }),
 
-        // Errors, transactions and replay events (their `urls`) can carry the sign-in link's code
-        scrubSignInCodeIntegration,
+        // Errors, transactions and replay events can carry the sign-in link's code
+        { name: 'ScrubSignInCode', processEvent: scrubDeep },
 
         // Drop errors which contain third-party frames (requires an application key).
         // This comes from Sentry core/browser and is re-exported by the Nuxt SDK.
@@ -79,28 +79,13 @@ export function buildSentryClientInitOptions(params: {
       return event as Sentry.ErrorEvent
     },
 
-    // Navigation (`?otpId=…&otp=…` → clean URL), fetch and xhr breadcrumbs. Replay reads breadcrumbs after this.
-    beforeBreadcrumb: scrubBreadcrumb,
+    beforeBreadcrumb: scrubDeep,
 
     denyUrls,
     ignoreErrors
   }
 
   return options
-}
-
-const scrubSignInCodeIntegration = {
-  name: 'ScrubSignInCode',
-  processEvent: scrubEvent
-}
-
-/**
- * Replay custom events (type 5): performance and navigation spans keep document URLs. Replay calls this for custom
- * events only; the URL in its meta events is clean because Sentry starts after the sign-in page strips the code
- * (`app/plugins/035.sentry.client.ts`), and stops recording if a link is pasted into the open tab.
- */
-export function scrubRecordingEvent<T>(event: T): T {
-  return scrubDeep(event)
 }
 
 const denyUrls: RegExp[] = [

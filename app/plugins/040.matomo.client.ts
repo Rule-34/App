@@ -7,8 +7,6 @@ type MatomoQueueItem = [string, ...unknown[]]
 type MatomoQueue = MatomoQueueItem[]
 type MatomoWindow = Window & { _paq?: MatomoQueue }
 
-const excludedQueryParams = ['page', 'cursor', 'license', 'otp', 'otpId', 'email']
-
 /**
  * Track page view using Matomo
  * For the Script,
@@ -72,8 +70,7 @@ export default defineNuxtPlugin({
       _paq.push(['setDomains', ['*.r34.app']])
 
       _paq.push(['enableCrossDomainLinking'])
-      // Sign-in codes, license keys and emails never reach analytics
-      _paq.push(['setExcludedQueryParams', excludedQueryParams])
+      _paq.push(['setExcludedQueryParams', ['page', 'cursor', 'license', 'otp', 'otpId']])
       _paq.push(['enableLinkTracking'])
 
       trackPageView(_paq, router.currentRoute.value.fullPath, premiumLandingVariation)
@@ -92,7 +89,7 @@ function isPremiumLanding(path: string) {
 }
 
 function trackPageView(_paq: MatomoQueue, path: string, premiumLandingVariation: { value: PremiumLandingVariation }) {
-  // The fragment form of the sign-in link is not covered by `setExcludedQueryParams`
+  // `setExcludedQueryParams` doesn't cover the `#otpId=…` form
   _paq.push(['setCustomUrl', scrubSignInCode(path)])
   _paq.push(['setDocumentTitle', document.title])
 

@@ -17,37 +17,6 @@ export const PLATFORM_URLS = {
 } as const
 
 /**
- * `users.billing_source` in PocketBase, set by provisioning. SellApp and manual grants have no self-service portal, so
- * they map to `undefined` (the support email).
- */
-const BILLING_SOURCE_PLATFORMS: Record<string, Platform | undefined> = {
-  stripe_llc: Platform.SHOP2,
-  stripe_old: Platform.SHOP,
-  kofi: Platform.KOFI,
-  patreon: Platform.PATREON,
-  sellix: Platform.SELLIX,
-  sellapp_llc: undefined,
-  sellapp_old: undefined,
-  manual: undefined
-}
-
-/**
- * Where the subscription is managed. A known `billing_source` wins: someone who switched platforms keeps the key, and
- * so the key prefix, of their first purchase. The key prefix is the fallback for accounts without it, or with a value
- * this build doesn't know yet.
- */
-export function resolvePurchasePlatform(
-  billingSource: string | null | undefined,
-  license: string | null
-): Platform | undefined {
-  if (billingSource && Object.prototype.hasOwnProperty.call(BILLING_SOURCE_PLATFORMS, billingSource)) {
-    return BILLING_SOURCE_PLATFORMS[billingSource]
-  }
-
-  return detectPlatform(license)
-}
-
-/**
  * Detects the platform based on the license key format
  */
 export function detectPlatform(license: string | null): Platform | undefined {

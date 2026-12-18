@@ -7,12 +7,8 @@
   const router = useRouter()
   const { t } = useI18n()
   const { toast } = useLazyToast()
-  const { completeSignIn } = usePremiumSignIn()
 
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
-
-  /** A `?license=` sign-in ends on the dashboard: an email sign-in started meanwhile would be cut off. */
-  const isKeySignInPending = ref(false)
 
   function goToDashboard() {
     window.location.href = localePath({ path: '/premium/dashboard', query: { initialLogin: 'true' } })
@@ -24,8 +20,6 @@
     try {
       await $pocketBase.collection('users').authWithPassword(license, license)
     } catch (error) {
-      isKeySignInPending.value = false
-
       if (error instanceof ClientResponseError) {
         toast.error(error.message)
         return
@@ -36,80 +30,39 @@
       return
     }
 
-    completeSignIn('key')
-
     goToDashboard()
   }
-
-  function onEmailSignedIn(method: 'otp' | 'link') {
-    completeSignIn(method)
-
-    goToDashboard()
-  }
-
-  function firstQueryValue(value: unknown) {
-    const first = Array.isArray(value) ? value[0] : value
-
-    return typeof first === 'string' ? first : ''
-  }
-
-  const route = useRoute()
 
   /** Takes the code of a sign-in link out of the URL and fills it in. */
-  async function consumeSignInLink() {
+  async function consumeSignInLink(route: ReturnType<typeof useRoute>) {
     const link = readSignInCodeLink(route)
 
-    if (link || hasSignInCodeLink(route)) {
-      // Codes never stay in the address bar, history or analytics. The current session stays until the code is
-      // accepted: an old or used link must not sign anyone out.
-      const query = { ...route.query }
-      delete query.otpId
-      delete query.otp
-      // `auth-redirect-if-logged-in` lets this navigation through, as it comes from a code link.
-      // A failed navigation must not stop the sign-in: the link's values are already read
-      await router.replace({ query, hash: '' }).catch(console.error)
+    if (!link) {
+      return false
     }
 
-    if (link) {
-      emailSignIn.value?.startFromLink(link.otpId, link.otp)
-    }
+    // The code never stays in the address bar or history. The session stays until the code is accepted.
+    const { otpId, otp, ...query } = route.query
+    await router.replace({ query, hash: '' })
 
-    return Boolean(link)
+    emailSignIn.value?.startFromLink(link.otpId, link.otp)
+
+    return true
   }
 
-  // A link pasted into this tab only changes the fragment: no page load
-  watch(
-    () => route.hash,
-    () => {
-      if (readSignInCodeLink(route)) {
-        consumeSignInLink()
-      }
-    }
-  )
-
-  // Watched: a prerendered page gets its query only after hydration, before the `onNuxtReady` below runs
-  watch(
-    () => firstQueryValue(route.query.license),
-    (license) => {
-      isKeySignInPending.value = Boolean(license)
-    },
-    { immediate: true }
-  )
-
   onNuxtReady(async () => {
-    const license = firstQueryValue(route.query.license)
+    const route = useRoute()
+    const license = Array.isArray(route.query.license) ? route.query.license[0] : route.query.license
 
     if (route.query.authFailed) {
       toast.info(t('toasts.authFailed'))
     }
 
-    if (await consumeSignInLink()) {
-      // A code link wins over a license
-      isKeySignInPending.value = false
+    if (await consumeSignInLink(route)) {
       return
     }
 
-    if (license) {
+    if (typeof license === 'string' && license) {
       if ($pocketBase.authStore.isValid) {
         $pocketBase.authStore.clear()
       }
@@ -151,12 +104,10 @@
       </div>
 
       <div class="mt-24 sm:mx-auto sm:w-full sm:max-w-sm">
-        <fieldset :disabled="isKeySignInPending">
-          <PremiumEmailCodeSignIn
-            ref="emailSignIn"
-            @signed-in="onEmailSignedIn"
-          />
-        </fieldset>
+        <PremiumEmailCodeSignIn
+          ref="emailSignIn"
+          @signed-in="goToDashboard"
+        />
 
         <p class="mt-10 text-center text-sm">
           {{ $t('pages.premium.signIn.notMember') }}

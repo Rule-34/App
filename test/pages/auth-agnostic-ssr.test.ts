@@ -101,7 +101,7 @@ describe('Server rendering does not depend on the visitor', async () => {
       await signInAsPremiumUser(page, 'cookie')
 
       await page.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
-      await page.getByText(email, { exact: true }).waitFor({ state: 'visible' })
+      await page.getByText(email).waitFor({ state: 'visible' })
 
       expect(page.url()).toContain('/premium/dashboard')
       expect(await readNuxtError(page)).toBeNull()

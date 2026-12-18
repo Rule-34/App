@@ -55,11 +55,8 @@ export default defineNuxtPlugin({
             import('~~/sentry.client.options')
           ])
 
-          // Replay records the page URL when it starts (its meta events can't be scrubbed afterwards). The sign-in page
-          // strips the emailed code from the URL right after load, so start Sentry only once the URL has no code, and no
-          // license key (a refused `?license=` link stays in the URL, so Sentry starts after the next navigation).
-          // Checked after the imports above: a link can be pasted while they load. No timeout: it could only give up for
-          // good, or start Sentry with the code in the URL. Nothing waits for this.
+          // Replay records the page URL when it starts and can't scrub it afterwards: start Sentry once the sign-in page
+          // has stripped the code (or a refused `?license=` key) from the URL.
           await whenUrlHasNoSignInCode()
 
           Sentry.init(
@@ -67,18 +64,6 @@ export default defineNuxtPlugin({
               dsn,
               Sentry
             })
-          )
-
-          // A code link pasted into the open tab only changes the fragment. Replay's next full snapshot would record that
-          // URL in an event no hook can scrub, so stop recording first (capture: ahead of the router)
-          window.addEventListener(
-            'popstate',
-            () => {
-              if (hasSignInCodeInUrl(window.location.href)) {
-                void Sentry.getReplay()?.stop()
-              }
-            },
-            { capture: true }
           )
 
           // NOTE: We intentionally do NOT install `@sentry/vue`'s `vueIntegration` here.

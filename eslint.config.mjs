@@ -13,7 +13,9 @@ export default withNuxt(
       'public/js/**',
       'API/**',
       'R34-premium-ab-test/**',
-      'Universal-Booru-Wrapper/**'
+      'Universal-Booru-Wrapper/**',
+      // PocketBase JSVM hooks (CommonJS with PocketBase globals), deployed apart from the app
+      'pocketbase/pb_hooks/**'
     ]
   },
   {
@@ -23,28 +25,6 @@ export default withNuxt(
 
       // Vue 3 fragments are valid and used throughout the app.
       'vue/no-multiple-template-root': 'off'
-    }
-  },
-  {
-    // PocketBase JSVM hooks (CommonJS, PocketBase globals); not part of the Nuxt bundle
-    files: ['pocketbase/pb_hooks/**/*.js'],
-    languageOptions: {
-      sourceType: 'commonjs',
-      globals: {
-        __hooks: 'readonly',
-        $app: 'readonly',
-        $security: 'readonly',
-        BadRequestError: 'readonly',
-        cronAdd: 'readonly',
-        DynamicModel: 'readonly',
-        onRecordAuthRequest: 'readonly',
-        onMailerRecordOTPSend: 'readonly',
-        onRecordAuthWithOTPRequest: 'readonly',
-        onRecordRequestOTPRequest: 'readonly',
-        Record: 'readonly',
-        routerUse: 'readonly',
-        TooManyRequestsError: 'readonly'
-      }
     }
   }
 )
