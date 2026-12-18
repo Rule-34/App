@@ -100,6 +100,7 @@
       ...planPricing(4.97, {
         listPrice: 12.99,
         checkoutPrice: 59.64,
+        yearlyListPrice: 59.99,
         promoNote: t('pages.premium.landingPage.promoFirstYearNote')
       }),
       interval: 'month',

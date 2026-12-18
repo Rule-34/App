@@ -16,6 +16,9 @@ const firstYearNote = 'Discount applies to the first year only'
 
 // The browser clock is faked and /premium is reached client-side, so the server's date does not matter
 async function openPremium(page: TrackedPage, date: string, variant: string) {
+  await page.route('https://matomo.akbal.dev/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+  )
   await page.clock.install({ time: new Date(date) })
   await page.goto(url('/settings'))
   // Navigating before hydration ends remounts the next page, which closes its dialog
@@ -59,7 +62,7 @@ describe('Premium plans during a promotion', async () => {
   // /premium is prerendered with the build date's prices, and one of these dates is always across a boundary from it
   it.each([
     ['2026-12-10T12:00:00Z', ['€12.99 €7', '€12.99 €4.97', '€699.99 €199.99']],
-    ['2026-12-20T12:00:00Z', ['€7 €4.90', '€4.97 €3.48', '€199.99 €139.99']]
+    ['2026-12-20T12:00:00Z', ['€7 €4.90', '€4.97 €3.50', '€199.99 €139.99']]
   ])(
     'hydrates a direct load without errors on %s',
     async (date, expectedPrices) => {
@@ -108,14 +111,14 @@ describe('Premium plans during a promotion', async () => {
 
       const yearly = await readPlan(page, 'Yearly')
       expect(yearly.text).toContain('Save 30%')
-      expect(yearly.text).toContain('€4.97 €3.48')
+      expect(yearly.text).toContain('€4.97 €3.50')
       expect(yearly.text).toContain(firstYearNote)
       expect(yearly.links).toEqual([
         `${ghostOffers}/6b0123ff08f0340001fabb15`,
         `${sellApp}/premium-yearly-crypto?payment_method=XMR`
       ])
       if (variant === 'OfferFirst') {
-        expect(yearly.dialogText).toContain('€41.75')
+        expect(yearly.dialogText).toContain('€41.99')
         expect(yearly.dialogText).toContain(firstYearNote)
       }
 

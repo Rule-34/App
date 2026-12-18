@@ -138,7 +138,7 @@ export function useActivePromotion() {
   /** Card prices of a plan, matching what the active promotion charges */
   function planPricing(
     regularPrice: number,
-    options?: { listPrice?: number; checkoutPrice?: number; promoNote?: string }
+    options?: { listPrice?: number; checkoutPrice?: number; yearlyListPrice?: number; promoNote?: string }
   ) {
     // Prerendered HTML has the build date's prices, so the visitor's date applies only after hydration
     const percent = hydrated.value ? activePromotion.value?.discountPercent : undefined
@@ -150,6 +150,16 @@ export function useActivePromotion() {
         checkoutPrice: regularCheckoutPrice,
         originalPrice: options?.listPrice,
         promoNote: undefined
+      }
+    }
+
+    if (options?.yearlyListPrice !== undefined) {
+      const checkoutPrice = applyDiscount(options.yearlyListPrice, percent)
+      return {
+        price: Math.round(Math.round(checkoutPrice * 100) / 12) / 100,
+        checkoutPrice,
+        originalPrice: regularPrice,
+        promoNote: options.promoNote
       }
     }
 
