@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { setup, url } from '@nuxt/test-utils'
+import { defaultLocale, locales, type LocaleCode } from '../../config/i18n'
 import {
   collectConsoleProblems,
   defaultSetupConfig,
@@ -7,6 +9,32 @@ import {
   type TrackedPage,
   useTrackedPageFactory
 } from '../helper'
+
+// Exact origin/main strings for pages.premium.landingPage.planYearlyDescription
+const expectedYearlyDescriptions: Record<LocaleCode, string> = {
+  en: 'Billed as €59.64; Save 4 months',
+  ru: 'Оплата €59,64; Экономия 4 месяца',
+  es: 'Pago anual de €59,64; Ahorra 4 meses',
+  ja: '年額€59.64のお支払い；4ヶ月分お得',
+  pt: 'Cobrado como €59.64; Economize 4 meses',
+  de: 'Abgerechnet als 59,64 €; spare 4 Monate',
+  fr: 'Facturé 59,64 € ; économise 4 mois',
+  zh: '售价 59.64 欧元；节省 4 个月',
+  ko: '€59.64로 청구됨; 4개월 절약',
+  id: 'Ditagih sebesar €59,64; Hemat 4 bulan',
+  tr: '59,64 € olarak faturalandırıldı; 4 ay tasarruf edin',
+  it: 'Fatturato come € 59,64; Risparmia 4 mesi',
+  vi: 'Được thanh toán là €59,64; Tiết kiệm 4 tháng'
+}
+
+const yearlyHeadings = Object.fromEntries(
+  locales.map(({ code }) => {
+    const messages = JSON.parse(readFileSync(new URL(`../../i18n/locales/${code}.json`, import.meta.url), 'utf8')) as {
+      common: { yearly: string }
+    }
+    return [code, messages.common.yearly]
+  })
+) as Record<LocaleCode, string>
 
 const sellApp = 'https://refinedsoft.sell.app/product'
 const ghostSignup =
@@ -58,6 +86,13 @@ async function readPlan(page: TrackedPage, name: string) {
   await dialog.waitFor({ state: 'hidden' })
 
   return { text, dialogText, cryptoText, links: hrefs }
+}
+
+async function readYearlyDescription(page: TrackedPage, code: LocaleCode) {
+  const heading = page.getByRole('heading', { name: yearlyHeadings[code], exact: true })
+  if ((await heading.count()) === 0) return null
+
+  return ((await heading.locator('xpath=following-sibling::p[1]').textContent()) ?? '').trim()
 }
 
 describe('Premium plans during a promotion', async () => {
@@ -197,6 +232,29 @@ describe('Premium plans during a promotion', async () => {
       expect(lifetime.links).toEqual([`${sellApp}/premium-lifetime`, `${sellApp}/premium-lifetime?payment_method=XMR`])
       expect(lifetime.cryptoText).toContain(cryptoDiscountBadge)
       expect(lifetime.cryptoText).not.toContain(cardOnlyPromoNote)
+    }, 60000)
+
+    it('keeps the yearly description identical to origin/main across every locale outside a promotion', async () => {
+      const page = await createTrackedPage()
+      await openPremium(page, '2026-12-10T12:00:00Z', variant)
+
+      for (const { code } of locales) {
+        await pushRoute(page, code === defaultLocale ? '/premium' : `/${code}/premium`)
+        await expect.poll(() => readYearlyDescription(page, code)).toBe(expectedYearlyDescriptions[code])
+      }
+    }, 60000)
+
+    it('formats the yearly description with the locale decimal separator during Christmas', async () => {
+      const page = await createTrackedPage()
+      await openPremium(page, '2026-12-20T12:00:00Z', variant)
+
+      for (const [code, expected] of [
+        ['de', 'Abgerechnet als 41,99 €; spare 4 Monate'],
+        ['es', 'Pago anual de €41,99; Ahorra 4 meses']
+      ] as const) {
+        await pushRoute(page, `/${code}/premium`)
+        await expect.poll(() => readYearlyDescription(page, code)).toBe(expected)
+      }
     }, 60000)
   })
 })

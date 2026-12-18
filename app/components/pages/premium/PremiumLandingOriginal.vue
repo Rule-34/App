@@ -15,7 +15,7 @@
   import { project } from '~~/config/project'
 
   const { activePromotion, shouldShow, checkoutUrl, planPricing } = useActivePromotion()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const localePath = useLocalePath()
   const customerCount = 2363
   const trustpilotUrl = `https://www.trustpilot.com/review/${project.urls.production.hostname}`
@@ -105,7 +105,7 @@
         key: 'yearly',
         name: t('pages.premium.landingPage.planYearlyName'),
         description: t('pages.premium.landingPage.planYearlyDescription', {
-          price: formatPrice(yearlyPricing.checkoutPrice)
+          price: formatPrice(yearlyPricing.checkoutPrice, locale.value)
         }),
         ...yearlyPricing,
         interval: 'month',

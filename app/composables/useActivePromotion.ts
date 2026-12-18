@@ -62,8 +62,16 @@ export function getActivePromotion(now: Date): PromotionWithId | null {
 }
 
 /** Format a EUR price without trailing `.00` on whole amounts (e.g. 7 -> "7", 4.9 -> "4.90") */
-export function formatPrice(amount: number): string {
-  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2)
+export function formatPrice(amount: number, locale?: string): string {
+  const formatted = Number.isInteger(amount) ? String(amount) : amount.toFixed(2)
+
+  // Portuguese copy in i18n/locales/pt.json uses a dot decimal separator (matching origin/main)
+  if (!locale || locale === 'pt' || locale.startsWith('pt-')) {
+    return formatted
+  }
+
+  const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find((part) => part.type === 'decimal')?.value
+  return decimal && decimal !== '.' ? formatted.replace('.', decimal) : formatted
 }
 
 function applyDiscount(amount: number, percent: number): number {
