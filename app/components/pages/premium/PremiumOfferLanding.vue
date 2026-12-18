@@ -16,7 +16,7 @@
 
   defineProps<{ variant: 'OfferFirst' | 'VisualFirst' }>()
 
-  const { shouldShow, checkoutUrl, planPricing } = useActivePromotion()
+  const { activePromotion, shouldShow, checkoutUrl, planPricing } = useActivePromotion()
   const { t } = useI18n()
   const localePath = useLocalePath()
   const customerCount = 2363
@@ -45,106 +45,112 @@
     { text: t('pages.premium.landingPage.testimonial4Text'), from: t('pages.premium.landingPage.testimonial4From') }
   ])
 
-  const paymentIntervals = computed(() => [
-    {
-      key: 'monthly',
-      name: t('pages.premium.landingPage.planMonthlyName'),
-      description: t('pages.premium.landingPage.planMonthlyDescription'),
-      ...planPricing(7, {
-        listPrice: 12.99,
-        promoNote: t('pages.premium.landingPage.promoFirstYearNote')
-      }),
-      interval: 'month',
-      links: [
-        {
-          name: 'Credit Card',
-          url: 'https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/signup/6881f5fb9c83c40001487e13/monthly',
-          category: 'creditCard',
-          cta: t('pages.premium.landingPage.subscribeWithCreditCard')
-        },
-        {
-          name: 'SellApp',
-          url: 'https://refinedsoft.sell.app/product/premium-monthly-crypto?payment_method=XMR',
-          faviconDomain: 'https://sell.app',
-          category: 'crypto',
-          cta: t('pages.premium.landingPage.subscribeWithCrypto')
-        }
-      ]
-    },
-    {
-      key: '30days',
-      name: t('pages.premium.landingPage.plan30DaysName'),
-      description: t('pages.premium.landingPage.oneTimePayment'),
-      ...planPricing(12.99),
-      interval: 'once',
-      links: [
-        {
-          name: 'SellApp',
-          url: 'https://refinedsoft.sell.app/product/premium-30-days-access',
-          faviconDomain: 'https://sell.app',
-          category: 'creditCard',
-          cta: t('pages.premium.landingPage.payWithCreditCard')
-        },
-        {
-          name: 'SellApp',
-          url: 'https://refinedsoft.sell.app/product/premium-30-days-access?payment_method=XMR',
-          faviconDomain: 'https://sell.app',
-          category: 'crypto',
-          cta: t('pages.premium.landingPage.payWithCrypto')
-        }
-      ]
-    },
-    {
-      key: 'yearly',
-      name: t('pages.premium.landingPage.planYearlyName'),
-      description: t('pages.premium.landingPage.planYearlyDescription'),
-      ...planPricing(4.97, {
-        listPrice: 12.99,
-        checkoutPrice: 59.64,
-        yearlyListPrice: 59.99,
-        promoNote: t('pages.premium.landingPage.promoFirstYearNote')
-      }),
-      interval: 'month',
-      links: [
-        {
-          name: 'Credit Card',
-          url: 'https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/signup/6881f5fb9c83c40001487e13/yearly',
-          category: 'creditCard',
-          cta: t('pages.premium.landingPage.subscribeWithCreditCard')
-        },
-        {
-          name: 'SellApp',
-          url: 'https://refinedsoft.sell.app/product/premium-yearly-crypto?payment_method=XMR',
-          faviconDomain: 'https://sell.app',
-          category: 'crypto',
-          cta: t('pages.premium.landingPage.subscribeWithCrypto')
-        }
-      ]
-    },
-    {
-      key: 'lifetime',
-      name: t('pages.premium.landingPage.planLifetimeName'),
-      description: t('pages.premium.landingPage.oneTimePayment'),
-      ...planPricing(199.99, { listPrice: 699.99 }),
-      interval: 'once',
-      links: [
-        {
-          name: 'SellApp',
-          url: 'https://refinedsoft.sell.app/product/premium-lifetime',
-          faviconDomain: 'https://sell.app',
-          category: 'creditCard',
-          cta: t('pages.premium.landingPage.payWithCreditCard')
-        },
-        {
-          name: 'SellApp',
-          url: 'https://refinedsoft.sell.app/product/premium-lifetime?payment_method=XMR',
-          faviconDomain: 'https://sell.app',
-          category: 'crypto',
-          cta: t('pages.premium.landingPage.payWithCrypto')
-        }
-      ]
-    }
-  ])
+  const paymentIntervals = computed(() => {
+    const yearlyPricing = planPricing(4.97, {
+      listPrice: 12.99,
+      checkoutPrice: 59.64,
+      yearlyListPrice: 59.99,
+      promoNote: t('pages.premium.landingPage.promoFirstYearNote')
+    })
+
+    return [
+      {
+        key: 'monthly',
+        name: t('pages.premium.landingPage.planMonthlyName'),
+        description: t('pages.premium.landingPage.planMonthlyDescription'),
+        ...planPricing(7, {
+          listPrice: 12.99,
+          promoNote: t('pages.premium.landingPage.promoFirstYearNote')
+        }),
+        interval: 'month',
+        links: [
+          {
+            name: 'Credit Card',
+            url: 'https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/signup/6881f5fb9c83c40001487e13/monthly',
+            category: 'creditCard',
+            cta: t('pages.premium.landingPage.subscribeWithCreditCard')
+          },
+          {
+            name: 'SellApp',
+            url: 'https://refinedsoft.sell.app/product/premium-monthly-crypto?payment_method=XMR',
+            faviconDomain: 'https://sell.app',
+            category: 'crypto',
+            cta: t('pages.premium.landingPage.subscribeWithCrypto')
+          }
+        ]
+      },
+      {
+        key: '30days',
+        name: t('pages.premium.landingPage.plan30DaysName'),
+        description: t('pages.premium.landingPage.oneTimePayment'),
+        ...planPricing(12.99),
+        interval: 'once',
+        links: [
+          {
+            name: 'SellApp',
+            url: 'https://refinedsoft.sell.app/product/premium-30-days-access',
+            faviconDomain: 'https://sell.app',
+            category: 'creditCard',
+            cta: t('pages.premium.landingPage.payWithCreditCard')
+          },
+          {
+            name: 'SellApp',
+            url: 'https://refinedsoft.sell.app/product/premium-30-days-access?payment_method=XMR',
+            faviconDomain: 'https://sell.app',
+            category: 'crypto',
+            cta: t('pages.premium.landingPage.payWithCrypto')
+          }
+        ]
+      },
+      {
+        key: 'yearly',
+        name: t('pages.premium.landingPage.planYearlyName'),
+        description: t('pages.premium.landingPage.planYearlyDescription', {
+          price: formatPrice(yearlyPricing.checkoutPrice)
+        }),
+        ...yearlyPricing,
+        interval: 'month',
+        links: [
+          {
+            name: 'Credit Card',
+            url: 'https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/signup/6881f5fb9c83c40001487e13/yearly',
+            category: 'creditCard',
+            cta: t('pages.premium.landingPage.subscribeWithCreditCard')
+          },
+          {
+            name: 'SellApp',
+            url: 'https://refinedsoft.sell.app/product/premium-yearly-crypto?payment_method=XMR',
+            faviconDomain: 'https://sell.app',
+            category: 'crypto',
+            cta: t('pages.premium.landingPage.subscribeWithCrypto')
+          }
+        ]
+      },
+      {
+        key: 'lifetime',
+        name: t('pages.premium.landingPage.planLifetimeName'),
+        description: t('pages.premium.landingPage.oneTimePayment'),
+        ...planPricing(199.99, { listPrice: 699.99 }),
+        interval: 'once',
+        links: [
+          {
+            name: 'SellApp',
+            url: 'https://refinedsoft.sell.app/product/premium-lifetime',
+            faviconDomain: 'https://sell.app',
+            category: 'creditCard',
+            cta: t('pages.premium.landingPage.payWithCreditCard')
+          },
+          {
+            name: 'SellApp',
+            url: 'https://refinedsoft.sell.app/product/premium-lifetime?payment_method=XMR',
+            faviconDomain: 'https://sell.app',
+            category: 'crypto',
+            cta: t('pages.premium.landingPage.payWithCrypto')
+          }
+        ]
+      }
+    ]
+  })
 
   const previews = [1, 2, 3, 4].map((n) => `/img/featured/rule34.xxx/top-${n}.jpg`)
 
@@ -164,6 +170,12 @@
 
   const selectedPaymentInterval = computed(
     () => paymentIntervals.value.find((p) => p.key === selectedPaymentIntervalKey.value) ?? paymentIntervals.value[0]!
+  )
+
+  const isCardOnlyPromo = computed(
+    () =>
+      Boolean(activePromotion.value) &&
+      (selectedPaymentInterval.value.key === 'monthly' || selectedPaymentInterval.value.key === 'yearly')
   )
 
   type MatomoWindow = Window & { _paq?: { push: (event: unknown[]) => void } }
@@ -591,23 +603,32 @@
                   class="space-y-4"
                 >
                   <!-- Section header -->
-                  <div class="flex items-center gap-3">
-                    <img
-                      :alt="`${group.method.name} icon`"
-                      :src="group.method.icon"
-                      class="h-6 w-6 shrink-0 rounded-sm"
-                      height="128"
-                      width="128"
-                    />
-                    <h4 class="text-lg font-medium text-base-content-highlight">
-                      {{ group.method.name }}
-                    </h4>
-                    <span
-                      v-if="group.category === 'crypto'"
-                      class="rounded-full bg-primary-700 px-2 py-0.5 text-xs font-semibold text-base-content-highlight"
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-3">
+                      <img
+                        :alt="`${group.method.name} icon`"
+                        :src="group.method.icon"
+                        class="h-6 w-6 shrink-0 rounded-sm"
+                        height="128"
+                        width="128"
+                      />
+                      <h4 class="text-lg font-medium text-base-content-highlight">
+                        {{ group.method.name }}
+                      </h4>
+                      <span
+                        v-if="group.category === 'crypto' && !isCardOnlyPromo"
+                        class="rounded-full bg-primary-700 px-2 py-0.5 text-xs font-semibold text-base-content-highlight"
+                      >
+                        {{ $t('promotions.percentOff', { percent: 20 }) }}
+                      </span>
+                    </div>
+
+                    <p
+                      v-if="group.category === 'crypto' && isCardOnlyPromo"
+                      class="text-xs text-base-content"
                     >
-                      {{ $t('promotions.percentOff', { percent: 20 }) }}
-                    </span>
+                      {{ $t('pages.premium.landingPage.promoCardOnlyNote') }}
+                    </p>
                   </div>
 
                   <!-- Payment links -->
