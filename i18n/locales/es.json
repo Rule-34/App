@@ -189,7 +189,7 @@
         "errorPrefix": "Error:",
         "invalidEmail": "Introduce un correo electrónico válido.",
         "wrongCode": "Ese código no ha funcionado. Usa el código del correo más reciente o pide uno nuevo.",
-        "tooManyTries": "Demasiados intentos. Pide un código nuevo.",
+        "tooManyTries": "Demasiados intentos. Espera unos minutos y luego pide un código nuevo.",
         "waitBeforeResend": "Espera un minuto antes de pedir otro código.",
         "networkError": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo."
       },

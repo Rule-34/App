@@ -189,7 +189,7 @@
         "errorPrefix": "Lỗi:",
         "invalidEmail": "Hãy nhập địa chỉ email hợp lệ.",
         "wrongCode": "Mã đó không đúng. Hãy dùng mã trong email mới nhất hoặc yêu cầu mã mới.",
-        "tooManyTries": "Thử quá nhiều lần. Hãy yêu cầu mã mới.",
+        "tooManyTries": "Thử quá nhiều lần. Hãy đợi vài phút rồi yêu cầu mã mới.",
         "waitBeforeResend": "Vui lòng đợi một phút trước khi yêu cầu mã khác.",
         "networkError": "Không thể kết nối máy chủ. Kiểm tra kết nối của bạn và thử lại."
       },

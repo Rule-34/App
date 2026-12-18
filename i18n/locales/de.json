@@ -189,7 +189,7 @@
         "errorPrefix": "Fehler:",
         "invalidEmail": "Gib eine gültige E-Mail-Adresse ein.",
         "wrongCode": "Dieser Code hat nicht funktioniert. Nimm den Code aus der neuesten E-Mail oder fordere einen neuen an.",
-        "tooManyTries": "Zu viele Versuche. Fordere einen neuen Code an.",
+        "tooManyTries": "Zu viele Versuche. Warte ein paar Minuten und fordere dann einen neuen Code an.",
         "waitBeforeResend": "Bitte warte eine Minute, bevor du einen neuen Code anforderst.",
         "networkError": "Server nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
       },

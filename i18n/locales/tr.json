@@ -189,7 +189,7 @@
         "errorPrefix": "Hata:",
         "invalidEmail": "Geçerli bir e-posta adresi girin.",
         "wrongCode": "Bu kod çalışmadı. En son e-postadaki kodu kullanın veya yeni bir kod isteyin.",
-        "tooManyTries": "Çok fazla deneme. Yeni bir kod isteyin.",
+        "tooManyTries": "Çok fazla deneme. Birkaç dakika bekleyin, ardından yeni bir kod isteyin.",
         "waitBeforeResend": "Yeni bir kod istemeden önce lütfen bir dakika bekleyin.",
         "networkError": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin."
       },

@@ -189,7 +189,7 @@
         "errorPrefix": "Kesalahan:",
         "invalidEmail": "Masukkan alamat email yang valid.",
         "wrongCode": "Kode itu tidak berhasil. Gunakan kode dari email terbaru, atau minta kode baru.",
-        "tooManyTries": "Terlalu banyak percobaan. Minta kode baru.",
+        "tooManyTries": "Terlalu banyak percobaan. Tunggu beberapa menit, lalu minta kode baru.",
         "waitBeforeResend": "Harap tunggu satu menit sebelum meminta kode lain.",
         "networkError": "Tidak dapat terhubung ke server. Periksa koneksi Anda dan coba lagi."
       },

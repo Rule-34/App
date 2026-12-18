@@ -189,7 +189,7 @@
         "errorPrefix": "错误：",
         "invalidEmail": "请输入有效的电子邮件地址。",
         "wrongCode": "验证码无效。请使用最新邮件中的验证码，或获取新的验证码。",
-        "tooManyTries": "尝试次数过多。请获取新的验证码。",
+        "tooManyTries": "尝试次数过多。请等待几分钟后再获取新的验证码。",
         "waitBeforeResend": "请等待一分钟后再请求新的验证码。",
         "networkError": "无法连接服务器。请检查网络连接后重试。"
       },

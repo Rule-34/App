@@ -70,7 +70,7 @@ describe('Premium sign-in with an emailed code', async () => {
     await expect.poll(() => pocketBase.otp.issuedIds).toEqual(['otp-1'])
     await page.locator('#otp').fill('123456')
 
-    await expect.poll(() => errorText(page), { timeout: 10000 }).toContain('Too many tries')
+    await expect.poll(() => errorText(page), { timeout: 10000 }).toContain('Too many tries. Wait a few minutes')
     expect(pocketBase.otp.authBodies.map((body) => body.otpId)).toEqual(['otp-1'])
 
     pocketBase.otp.requestStatus = 429
@@ -114,6 +114,29 @@ describe('Premium sign-in with an emailed code', async () => {
 
     await page.waitForURL(dashboardUrl, { timeout: 10000 })
     expect(pocketBase.requests).toContain('POST /api/collections/users/auth-with-password')
+  }, 30000)
+
+  it('still signs in when browser storage refuses writes (private mode)', async () => {
+    const page = await createTrackedPage()
+    const pocketBase = createPocketBaseMockState()
+
+    await mockPocketBase(page, pocketBase)
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('QuotaExceeded', 'QuotaExceededError')
+      }
+      Storage.prototype.removeItem = () => {
+        throw new DOMException('QuotaExceeded', 'QuotaExceededError')
+      }
+    })
+    await page.goto(url('/premium/sign-in'), { waitUntil: 'networkidle' })
+
+    await page.getByLabel('Email', { exact: true }).fill('test@example.com')
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click()
+    await page.locator('#otp').waitFor({ state: 'visible', timeout: 10000 })
+    await page.locator('#otp').fill('123456')
+
+    await page.waitForURL(dashboardUrl, { timeout: 10000 })
   }, 30000)
 
   it('forgets the remembered email on sign out, for shared devices', async () => {

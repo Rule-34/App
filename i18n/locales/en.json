@@ -189,7 +189,7 @@
         "errorPrefix": "Error:",
         "invalidEmail": "Enter a valid email address.",
         "wrongCode": "That code didn't work. Use the code from the newest email, or get a new one.",
-        "tooManyTries": "Too many tries. Get a new code.",
+        "tooManyTries": "Too many tries. Wait a few minutes, then get a new code.",
         "waitBeforeResend": "Please wait a minute before asking for another code.",
         "networkError": "Couldn't reach the server. Check your connection and try again."
       },
