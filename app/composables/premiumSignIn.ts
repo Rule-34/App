@@ -2,14 +2,18 @@ import { useStorage, type Serializer } from '@vueuse/core'
 import type { LocationQuery } from 'vue-router'
 import { getSingleQueryValue } from '~/assets/js/RouterHelper'
 
-export const premiumSignedOutKey = 'premium-signed-out-at'
-
-export type PremiumLoginMethod = 'otp' | 'link' | 'key'
 export type PendingOtp = { email: string; otpId: string; sentAt: number }
 
 export const normalizeEmail = (value: string) => value.trim().toLowerCase()
 
-const storageOptions = { writeDefaults: false, initOnMounted: true, flush: 'sync' as const, onError: () => {} }
+const storageOptions = {
+  writeDefaults: false,
+  initOnMounted: true,
+  listenToStorageChanges: false,
+  flush: 'sync' as const,
+  onError: () => {}
+}
+
 const pendingOtpSerializer: Serializer<PendingOtp | null> = {
   read(raw) {
     const value = JSON.parse(raw) as PendingOtp | null
@@ -18,19 +22,21 @@ const pendingOtpSerializer: Serializer<PendingOtp | null> = {
   write: JSON.stringify
 }
 
-function getSessionStorage() {
+function getStorage(kind: 'localStorage' | 'sessionStorage') {
   try {
-    return import.meta.client ? window.sessionStorage : undefined
+    return import.meta.client ? window[kind] : undefined
   } catch {
     return undefined
   }
 }
 
 export function usePremiumSignInStorage() {
-  const lastEmail = useStorage<string | null>('premium-last-email', null, undefined, storageOptions)
-  const lastMethod = useStorage<PremiumLoginMethod | null>('premium-last-method', null, undefined, storageOptions)
-  const signedOutAt = useStorage<number>(premiumSignedOutKey, 0, undefined, storageOptions)
-  const session = getSessionStorage()
+  const local = getStorage('localStorage')
+  const session = getStorage('sessionStorage')
+
+  const lastEmail = local
+    ? useStorage<string | null>('premium-last-email', null, local, storageOptions)
+    : ref<string | null>(null)
   const pendingOtp = session
     ? useStorage<PendingOtp | null>('premium-otp-pending', null, session, {
         ...storageOptions,
@@ -39,9 +45,7 @@ export function usePremiumSignInStorage() {
       })
     : shallowRef<PendingOtp | null>(null)
 
-  function completeSignIn(email: unknown, method: PremiumLoginMethod) {
-    lastMethod.value = method
-
+  function rememberEmail(email: unknown) {
     if (typeof email === 'string' && email) {
       lastEmail.value = normalizeEmail(email)
     }
@@ -49,12 +53,10 @@ export function usePremiumSignInStorage() {
 
   function forgetSignIn() {
     lastEmail.value = null
-    lastMethod.value = null
     pendingOtp.value = null
-    signedOutAt.value = Date.now()
   }
 
-  return { lastEmail, lastMethod, signedOutAt, pendingOtp, completeSignIn, forgetSignIn }
+  return { lastEmail, pendingOtp, rememberEmail, forgetSignIn }
 }
 
 type RouteLike = { query: LocationQuery; hash: string }

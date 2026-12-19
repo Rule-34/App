@@ -1,46 +1,27 @@
 <script lang="ts" setup>
-  import { useEventListener, useTimestamp } from '@vueuse/core'
+  import { useTimestamp } from '@vueuse/core'
   import { ClientResponseError } from 'pocketbase'
-  import { project } from '~~/config/project'
 
-  const props = withDefaults(defineProps<{ fixedEmail?: string | null }>(), { fixedEmail: null })
-  const emit = defineEmits<{ signedIn: [method: 'otp' | 'link'] }>()
+  const emit = defineEmits<{ signedIn: [] }>()
 
   const { $pocketBase } = useNuxtApp()
   const { t } = useI18n()
-  const { lastEmail, signedOutAt, pendingOtp } = usePremiumSignInStorage()
+  const { toast } = useLazyToast()
+  const { lastEmail, pendingOtp } = usePremiumSignInStorage()
 
   const codeLength = 6
   const resendDelayMs = 60_000
   const otpLifetimeMs = 10 * 60_000
   const requestOtpKey = 'premium-request-otp'
   const verifyRequestKey = 'premium-auth-with-otp'
-  const domainTypos = new Map([
-    ['gmial.com', 'gmail.com'],
-    ['gamil.com', 'gmail.com'],
-    ['gmai.com', 'gmail.com'],
-    ['gmail.co', 'gmail.com'],
-    ['gmail.con', 'gmail.com'],
-    ['gmail.cm', 'gmail.com'],
-    ['hotmial.com', 'hotmail.com'],
-    ['hotmail.con', 'hotmail.com'],
-    ['outlok.com', 'outlook.com'],
-    ['outlook.con', 'outlook.com'],
-    ['yaho.com', 'yahoo.com'],
-    ['yahoo.con', 'yahoo.com'],
-    ['icloud.con', 'icloud.com'],
-    ['iclod.com', 'icloud.com']
-  ])
 
   const step = ref<'email' | 'code'>('email')
-  const email = ref(props.fixedEmail ?? '')
+  const email = ref('')
   const code = ref('')
-  const pending = props.fixedEmail ? shallowRef<PendingOtp | null>(null) : pendingOtp
   const linkOtpId = ref<string | null>(null)
   const isBusy = ref(false)
   const isVerifying = ref(false)
   const errorMessage = ref('')
-  const statusMessage = ref('')
   const needsNewCode = ref(false)
   const now = useTimestamp({ interval: 1000 })
 
@@ -51,21 +32,7 @@
   const isAbortError = (error: unknown) => error instanceof ClientResponseError && error.isAbort
 
   const secondsUntilResend = computed(() =>
-    pending.value ? Math.max(0, Math.ceil((pending.value.sentAt + resendDelayMs - now.value) / 1000)) : 0
-  )
-
-  const showNoEmailHelp = computed(() => step.value === 'code' && !linkOtpId.value && secondsUntilResend.value === 0)
-
-  const emailSuggestion = computed(() => {
-    const clean = normalizeEmail(email.value)
-    const at = clean.lastIndexOf('@')
-    const fixed = domainTypos.get(clean.slice(at + 1))
-
-    return at > 0 && fixed ? `${clean.slice(0, at + 1)}${fixed}` : null
-  })
-
-  const supportHref = computed(
-    () => `mailto:${project.email}?subject=${encodeURIComponent(t('pages.premium.signIn.supportEmailSubject'))}`
+    pendingOtp.value ? Math.max(0, Math.ceil((pendingOtp.value.sentAt + resendDelayMs - now.value) / 1000)) : 0
   )
 
   function abandonRequests() {
@@ -75,29 +42,14 @@
     isVerifying.value = false
   }
 
-  useEventListener('storage', (event: StorageEvent) => {
-    if (event.key !== premiumSignedOutKey) return
-
-    abandonRequests()
-    if (props.fixedEmail) return
-    changeEmail()
-    email.value = ''
-  })
-
   onMounted(() => {
-    if (props.fixedEmail) return
-
-    if (
-      pending.value &&
-      pending.value.sentAt > (signedOutAt.value || 0) &&
-      Date.now() - pending.value.sentAt < otpLifetimeMs
-    ) {
-      email.value = pending.value.email
+    if (pendingOtp.value && Date.now() - pendingOtp.value.sentAt < otpLifetimeMs) {
+      email.value = pendingOtp.value.email
       step.value = 'code'
       return
     }
 
-    pending.value = null
+    pendingOtp.value = null
     email.value = lastEmail.value ?? ''
   })
 
@@ -106,7 +58,6 @@
   async function requestCode() {
     const cleanEmail = normalizeEmail(email.value)
     errorMessage.value = ''
-    statusMessage.value = ''
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       errorMessage.value = t('pages.premium.signIn.invalidEmail')
@@ -120,17 +71,18 @@
 
     try {
       const { otpId } = await $pocketBase.collection('users').requestOTP(cleanEmail, { requestKey: requestOtpKey })
-      const isResend = pending.value?.email === cleanEmail
+      const isResend = step.value === 'code'
       now.value = Date.now()
-      pending.value = { email: cleanEmail, otpId, sentAt: now.value }
+      pendingOtp.value = { email: cleanEmail, otpId, sentAt: now.value }
       email.value = cleanEmail
       needsNewCode.value = false
       linkOtpId.value = null
-      statusMessage.value = isResend
-        ? t('pages.premium.signIn.newCodeSent')
-        : t('pages.premium.signIn.codeSent', { email: cleanEmail })
       step.value = 'code'
       isBusy.value = false
+
+      void toast.info(
+        isResend ? t('pages.premium.signIn.newCodeSent') : t('pages.premium.signIn.codeSent', { email: cleanEmail })
+      )
 
       await nextTick()
       codeInput.value?.focus()
@@ -151,7 +103,7 @@
 
   async function verifyCode() {
     const digits = code.value.replace(/\D/g, '')
-    const otpId = linkOtpId.value ?? pending.value?.otpId
+    const otpId = linkOtpId.value ?? pendingOtp.value?.otpId
     errorMessage.value = ''
 
     if (digits.length !== codeLength || !otpId || isBusy.value) {
@@ -168,10 +120,10 @@
         .collection('users')
         .authWithOTP(otpId, digits, { requestKey: verifyRequestKey, query: { via: method } })
 
-      pending.value = null
+      pendingOtp.value = null
       isBusy.value = false
       isVerifying.value = false
-      emit('signedIn', method)
+      emit('signedIn')
     } catch (error) {
       if (isAbortError(error)) return
 
@@ -207,11 +159,10 @@
   async function changeEmail() {
     if (isBusy.value) return
 
-    pending.value = null
+    pendingOtp.value = null
     linkOtpId.value = null
     code.value = ''
     errorMessage.value = ''
-    statusMessage.value = ''
     needsNewCode.value = false
     step.value = 'email'
 
@@ -225,7 +176,6 @@
     linkOtpId.value = otpId
     code.value = otp.replace(/\D/g, '').slice(0, codeLength)
     errorMessage.value = ''
-    statusMessage.value = t('pages.premium.signIn.linkLanding')
     step.value = 'code'
   }
 
@@ -234,86 +184,70 @@
 
 <template>
   <div>
-    <p
-      aria-live="polite"
-      class="sr-only"
-      role="status"
-    >
-      {{ statusMessage }}
-    </p>
-
     <form
       v-if="step === 'email'"
-      class="space-y-6"
       method="post"
       novalidate
       @submit.prevent="requestCode"
     >
-      <div>
+      <div class="flex h-6 items-center">
         <label
-          class="block text-sm leading-6 font-medium text-base-content-highlight"
+          class="text-sm leading-6 font-medium text-base-content-highlight"
           for="email"
         >
           {{ $t('pages.premium.signIn.emailLabel') }}
         </label>
+      </div>
 
-        <div class="mt-2">
-          <input
-            id="email"
-            ref="emailInput"
-            v-model="email"
-            :aria-describedby="errorMessage ? 'sign-in-error' : undefined"
-            :aria-invalid="errorMessage ? 'true' : undefined"
-            :readonly="Boolean(fixedEmail) || isBusy"
-            autocapitalize="off"
-            autocomplete="email"
-            class="block w-full rounded-md border-0 bg-transparent py-1.5 text-base-content-highlight shadow-xs ring-1 ring-base-0/20 ring-inset focus-visible:focus-outline-util sm:text-sm sm:leading-6"
-            enterkeyhint="send"
-            inputmode="email"
-            name="email"
-            required
-            spellcheck="false"
-            type="email"
-          />
-        </div>
+      <div class="mt-2">
+        <input
+          id="email"
+          ref="emailInput"
+          v-model="email"
+          :aria-describedby="errorMessage ? 'sign-in-error' : undefined"
+          :aria-invalid="errorMessage ? 'true' : undefined"
+          :class="errorMessage ? 'ring-red-400/70' : 'ring-base-0/20'"
+          :readonly="isBusy"
+          autocapitalize="off"
+          autocomplete="email"
+          class="block h-11 w-full rounded-md border-0 bg-transparent px-3 text-base text-base-content-highlight shadow-xs ring-1 ring-inset focus-visible:focus-outline-util md:text-sm"
+          enterkeyhint="send"
+          inputmode="email"
+          name="email"
+          required
+          spellcheck="false"
+          type="email"
+        />
+      </div>
 
+      <div class="mt-2 min-h-10">
         <p
-          v-if="emailSuggestion && !fixedEmail"
-          class="mt-2 text-sm"
+          v-if="errorMessage"
+          id="sign-in-error"
+          class="text-sm leading-5 text-red-300"
+          role="alert"
         >
-          <button
-            :disabled="isBusy"
-            class="font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
-            type="button"
-            @click="email = emailSuggestion"
-          >
-            {{ $t('pages.premium.signIn.didYouMean', { email: emailSuggestion }) }}
-          </button>
+          <span class="sr-only">{{ $t('pages.premium.signIn.errorPrefix') }}</span>
+          {{ errorMessage }}
         </p>
       </div>
 
-      <p
-        v-if="errorMessage"
-        id="sign-in-error"
-        class="text-sm text-red-300"
-        role="alert"
-      >
-        <span class="sr-only">{{ $t('pages.premium.signIn.errorPrefix') }}</span>
-        {{ errorMessage }}
-      </p>
-
       <button
         :disabled="isBusy"
-        class="flex min-h-11 w-full items-center justify-center rounded-md bg-primary-500 px-3 py-1.5 text-sm leading-6 font-semibold text-base-content-highlight shadow-xs hover:bg-primary-400 hover:hover-text-util focus-visible:focus-outline-util disabled:opacity-60"
+        class="mt-4 flex h-11 w-full items-center justify-center rounded-md bg-primary-700 px-3 text-sm font-semibold text-base-content-highlight shadow-xs transition-colors hover:bg-primary-600 hover:hover-text-util focus-visible:focus-outline-util active:bg-primary-800 disabled:opacity-60"
         type="submit"
       >
         {{ $t('pages.premium.signIn.sendCode') }}
       </button>
+
+      <div
+        aria-hidden="true"
+        class="mt-3 h-11"
+      />
     </form>
 
     <form
       v-else
-      class="space-y-6"
       method="post"
       novalidate
       @submit.prevent="verifyCode"
@@ -327,87 +261,78 @@
         type="text"
       />
 
-      <p class="text-sm text-pretty">
-        <template v-if="linkOtpId">{{ $t('pages.premium.signIn.linkLanding') }}</template>
-
-        <template v-else>
-          {{ $t('pages.premium.signIn.codeSent', { email }) }}
-
-          <button
-            v-if="!fixedEmail"
-            :disabled="isBusy"
-            class="font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
-            type="button"
-            @click="changeEmail"
-          >
-            {{ $t('pages.premium.signIn.changeEmail') }}
-          </button>
-        </template>
-      </p>
-
-      <div>
+      <div class="flex h-6 items-center justify-between gap-2">
         <label
-          class="block text-sm leading-6 font-medium text-base-content-highlight"
+          class="shrink-0 text-sm leading-6 font-medium text-base-content-highlight"
           for="otp"
         >
           {{ $t('pages.premium.signIn.codeLabel') }}
         </label>
 
-        <div class="mt-2">
-          <input
-            id="otp"
-            ref="codeInput"
-            :aria-describedby="errorMessage ? 'otp-help sign-in-error' : 'otp-help'"
-            :aria-invalid="errorMessage ? 'true' : undefined"
-            :readonly="isVerifying"
-            :value="code"
-            autocomplete="one-time-code"
-            class="block w-full rounded-md border-0 bg-transparent py-1.5 text-lg tracking-[0.3em] text-base-content-highlight shadow-xs ring-1 ring-base-0/20 ring-inset focus-visible:focus-outline-util"
-            enterkeyhint="done"
-            inputmode="numeric"
-            maxlength="12"
-            name="otp"
-            pattern="[0-9 \-]*"
-            required
-            type="text"
-            @input="onCodeInput"
-          />
-        </div>
-
-        <p
-          id="otp-help"
-          class="mt-2 text-sm"
+        <span
+          v-if="!linkOtpId && email"
+          class="truncate text-sm leading-6 text-base-content"
         >
-          {{ $t('pages.premium.signIn.codeHelp') }}
-        </p>
+          {{ email }}
+        </span>
       </div>
 
-      <p
-        v-if="errorMessage"
-        id="sign-in-error"
-        class="text-sm text-red-300"
-        role="alert"
-      >
-        <span class="sr-only">{{ $t('pages.premium.signIn.errorPrefix') }}</span>
-        {{ errorMessage }}
-      </p>
+      <div class="mt-2">
+        <input
+          id="otp"
+          ref="codeInput"
+          :aria-describedby="errorMessage ? 'sign-in-error' : 'otp-help'"
+          :aria-invalid="errorMessage ? 'true' : undefined"
+          :class="errorMessage ? 'ring-red-400/70' : 'ring-base-0/20'"
+          :readonly="isVerifying"
+          :value="code"
+          autocomplete="one-time-code"
+          class="block h-11 w-full rounded-md border-0 bg-transparent px-3 text-lg font-medium tracking-[0.3em] text-base-content-highlight tabular-nums shadow-xs ring-1 ring-inset focus-visible:focus-outline-util"
+          enterkeyhint="done"
+          inputmode="numeric"
+          maxlength="12"
+          name="otp"
+          pattern="[0-9 \-]*"
+          required
+          type="text"
+          @input="onCodeInput"
+        />
+      </div>
+
+      <div class="mt-2 min-h-10">
+        <p
+          v-if="errorMessage"
+          id="sign-in-error"
+          class="text-sm leading-5 text-red-300"
+          role="alert"
+        >
+          <span class="sr-only">{{ $t('pages.premium.signIn.errorPrefix') }}</span>
+          {{ errorMessage }}
+        </p>
+
+        <p
+          v-else
+          id="otp-help"
+          class="text-sm leading-5 text-base-content"
+        >
+          {{ $t(linkOtpId ? 'pages.premium.signIn.linkLanding' : 'pages.premium.signIn.codeHelp') }}
+        </p>
+      </div>
 
       <button
         :disabled="isBusy"
         :type="needsNewCode ? 'button' : 'submit'"
-        class="flex min-h-11 w-full items-center justify-center rounded-md bg-primary-500 px-3 py-1.5 text-sm leading-6 font-semibold text-base-content-highlight shadow-xs hover:bg-primary-400 hover:hover-text-util focus-visible:focus-outline-util disabled:opacity-60"
+        class="mt-4 flex h-11 w-full items-center justify-center rounded-md bg-primary-700 px-3 text-sm font-semibold text-base-content-highlight shadow-xs transition-colors hover:bg-primary-600 hover:hover-text-util focus-visible:focus-outline-util active:bg-primary-800 disabled:opacity-60"
         @click="needsNewCode ? (linkOtpId ? changeEmail() : requestCode()) : undefined"
       >
         {{ $t(needsNewCode ? 'pages.premium.signIn.resend' : 'pages.premium.signIn.signInButton') }}
       </button>
 
-      <div
-        v-if="!linkOtpId && !needsNewCode"
-        class="text-center text-sm"
-      >
+      <div class="mt-3 flex h-11 items-center justify-between gap-4 text-sm">
         <button
+          v-if="!linkOtpId && !needsNewCode"
           :disabled="isBusy || secondsUntilResend > 0"
-          class="min-h-11 font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util disabled:font-normal disabled:text-base-content"
+          class="inline-flex h-11 items-center font-semibold text-primary-400 tabular-nums transition-colors hover:text-primary-300 focus-visible:focus-outline-util disabled:font-normal disabled:text-base-content"
           type="button"
           @click="requestCode"
         >
@@ -417,39 +342,16 @@
               : $t('pages.premium.signIn.resend')
           }}
         </button>
-      </div>
 
-      <div
-        v-if="showNoEmailHelp"
-        class="rounded-md border border-base-0/20 p-4 text-sm text-pretty"
-      >
-        <p class="font-medium text-base-content-highlight">{{ $t('pages.premium.signIn.noEmailTitle') }}</p>
-
-        <ul class="mt-2 list-disc space-y-1 pl-5">
-          <li>{{ $t('pages.premium.signIn.noEmailSpam') }}</li>
-          <li>
-            {{ $t('pages.premium.signIn.noEmailCheckAddress', { email }) }}
-
-            <button
-              v-if="!fixedEmail"
-              :disabled="isBusy"
-              class="font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
-              type="button"
-              @click="changeEmail"
-            >
-              {{ $t('pages.premium.signIn.changeEmail') }}
-            </button>
-          </li>
-          <li>
-            <a
-              :href="supportHref"
-              class="font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
-              rel="nofollow noopener noreferrer"
-            >
-              {{ $t('pages.premium.signIn.contactSupport') }}
-            </a>
-          </li>
-        </ul>
+        <button
+          v-if="!linkOtpId"
+          :disabled="isBusy"
+          class="ml-auto inline-flex h-11 shrink-0 items-center font-semibold text-primary-400 transition-colors hover:text-primary-300 focus-visible:focus-outline-util disabled:opacity-60"
+          type="button"
+          @click="changeEmail"
+        >
+          {{ $t('pages.premium.signIn.changeEmail') }}
+        </button>
       </div>
     </form>
   </div>

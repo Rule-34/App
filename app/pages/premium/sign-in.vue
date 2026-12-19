@@ -9,7 +9,7 @@
   const route = useRoute()
   const { t } = useI18n()
   const { toast } = useLazyToast()
-  const { completeSignIn } = usePremiumSignInStorage()
+  const { rememberEmail } = usePremiumSignInStorage()
 
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
   const isKeySignInPending = ref(false)
@@ -18,8 +18,8 @@
     window.location.href = localePath({ path: '/premium/dashboard', query: { initialLogin: 'true' } })
   }
 
-  function onEmailSignedIn(method: 'otp' | 'link') {
-    completeSignIn($pocketBase.authStore.record?.email, method)
+  function onEmailSignedIn() {
+    rememberEmail($pocketBase.authStore.record?.email)
     goToDashboard()
   }
 
@@ -40,7 +40,7 @@
       return
     }
 
-    completeSignIn($pocketBase.authStore.record?.email, 'key')
+    rememberEmail($pocketBase.authStore.record?.email)
     goToDashboard()
   }
 
@@ -98,15 +98,13 @@
 </script>
 
 <template>
-  <main class="container mx-auto max-w-3xl flex-1 px-4 py-4 sm:px-6 lg:px-8">
-    <section class="-mt-12 flex min-h-full flex-1 flex-col justify-center px-6 py-12 lg:px-8">
-      <div class="sm:mx-auto sm:w-full sm:max-w-sm">
-        <PageHeader class="text-center">
-          <template #title>{{ $t('pages.premium.signIn.pageTitle') }}</template>
-        </PageHeader>
-      </div>
+  <main class="container mx-auto flex flex-1 flex-col px-4 pt-12 pb-8 md:px-6 md:pt-20 lg:px-8 lg:pt-24">
+    <section class="mx-auto w-full max-w-sm">
+      <PageHeader class="text-center">
+        <template #title>{{ $t('pages.premium.signIn.pageTitle') }}</template>
+      </PageHeader>
 
-      <div class="mt-24 sm:mx-auto sm:w-full sm:max-w-sm">
+      <div class="mt-8">
         <fieldset :disabled="isKeySignInPending">
           <PremiumEmailCodeSignIn
             ref="emailSignIn"
@@ -114,14 +112,14 @@
           />
         </fieldset>
 
-        <p class="mt-10 text-center text-sm">
+        <p class="mt-6 text-center text-sm text-base-content">
           {{ $t('pages.premium.signIn.notMember') }}
 
           {{ ' ' }}
 
           <NuxtLink
             :href="localePath('/premium')"
-            class="leading-6 font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
+            class="font-semibold text-primary-400 underline-offset-4 hover:text-primary-300 hover:underline focus-visible:focus-outline-util"
           >
             {{ $t('pages.premium.signIn.subscribeNow') }}
           </NuxtLink>
