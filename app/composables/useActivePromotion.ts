@@ -74,6 +74,11 @@ export function formatPrice(amount: number, locale?: string): string {
   return decimal && decimal !== '.' ? formatted.replace('.', decimal) : formatted
 }
 
+/** Round a multi-month total up to whole cents per month so the per-month figure never understates the real charge */
+export function perMonthPrice(totalPrice: number, months = 12): number {
+  return Math.ceil(Math.round(totalPrice * 100) / months) / 100
+}
+
 function applyDiscount(amount: number, percent: number): number {
   const cents = Math.round(amount * 100)
   return (cents - Math.round((cents * percent) / 100)) / 100
@@ -145,36 +150,29 @@ export function useActivePromotion() {
 
   /** Card prices of a plan, matching what the active promotion charges */
   function planPricing(
-    regularPrice: number,
-    options?: { listPrice?: number; checkoutPrice?: number; yearlyListPrice?: number; promoNote?: string }
+    regularCheckoutPrice: number,
+    options?: { listPrice?: number; billingMonths?: number; promoNote?: string }
   ) {
     // Prerendered HTML has the build date's prices, so the visitor's date applies only after hydration
     const percent = hydrated.value ? activePromotion.value?.discountPercent : undefined
-    const regularCheckoutPrice = options?.checkoutPrice ?? regularPrice
+    const months = options?.billingMonths ?? 1
+    const regularDisplayPrice = months > 1 ? perMonthPrice(regularCheckoutPrice, months) : regularCheckoutPrice
 
     if (!percent) {
       return {
-        price: regularPrice,
+        price: regularDisplayPrice,
         checkoutPrice: regularCheckoutPrice,
         originalPrice: options?.listPrice,
         promoNote: undefined
       }
     }
 
-    if (options?.yearlyListPrice !== undefined) {
-      const checkoutPrice = applyDiscount(options.yearlyListPrice, percent)
-      return {
-        price: Math.round(Math.round(checkoutPrice * 100) / 12) / 100,
-        checkoutPrice,
-        originalPrice: regularPrice,
-        promoNote: options.promoNote
-      }
-    }
+    const checkoutPrice = applyDiscount(regularCheckoutPrice, percent)
 
     return {
-      price: applyDiscount(regularPrice, percent),
-      checkoutPrice: applyDiscount(regularCheckoutPrice, percent),
-      originalPrice: regularPrice,
+      price: months > 1 ? perMonthPrice(checkoutPrice, months) : checkoutPrice,
+      checkoutPrice,
+      originalPrice: regularDisplayPrice,
       promoNote: options?.promoNote
     }
   }

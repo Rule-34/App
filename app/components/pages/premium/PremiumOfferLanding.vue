@@ -46,10 +46,9 @@
   ])
 
   const paymentIntervals = computed(() => {
-    const yearlyPricing = planPricing(4.97, {
+    const yearlyPricing = planPricing(59.99, {
       listPrice: 12.99,
-      checkoutPrice: 59.64,
-      yearlyListPrice: 59.99,
+      billingMonths: 12,
       promoNote: t('pages.premium.landingPage.promoFirstYearNote')
     })
 

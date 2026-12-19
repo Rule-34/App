@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getActivePromotion } from '../../app/composables/useActivePromotion'
+import { getActivePromotion, perMonthPrice } from '../../app/composables/useActivePromotion'
 import { promotions } from '../../config/promotions'
 
 const at = (date: string | number) => getActivePromotion(new Date(date))
@@ -43,5 +43,17 @@ describe('seasonal promotion calendar', () => {
     expect(at('2026-12-27T00:00:00Z')?.sellAppCoupon).toBe('NEW-YEAR')
     expect(at('2027-01-03T23:59:59Z')?.sellAppCoupon).toBe('NEW-YEAR')
     expect(at('2027-01-04T00:00:00Z')?.sellAppCoupon).toBeUndefined()
+  })
+
+  it.each([
+    [59.99, 5],
+    [41.99, 3.5],
+    [29.99, 2.5],
+    [60, 5],
+    [40.01, 3.34]
+  ])('rounds yearly total €%s up to €%s/month without understating the charge', (yearlyTotal, expectedPerMonth) => {
+    const monthly = perMonthPrice(yearlyTotal)
+    expect(monthly).toBe(expectedPerMonth)
+    expect(monthly * 12).toBeGreaterThanOrEqual(yearlyTotal)
   })
 })

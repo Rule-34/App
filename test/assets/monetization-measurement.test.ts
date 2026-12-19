@@ -25,7 +25,7 @@ describe('monetization measurement', () => {
     expect(premiumOriginal).toContain('id="pricing"')
     expect(premium).toContain('<LazyPremiumLandingOriginal')
     expect(premium).toContain('<LazyPremiumOfferLanding')
-    expect(premiumOffer).toContain('checkoutPrice: 59.64')
+    expect(premiumOffer).toContain('planPricing(59.99')
     expect(premiumOffer).toContain('selectedPaymentInterval.checkoutPrice')
     expect(experiments).not.toContain('sessionStorage')
     expect(experiments).toContain("'original' | 'OfferFirst' | 'VisualFirst'")

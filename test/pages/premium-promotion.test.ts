@@ -10,21 +10,21 @@ import {
   useTrackedPageFactory
 } from '../helper'
 
-// Exact origin/main strings for pages.premium.landingPage.planYearlyDescription
+// Real €59.99 yearly charge formatted with each locale's decimal separator
 const expectedYearlyDescriptions: Record<LocaleCode, string> = {
-  en: 'Billed as €59.64; Save 4 months',
-  ru: 'Оплата €59,64; Экономия 4 месяца',
-  es: 'Pago anual de €59,64; Ahorra 4 meses',
-  ja: '年額€59.64のお支払い；4ヶ月分お得',
-  pt: 'Cobrado como €59.64; Economize 4 meses',
-  de: 'Abgerechnet als 59,64 €; spare 4 Monate',
-  fr: 'Facturé 59,64 € ; économise 4 mois',
-  zh: '售价 59.64 欧元；节省 4 个月',
-  ko: '€59.64로 청구됨; 4개월 절약',
-  id: 'Ditagih sebesar €59,64; Hemat 4 bulan',
-  tr: '59,64 € olarak faturalandırıldı; 4 ay tasarruf edin',
-  it: 'Fatturato come € 59,64; Risparmia 4 mesi',
-  vi: 'Được thanh toán là €59,64; Tiết kiệm 4 tháng'
+  en: 'Billed as €59.99; Save 4 months',
+  ru: 'Оплата €59,99; Экономия 4 месяца',
+  es: 'Pago anual de €59,99; Ahorra 4 meses',
+  ja: '年額€59.99のお支払い；4ヶ月分お得',
+  pt: 'Cobrado como €59.99; Economize 4 meses',
+  de: 'Abgerechnet als 59,99 €; spare 4 Monate',
+  fr: 'Facturé 59,99 € ; économise 4 mois',
+  zh: '售价 59.99 欧元；节省 4 个月',
+  ko: '€59.99로 청구됨; 4개월 절약',
+  id: 'Ditagih sebesar €59,99; Hemat 4 bulan',
+  tr: '59,99 € olarak faturalandırıldı; 4 ay tasarruf edin',
+  it: 'Fatturato come € 59,99; Risparmia 4 mesi',
+  vi: 'Được thanh toán là €59,99; Tiết kiệm 4 tháng'
 }
 
 const yearlyHeadings = Object.fromEntries(
@@ -102,8 +102,8 @@ describe('Premium plans during a promotion', async () => {
 
   // /premium is prerendered with the build date's prices, and one of these dates is always across a boundary from it
   it.each([
-    ['2026-12-10T12:00:00Z', ['€12.99 €7', '€12.99 €4.97', '€699.99 €199.99']],
-    ['2026-12-20T12:00:00Z', ['€7 €4.90', '€4.97 €3.50', '€199.99 €139.99']]
+    ['2026-12-10T12:00:00Z', ['€12.99 €7', '€12.99 €5', '59.99', '€699.99 €199.99']],
+    ['2026-12-20T12:00:00Z', ['€7 €4.90', '€5 €3.50', '41.99', '€199.99 €139.99']]
   ])(
     'hydrates a direct load without errors on %s',
     async (date, expectedPrices) => {
@@ -119,6 +119,9 @@ describe('Premium plans during a promotion', async () => {
       for (const prices of expectedPrices) {
         await expect.poll(async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ')).toContain(prices)
       }
+      const bodyText = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
+      expect(bodyText).not.toContain('59.64')
+      expect(bodyText).not.toContain('4.97')
     },
     60000
   )
@@ -156,9 +159,10 @@ describe('Premium plans during a promotion', async () => {
 
       const yearly = await readPlan(page, 'Yearly')
       expect(yearly.text).toContain('Save 30%')
-      expect(yearly.text).toContain('€4.97 €3.50')
+      expect(yearly.text).toContain('€5 €3.50')
       expect(yearly.text).toContain('41.99')
       expect(yearly.text).not.toContain('59.64')
+      expect(yearly.text).not.toContain('4.97')
       expect(yearly.text).toContain(firstYearNote)
       expect(yearly.links).toEqual([
         `${ghostOffers}/6b0123ff08f0340001fabb15`,
@@ -169,6 +173,7 @@ describe('Premium plans during a promotion', async () => {
       if (variant === 'OfferFirst') {
         expect(yearly.dialogText).toContain('€41.99')
         expect(yearly.dialogText).not.toContain('59.64')
+        expect(yearly.dialogText).not.toContain('4.97')
         expect(yearly.dialogText).toContain(firstYearNote)
       }
 
@@ -213,15 +218,19 @@ describe('Premium plans during a promotion', async () => {
 
       const yearly = await readPlan(page, 'Yearly')
       expect(yearly.text).toContain('Save 62%')
-      expect(yearly.text).toContain('€12.99 €4.97')
-      expect(yearly.text).toContain('Billed as €59.64; Save 4 months')
+      expect(yearly.text).toContain('€12.99 €5')
+      expect(yearly.text).toContain('Billed as €59.99; Save 4 months')
+      expect(yearly.text).not.toContain('59.64')
+      expect(yearly.text).not.toContain('4.97')
       expect(yearly.text).not.toContain(firstYearNote)
       expect(yearly.links).toEqual([`${ghostSignup}/yearly`, `${sellApp}/premium-yearly-crypto?payment_method=XMR`])
       expect(yearly.cryptoText).toContain(cryptoDiscountBadge)
       expect(yearly.cryptoText).not.toContain(cardOnlyPromoNote)
       if (variant === 'OfferFirst') {
-        expect(yearly.dialogText).toContain('€59.64')
-        expect(yearly.dialogText).toContain('Billed as €59.64; Save 4 months')
+        expect(yearly.dialogText).toContain('€59.99')
+        expect(yearly.dialogText).toContain('Billed as €59.99; Save 4 months')
+        expect(yearly.dialogText).not.toContain('59.64')
+        expect(yearly.dialogText).not.toContain('4.97')
         expect(yearly.dialogText).not.toContain(firstYearNote)
       }
 
@@ -234,7 +243,7 @@ describe('Premium plans during a promotion', async () => {
       expect(lifetime.cryptoText).not.toContain(cardOnlyPromoNote)
     }, 60000)
 
-    it('keeps the yearly description identical to origin/main across every locale outside a promotion', async () => {
+    it('formats the yearly description with the real €59.99 charge across every locale outside a promotion', async () => {
       const page = await createTrackedPage()
       await openPremium(page, '2026-12-10T12:00:00Z', variant)
 
