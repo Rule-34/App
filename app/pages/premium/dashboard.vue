@@ -139,9 +139,36 @@
     }
   }
 
+  const undeliverableEmailStatuses = new Set(['suppressed', 'bounced', 'unreachable'])
+
   onNuxtReady(() => {
+    if (!import.meta.client) {
+      return
+    }
+
+    if (email.value && undeliverableEmailStatuses.has(emailStatus.value ?? '')) {
+      const supportHref = `mailto:${project.email}?subject=${encodeURIComponent(t('pages.premium.signIn.supportEmailSubject'))}`
+
+      void toast.warning(t('pages.premium.dashboard.emailUndeliverableTitle'), {
+        id: 'email-undeliverable',
+        description: t('pages.premium.dashboard.emailUndeliverableText', { email: email.value }),
+        duration: Number.POSITIVE_INFINITY,
+        classes: {
+          toast: 'flex-wrap! items-start!',
+          content: 'flex-1! min-w-0! basis-[calc(100%-2rem)]!',
+          actionButton: 'mt-2! ml-6! h-8! px-3!'
+        },
+        action: {
+          label: t('pages.premium.dashboard.contactSupport'),
+          onClick: () => {
+            window.location.href = supportHref
+          }
+        }
+      })
+    }
+
     // --- Event Tracking: user subscribed --- >
-    if (!import.meta.client || !isInitialLogin.value) {
+    if (!isInitialLogin.value) {
       return
     }
 
@@ -282,11 +309,6 @@
 
       <p>{{ $t('pages.premium.dashboard.thankYouText') }}</p>
     </div>
-
-    <PremiumEmailCheckBanner
-      :email="email"
-      :email-status="emailStatus"
-    />
 
     <!-- Expired Subscription Warning -->
     <div
