@@ -167,11 +167,26 @@
         "seoTitle": "로그인",
         "seoDescription": "{name}에 로그인하세요.",
         "pageTitle": "로그인",
-        "licenseLabel": "라이센스",
-        "forgotLicense": "라이센스를 잊으셨나요?",
         "signInButton": "로그인",
         "notMember": "프리미엄 회원이 아니신가요?",
-        "subscribeNow": "지금 구독하세요"
+        "subscribeNow": "지금 구독하세요",
+        "emailLabel": "이메일",
+        "sendCode": "로그인 코드 이메일로 받기",
+        "codeSent": "{email}에 프리미엄이 있다면 6자리 코드를 보냈습니다. 도착까지 1분 정도 걸릴 수 있습니다.",
+        "linkLanding": "로그인을 눌러 완료하세요.",
+        "changeEmail": "변경",
+        "codeLabel": "6자리 코드",
+        "codeHelp": "가장 최근 이메일의 코드를 입력하거나 붙여넣으세요.",
+        "resendIn": "{seconds}초 후 새 코드 보내기",
+        "resend": "새 코드 보내기",
+        "newCodeSent": "새 코드를 보냈습니다. 가장 최근 이메일을 사용하세요.",
+        "supportEmailSubject": "프리미엄 로그인 도움 요청",
+        "errorPrefix": "오류:",
+        "invalidEmail": "올바른 이메일 주소를 입력하세요.",
+        "wrongCode": "코드가 맞지 않습니다. 가장 최근 이메일의 코드를 사용하거나 새 코드를 받으세요.",
+        "tooManyTries": "시도 횟수가 너무 많습니다. 몇 분 후에 새 코드를 받으세요.",
+        "waitBeforeResend": "1분 후에 다시 코드를 요청하세요.",
+        "networkError": "서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요."
       },
       "dashboard": {
         "seoTitle": "프리미엄 대시보드",
@@ -204,7 +219,9 @@
         "billingDescription": "취소, 결제 업데이트 또는 구매 확인이 필요하신가요? Premium을 구매한 플랫폼을 여세요.",
         "cancelOrManageSubscription": "구독 취소 또는 관리",
         "cancellationSupportEmailSubject": "Premium 구독 취소 도움 요청",
-        "cancellationSupportEmailBody": "안녕하세요. Premium 구독을 취소하거나 관리하는 데 도움이 필요합니다.\n\n계정 이메일: {email}\n라이선스: {license}"
+        "cancellationSupportEmailBody": "안녕하세요. Premium 구독을 취소하거나 관리하는 데 도움이 필요합니다.\n\n계정 이메일: {email}\n라이선스: {license}\n계정 ID: {id}",
+        "emailUndeliverableTitle": "이메일을 보낼 수 없습니다",
+        "emailUndeliverableText": "{email}(으)로 보낸 이메일이 도착하지 않습니다. 라이센스 키가 없어지기 전에 지원팀에 문의해 계정 이메일을 변경하세요."
       },
       "tagCollectionsPage": {
         "seoTitle": "태그 컬렉션",

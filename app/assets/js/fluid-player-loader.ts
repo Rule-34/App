@@ -51,5 +51,6 @@ export function prefetchFluidPlayerWhenIdle() {
     return
   }
 
+  // eslint-disable-next-line no-restricted-properties -- plain module singleton; { once: true } load listener must outlive the calling component's scope
   window.addEventListener('load', prefetch, { once: true })
 }

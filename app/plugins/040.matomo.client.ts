@@ -1,5 +1,6 @@
 import { defineNuxtPlugin } from '#imports'
 import { useIdleTask } from '~/composables/useIdleTask'
+import { scrubSignInCode } from '~/assets/js/sign-in-code'
 import type { PremiumLandingVariation } from '~/composables/useExperiments'
 
 type MatomoQueueItem = [string, ...unknown[]]
@@ -69,7 +70,7 @@ export default defineNuxtPlugin({
       _paq.push(['setDomains', ['*.r34.app']])
 
       _paq.push(['enableCrossDomainLinking'])
-      _paq.push(['setExcludedQueryParams', ['page', 'cursor']])
+      _paq.push(['setExcludedQueryParams', ['page', 'cursor', 'license', 'otp', 'otpId', 'email']])
       _paq.push(['enableLinkTracking'])
 
       trackPageView(_paq, router.currentRoute.value.fullPath, premiumLandingVariation)
@@ -88,7 +89,8 @@ function isPremiumLanding(path: string) {
 }
 
 function trackPageView(_paq: MatomoQueue, path: string, premiumLandingVariation: { value: PremiumLandingVariation }) {
-  _paq.push(['setCustomUrl', path])
+  // `setExcludedQueryParams` doesn't cover the `#otpId=…` form
+  _paq.push(['setCustomUrl', scrubSignInCode(path)])
   _paq.push(['setDocumentTitle', document.title])
 
   loadAbTesting(_paq, premiumLandingVariation)

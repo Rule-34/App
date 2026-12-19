@@ -215,7 +215,9 @@
   }
 
   function resetTestStorage() {
+    // eslint-disable-next-line no-restricted-globals -- debug reset clears all storage keys; VueUse only manages individual keys
     localStorage.clear()
+    // eslint-disable-next-line no-restricted-globals -- debug reset clears all storage keys; VueUse only manages individual keys
     sessionStorage.clear()
     clearReport()
     status.value = 'storage-cleared'

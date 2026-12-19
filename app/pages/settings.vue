@@ -162,6 +162,7 @@
   }
 
   function clearLocalStorage() {
+    // eslint-disable-next-line no-restricted-globals -- full site reset clears all keys; VueUse only manages individual keys
     localStorage.clear()
   }
 

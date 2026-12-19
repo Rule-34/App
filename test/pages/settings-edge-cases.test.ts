@@ -222,6 +222,7 @@ describe('Settings edge cases', async () => {
         await pushRoute(page, '/posts/safebooru.org?tags=1girl')
 
         await expect
+          // eslint-disable-next-line no-restricted-properties -- Playwright page.evaluate runs in the browser outside Vue
           .poll(() => page.evaluate(() => window.localStorage.getItem('settings-pageHistory')))
           .toContain('"path":"/posts/safebooru.org?tags=1girl"')
         expect(await readNuxtError(page)).toBeNull()

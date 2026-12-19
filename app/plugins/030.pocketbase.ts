@@ -1,9 +1,26 @@
-import PocketBase from 'pocketbase'
+import PocketBase, { BaseAuthStore } from 'pocketbase'
 
 type AuthStoreModel = Parameters<PocketBase['authStore']['save']>[1]
 type PocketBaseAuthCookie = {
   token?: string
   model?: AuthStoreModel
+}
+
+function canUseLocalStorage(): boolean {
+  if (!import.meta.client) {
+    return false
+  }
+
+  try {
+    const probeKey = '__pb_storage_probe__'
+    // eslint-disable-next-line no-restricted-properties -- synchronous availability probe for PocketBase's LocalAuthStore
+    const storage = window.localStorage
+    storage.setItem(probeKey, '1')
+    storage.removeItem(probeKey)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function parsePocketBaseAuthCookie(
@@ -31,7 +48,7 @@ export default defineNuxtPlugin<{ pocketBase: PocketBase }>({
   name: 'pocketbase',
   parallel: true,
   async setup(nuxtApp) {
-    const pb = new PocketBase('https://pocketbase.r34.app')
+    const pb = new PocketBase('https://pocketbase.r34.app', canUseLocalStorage() ? undefined : new BaseAuthStore())
 
     const hydrated = useAuthHydrated()
 
