@@ -63,6 +63,7 @@ describe('Premium cloud flows', async () => {
       )
 
     const premiumLocalStorageKeys = await page.evaluate(() =>
+      // eslint-disable-next-line no-restricted-properties -- Playwright page.evaluate runs in the browser outside Vue
       Object.keys(window.localStorage).filter(
         (key) =>
           key.startsWith('pocketbase-savedPostList') ||
@@ -157,6 +158,7 @@ describe('Premium cloud flows', async () => {
     })
 
     await page.addInitScript(() => {
+      // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
       window.localStorage.setItem('user-selectedList', 'custom')
     })
     await mockPocketBase(page, pocketBase)

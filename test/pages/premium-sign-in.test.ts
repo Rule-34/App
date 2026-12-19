@@ -6,6 +6,7 @@ import { addPocketBaseAuthCookie, authRecord, createPocketBaseMockState, mockPoc
 const dashboardUrl = /\/premium\/dashboard\?initialLogin=true/
 const signInButton = (page: TrackedPage) => page.getByRole('button', { name: 'Sign in', exact: true })
 const errorText = (page: TrackedPage) => page.getByRole('alert').textContent()
+// eslint-disable-next-line no-restricted-globals -- Playwright page.evaluate runs in the browser outside Vue
 const session = (page: TrackedPage) => page.evaluate(() => localStorage.getItem('pocketbase_auth') ?? '')
 
 describe('Premium sign-in with an emailed code', async () => {
@@ -20,6 +21,7 @@ describe('Premium sign-in with an emailed code', async () => {
     await mockPocketBase(page, pocketBase)
     if (pendingAgeMs !== undefined) {
       await page.addInitScript((ageMs) => {
+        // eslint-disable-next-line no-restricted-globals -- Playwright browser init script runs outside Vue
         sessionStorage.setItem(
           'premium-otp-pending',
           JSON.stringify({ email: 'test@example.com', otpId: 'otp-old', sentAt: Date.now() - ageMs })
@@ -60,6 +62,7 @@ describe('Premium sign-in with an emailed code', async () => {
 
     expect(pocketBase.otp.authBodies.map((body) => body.password)).toEqual(['111111', '123456'])
     expect(pocketBase.otp.authVia).toEqual(['otp', 'otp'])
+    // eslint-disable-next-line no-restricted-globals -- Playwright page.evaluate runs in the browser outside Vue
     expect(await page.evaluate(() => localStorage.getItem('premium-last-email'))).toBe(authRecord.email)
   }, 30000)
 
@@ -145,8 +148,11 @@ describe('Premium sign-in with an emailed code', async () => {
     const page = await createTrackedPage()
 
     await page.addInitScript(() => {
+      // eslint-disable-next-line no-restricted-globals -- Playwright browser init script runs outside Vue
       if (!sessionStorage.getItem('seeded')) {
+        // eslint-disable-next-line no-restricted-globals -- Playwright browser init script runs outside Vue
         sessionStorage.setItem('seeded', '1')
+        // eslint-disable-next-line no-restricted-globals -- Playwright browser init script runs outside Vue
         localStorage.setItem('premium-last-email', 'test@example.com')
       }
     })
@@ -155,6 +161,7 @@ describe('Premium sign-in with an emailed code', async () => {
     await page.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'Sign out' }).click()
 
+    // eslint-disable-next-line no-restricted-globals -- Playwright page.evaluate runs in the browser outside Vue
     const remembered = () => page.evaluate(() => localStorage.getItem('premium-last-email')).catch(() => 'navigating')
     await expect.poll(remembered, { timeout: 10000 }).toBeNull()
   }, 30000)

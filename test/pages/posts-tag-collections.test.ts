@@ -132,6 +132,7 @@ describe('Post tag collections', async () => {
 
     await page.context().clearCookies()
     await page.addInitScript(() => {
+      // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
       window.localStorage.removeItem('pocketbase_auth')
       document.cookie = 'pb_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
     })
@@ -167,6 +168,7 @@ describe('Post tag collections', async () => {
 
     await page.context().clearCookies()
     await page.addInitScript(() => {
+      // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
       window.localStorage.removeItem('pocketbase_auth')
       document.cookie = 'pb_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
     })
@@ -239,6 +241,7 @@ describe('Post tag collections', async () => {
 
     await page.context().clearCookies()
     await page.addInitScript(() => {
+      // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
       window.localStorage.removeItem('pocketbase_auth')
       document.cookie = 'pb_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
     })

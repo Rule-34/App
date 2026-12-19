@@ -1,5 +1,6 @@
 <script lang="ts" setup>
   import type { Ref } from 'vue'
+  import { useStorage } from '@vueuse/core'
   import Tag, { type ITag } from '~/assets/js/tag.dto'
   import type { Domain } from '~/assets/js/domain'
   import { ArrowRightIcon } from '@heroicons/vue/24/solid'
@@ -56,6 +57,12 @@
 
   const selectedBooru = ref<Domain>(getDefaultBooru())
   const shouldLoadHistorySection = ref(false)
+  const rawPageHistory = useStorage('settings-pageHistory', '', undefined, {
+    writeDefaults: false,
+    initOnMounted: true,
+    listenToStorageChanges: false,
+    onError: () => {}
+  })
 
   watch(selectedBooru, (booru) => {
     selectedDomainFromStorage.value = booru.domain
@@ -159,14 +166,12 @@
   }
 
   function hasStoredPageHistory() {
-    const rawPageHistory = window.localStorage.getItem('settings-pageHistory')
-
-    if (!rawPageHistory || rawPageHistory === '[]') {
+    if (!rawPageHistory.value || rawPageHistory.value === '[]') {
       return false
     }
 
     try {
-      const pageHistory = JSON.parse(rawPageHistory)
+      const pageHistory = JSON.parse(rawPageHistory.value)
       return Array.isArray(pageHistory) ? pageHistory.length > 0 : Boolean(pageHistory)
     } catch {
       return true

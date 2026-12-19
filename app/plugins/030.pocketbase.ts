@@ -13,8 +13,10 @@ function canUseLocalStorage(): boolean {
 
   try {
     const probeKey = '__pb_storage_probe__'
-    window.localStorage.setItem(probeKey, '1')
-    window.localStorage.removeItem(probeKey)
+    // eslint-disable-next-line no-restricted-properties -- synchronous availability probe for PocketBase's LocalAuthStore
+    const storage = window.localStorage
+    storage.setItem(probeKey, '1')
+    storage.removeItem(probeKey)
     return true
   } catch {
     return false

@@ -37,6 +37,7 @@ export async function addPocketBaseAuthCookie(
   ])
   await page.addInitScript((value) => {
     document.cookie = `pb_auth=${value}; path=/; SameSite=Strict`
+    // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
     window.localStorage.setItem(
       'pocketbase_auth',
       JSON.stringify(JSON.parse(decodeURIComponent(value)) as { token: string; model: unknown })
@@ -82,6 +83,7 @@ export async function signInAsPremiumUser(page: Page, via: 'cookie' | 'localStor
   }
 
   await page.addInitScript(
+    // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
     (value) => window.localStorage.setItem('pocketbase_auth', decodeURIComponent(value)),
     authValue
   )

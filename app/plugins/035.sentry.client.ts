@@ -1,5 +1,5 @@
 import { watch } from 'vue'
-import { until } from '@vueuse/core'
+import { until, useEventListener } from '@vueuse/core'
 import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#imports'
 import { useInteractionDetector } from '~/composables/useInteractionDetector'
 import { useIdleTask } from '~/composables/useIdleTask'
@@ -68,7 +68,8 @@ export default defineNuxtPlugin({
           )
 
           // A code link pasted into the open tab only changes the fragment: stop Replay before its next snapshot
-          window.addEventListener(
+          useEventListener(
+            window,
             'popstate',
             () => {
               if (hasSignInCodeInUrl(window.location.href)) void Sentry.getReplay()?.stop()
