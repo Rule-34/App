@@ -186,7 +186,8 @@
         "wrongCode": "验证码无效。请使用最新邮件中的验证码，或获取新的验证码。",
         "tooManyTries": "尝试次数过多。请等待几分钟后再获取新的验证码。",
         "waitBeforeResend": "请等待一分钟后再请求新的验证码。",
-        "networkError": "无法连接服务器。请检查网络连接后重试。"
+        "networkError": "无法连接服务器。请检查网络连接后重试。",
+        "licenseNotice": "我们已将许可证密钥登录改为邮箱登录。输入您的邮箱，我们会发送登录验证码。"
       },
       "dashboard": {
         "seoTitle": "高级仪表板",
@@ -221,7 +222,7 @@
         "cancellationSupportEmailSubject": "帮助取消我的 Premium 订阅",
         "cancellationSupportEmailBody": "你好，我需要帮助取消或管理我的 Premium 订阅。\n\n账户邮箱：{email}\n许可证：{license}\n账户 ID：{id}",
         "emailUndeliverableTitle": "我们无法向您发送邮件",
-        "emailUndeliverableText": "我们发往 {email} 的邮件无法送达。请在许可证密钥停用前联系支持人员更改账户邮箱。"
+        "emailUndeliverableText": "我们发往 {email} 的邮件无法送达。请联系支持人员更改账户邮箱。"
       },
       "tagCollectionsPage": {
         "seoTitle": "标签集合",

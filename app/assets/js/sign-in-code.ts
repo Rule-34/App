@@ -6,20 +6,26 @@ const licenseName = '(?:l|%[46]c)(?:i|%[46]9)(?:c|%[46]3)(?:e|%[46]5)(?:n|%[46]e
 
 const signInParam = new RegExp(`((?:^|[?&#])(?:${codeName}(?:${idSuffix})?|${licenseName})=)[^&#\\s"']*`, 'gi')
 const signInSecretParam = new RegExp(`(?:^|[?&#])(?:${codeName}${idSuffix}|${licenseName})=`, 'i')
-const isCodeName = (name: unknown) => {
-  if (typeof name !== 'string') return false
+const normalizeParamName = (name: unknown) => {
+  if (typeof name !== 'string') return
 
   try {
-    const normalized = decodeURIComponent(name).toLowerCase()
-    return normalized === 'otp' || normalized === 'otpid' || normalized === 'license'
+    return decodeURIComponent(name).toLowerCase()
   } catch {
-    return false
+    return
   }
+}
+
+const isCodeName = (name: unknown) => {
+  const normalized = normalizeParamName(name)
+  return normalized === 'otp' || normalized === 'otpid' || normalized === 'license'
 }
 
 export const hasSignInCodeInUrl = (url: string) => signInSecretParam.test(url)
 
 export const isSignInSecretName = (name: unknown) => isCodeName(name)
+
+export const isLicenseParamName = (name: unknown) => normalizeParamName(name) === 'license'
 
 export const scrubSignInCode = (text: string) => text.replace(signInParam, '$1[Filtered]')
 

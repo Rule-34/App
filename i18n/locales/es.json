@@ -186,7 +186,8 @@
         "wrongCode": "Ese código no ha funcionado. Usa el código del correo más reciente o pide uno nuevo.",
         "tooManyTries": "Demasiados intentos. Espera unos minutos y luego pide un código nuevo.",
         "waitBeforeResend": "Espera un minuto antes de pedir otro código.",
-        "networkError": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo."
+        "networkError": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+        "licenseNotice": "Hemos pasado de claves de licencia a iniciar sesión con el correo. Escribe tu correo y te enviaremos un código de acceso."
       },
       "dashboard": {
         "seoTitle": "Panel Premium",
@@ -221,7 +222,7 @@
         "cancellationSupportEmailSubject": "Ayuda para cancelar mi suscripción Premium",
         "cancellationSupportEmailBody": "Hola, necesito ayuda para cancelar o gestionar mi suscripción Premium.\n\nCorreo de la cuenta: {email}\nLicencia: {license}\nID de la cuenta: {id}",
         "emailUndeliverableTitle": "No podemos enviarte correos",
-        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta antes de que dejen de funcionar las claves de licencia."
+        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta."
       },
       "tagCollectionsPage": {
         "seoTitle": "Colecciones de etiquetas",

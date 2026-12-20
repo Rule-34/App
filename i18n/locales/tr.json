@@ -186,7 +186,8 @@
         "wrongCode": "Bu kod çalışmadı. En son e-postadaki kodu kullanın veya yeni bir kod isteyin.",
         "tooManyTries": "Çok fazla deneme. Birkaç dakika bekleyin, ardından yeni bir kod isteyin.",
         "waitBeforeResend": "Yeni bir kod istemeden önce lütfen bir dakika bekleyin.",
-        "networkError": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin."
+        "networkError": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+        "licenseNotice": "Lisans anahtarlarından e-posta ile girişe geçtik. E-postanızı girin, size bir giriş kodu gönderelim."
       },
       "dashboard": {
         "seoTitle": "Premium kontrol paneli",
@@ -221,7 +222,7 @@
         "cancellationSupportEmailSubject": "Premium aboneliğimi iptal etme yardımı",
         "cancellationSupportEmailBody": "Merhaba, Premium aboneliğimi iptal etmek veya yönetmek için yardıma ihtiyacım var.\n\nHesap e-postası: {email}\nLisans: {license}\nHesap kimliği: {id}",
         "emailUndeliverableTitle": "Size e-posta gönderemiyoruz",
-        "emailUndeliverableText": "{email} adresine gönderdiğimiz e-postalar ulaşmıyor. Lisans anahtarları kaldırılmadan önce hesap e-postanızı değiştirmek için destek ekibiyle iletişime geçin."
+        "emailUndeliverableText": "{email} adresine gönderdiğimiz e-postalar ulaşmıyor. Hesap e-postanızı değiştirmek için destek ekibiyle iletişime geçin."
       },
       "tagCollectionsPage": {
         "seoTitle": "Koleksiyonları etiketleyin",

@@ -186,7 +186,8 @@
         "wrongCode": "Dieser Code hat nicht funktioniert. Nimm den Code aus der neuesten E-Mail oder fordere einen neuen an.",
         "tooManyTries": "Zu viele Versuche. Warte ein paar Minuten und fordere dann einen neuen Code an.",
         "waitBeforeResend": "Bitte warte eine Minute, bevor du einen neuen Code anforderst.",
-        "networkError": "Server nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+        "networkError": "Server nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+        "licenseNotice": "Wir haben von Lizenzschlüsseln auf E-Mail-Anmeldung umgestellt. Gib deine E-Mail ein und wir senden dir einen Anmeldecode."
       },
       "dashboard": {
         "seoTitle": "Premium-Dashboard",
@@ -221,7 +222,7 @@
         "cancellationSupportEmailSubject": "Hilfe beim Kündigen meines Premium-Abos",
         "cancellationSupportEmailBody": "Hallo, ich brauche Hilfe beim Kündigen oder Verwalten meines Premium-Abos.\n\nKonto-E-Mail: {email}\nLizenz: {license}\nKonto-ID: {id}",
         "emailUndeliverableTitle": "Wir können dir keine E-Mails zustellen",
-        "emailUndeliverableText": "Unsere E-Mails an {email} kommen nicht an. Kontaktiere den Support, um die E-Mail deines Kontos zu ändern, bevor Lizenzschlüssel abgeschafft werden."
+        "emailUndeliverableText": "Unsere E-Mails an {email} kommen nicht an. Kontaktiere den Support, um die E-Mail deines Kontos zu ändern."
       },
       "tagCollectionsPage": {
         "seoTitle": "Tag-Sammlungen",

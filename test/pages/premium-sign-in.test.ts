@@ -41,6 +41,7 @@ describe('Premium sign-in with an emailed code', async () => {
     expect(emailInput).toContain('autocomplete="email"')
     expect(emailInput).toContain('inputmode="email"')
     expect(html).not.toContain('type="password"')
+    expect(html).not.toContain('We&#39;ve moved from license keys')
     expect(html).toContain(`href="mailto:${project.email}?subject=${encodeURIComponent('Help signing in to Premium')}"`)
   })
 
@@ -52,6 +53,7 @@ describe('Premium sign-in with an emailed code', async () => {
     expect(await supportLink.getAttribute('href')).toBe(
       `mailto:${project.email}?subject=${encodeURIComponent('Help signing in to Premium')}`
     )
+    expect(await page.getByText("We've moved from license keys to email sign-in.", { exact: false }).count()).toBe(0)
 
     await page.getByLabel('Email', { exact: true }).fill('  Test@Example.COM ')
     await page.getByRole('button', { name: 'Email me a sign-in code' }).click()
@@ -126,6 +128,10 @@ describe('Premium sign-in with an emailed code', async () => {
     const { page, pocketBase } = await open('/premium/sign-in?license=SHOP2-TEST-KEY')
 
     await expect.poll(() => page.url()).not.toContain('license')
+    await page
+      .getByRole('status')
+      .getByText("We've moved from license keys to email sign-in.", { exact: false })
+      .waitFor({ state: 'visible', timeout: 10000 })
     expect(pocketBase.requests).toEqual([])
   }, 20000)
 
@@ -133,6 +139,10 @@ describe('Premium sign-in with an emailed code', async () => {
     const { page, pocketBase } = await open('/premium/sign-in?LICENSE=SHOP2-TEST-KEY')
 
     await expect.poll(() => page.url()).not.toMatch(/icense/i)
+    await page
+      .getByRole('status')
+      .getByText("We've moved from license keys to email sign-in.", { exact: false })
+      .waitFor({ state: 'visible', timeout: 10000 })
     expect(pocketBase.requests).toEqual([])
   }, 20000)
 

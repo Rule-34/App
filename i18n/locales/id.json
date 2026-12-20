@@ -186,7 +186,8 @@
         "wrongCode": "Kode itu tidak berhasil. Gunakan kode dari email terbaru, atau minta kode baru.",
         "tooManyTries": "Terlalu banyak percobaan. Tunggu beberapa menit, lalu minta kode baru.",
         "waitBeforeResend": "Harap tunggu satu menit sebelum meminta kode lain.",
-        "networkError": "Tidak dapat terhubung ke server. Periksa koneksi Anda dan coba lagi."
+        "networkError": "Tidak dapat terhubung ke server. Periksa koneksi Anda dan coba lagi.",
+        "licenseNotice": "Kami telah beralih dari kunci lisensi ke masuk dengan email. Masukkan email Anda dan kami akan mengirimkan kode masuk."
       },
       "dashboard": {
         "seoTitle": "Dasbor premium",
@@ -221,7 +222,7 @@
         "cancellationSupportEmailSubject": "Bantuan membatalkan langganan Premium saya",
         "cancellationSupportEmailBody": "Halo, saya perlu bantuan untuk membatalkan atau mengelola langganan Premium saya.\n\nEmail akun: {email}\nLisensi: {license}\nID akun: {id}",
         "emailUndeliverableTitle": "Kami tidak dapat mengirim email kepada Anda",
-        "emailUndeliverableText": "Email kami ke {email} tidak sampai. Hubungi dukungan untuk mengganti email akun Anda sebelum kunci lisensi dihapus."
+        "emailUndeliverableText": "Email kami ke {email} tidak sampai. Hubungi dukungan untuk mengganti email akun Anda."
       },
       "tagCollectionsPage": {
         "seoTitle": "Koleksi tanda",

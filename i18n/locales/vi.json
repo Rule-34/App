@@ -186,7 +186,8 @@
         "wrongCode": "Mã đó không đúng. Hãy dùng mã trong email mới nhất hoặc yêu cầu mã mới.",
         "tooManyTries": "Thử quá nhiều lần. Hãy đợi vài phút rồi yêu cầu mã mới.",
         "waitBeforeResend": "Vui lòng đợi một phút trước khi yêu cầu mã khác.",
-        "networkError": "Không thể kết nối máy chủ. Kiểm tra kết nối của bạn và thử lại."
+        "networkError": "Không thể kết nối máy chủ. Kiểm tra kết nối của bạn và thử lại.",
+        "licenseNotice": "Chúng tôi đã chuyển từ khóa giấy phép sang đăng nhập bằng email. Nhập email của bạn và chúng tôi sẽ gửi mã đăng nhập."
       },
       "dashboard": {
         "seoTitle": "Trang tổng quan cao cấp",
@@ -221,7 +222,7 @@
         "cancellationSupportEmailSubject": "Hỗ trợ hủy đăng ký Premium của tôi",
         "cancellationSupportEmailBody": "Xin chào, tôi cần trợ giúp để hủy hoặc quản lý đăng ký Premium của mình.\n\nEmail tài khoản: {email}\nGiấy phép: {license}\nID tài khoản: {id}",
         "emailUndeliverableTitle": "Chúng tôi không thể gửi email cho bạn",
-        "emailUndeliverableText": "Email của chúng tôi gửi tới {email} không đến nơi. Hãy liên hệ hỗ trợ để đổi email tài khoản trước khi khóa giấy phép ngừng hoạt động."
+        "emailUndeliverableText": "Email của chúng tôi gửi tới {email} không đến nơi. Hãy liên hệ hỗ trợ để đổi email tài khoản."
       },
       "tagCollectionsPage": {
         "seoTitle": "Bộ sưu tập thẻ",

@@ -186,7 +186,8 @@
         "wrongCode": "Ce code n'a pas fonctionné. Utilise le code du dernier e-mail ou demandes-en un nouveau.",
         "tooManyTries": "Trop de tentatives. Attends quelques minutes, puis demande un nouveau code.",
         "waitBeforeResend": "Attends une minute avant de demander un autre code.",
-        "networkError": "Impossible de joindre le serveur. Vérifie ta connexion et réessaie."
+        "networkError": "Impossible de joindre le serveur. Vérifie ta connexion et réessaie.",
+        "licenseNotice": "Nous sommes passés des clés de licence à la connexion par e-mail. Saisis ton e-mail et nous t'enverrons un code de connexion."
       },
       "dashboard": {
         "seoTitle": "Tableau de bord Premium",
@@ -221,7 +222,7 @@
         "cancellationSupportEmailSubject": "Aide pour annuler mon abonnement Premium",
         "cancellationSupportEmailBody": "Bonjour, j'ai besoin d'aide pour annuler ou gérer mon abonnement Premium.\n\nE-mail du compte : {email}\nLicence : {license}\nID du compte : {id}",
         "emailUndeliverableTitle": "Nous ne pouvons pas t'envoyer d'e-mails",
-        "emailUndeliverableText": "Nos e-mails à {email} n'arrivent pas. Contacte le support pour changer l'e-mail de ton compte avant la fin des clés de licence."
+        "emailUndeliverableText": "Nos e-mails à {email} n'arrivent pas. Contacte le support pour changer l'e-mail de ton compte."
       },
       "tagCollectionsPage": {
         "seoTitle": "Collections de tags",

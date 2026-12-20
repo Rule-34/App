@@ -1,6 +1,6 @@
 <script lang="ts" setup>
   import { project } from '~~/config/project'
-  import { isSignInSecretName } from '~/assets/js/sign-in-code'
+  import { isLicenseParamName, isSignInSecretName } from '~/assets/js/sign-in-code'
 
   const { $pocketBase } = useNuxtApp()
   const localePath = useLocalePath()
@@ -11,6 +11,7 @@
   const { rememberEmail } = usePremiumSignInStorage()
 
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
+  const licenseNotice = ref(false)
   const supportHref = computed(
     () => `mailto:${project.email}?subject=${encodeURIComponent(t('pages.premium.signIn.supportEmailSubject'))}`
   )
@@ -33,8 +34,19 @@
     )
   }
 
+  function hasLicenseParam() {
+    const hashKeys = new URLSearchParams(route.hash.replace(/^#/, '')).keys()
+
+    return (
+      Object.keys(route.query).some((key) => isLicenseParamName(key)) ||
+      [...hashKeys].some((key) => isLicenseParamName(key))
+    )
+  }
+
   async function consumeSignInLink() {
     const link = readSignInCodeLink(route)
+
+    if (hasLicenseParam()) licenseNotice.value = true
 
     if (hasSignInCodeLink(route) || hasSecretParams()) {
       const query = Object.fromEntries(Object.entries(route.query).filter(([key]) => !isSignInSecretName(key)))
@@ -88,6 +100,14 @@
       </PageHeader>
 
       <div class="mt-8">
+        <p
+          v-if="licenseNotice"
+          role="status"
+          class="mb-4 rounded-lg border border-base-content/15 bg-base-content/5 px-4 py-3 text-sm text-base-content/80"
+        >
+          {{ $t('pages.premium.signIn.licenseNotice') }}
+        </p>
+
         <PremiumEmailCodeSignIn
           ref="emailSignIn"
           @signed-in="onEmailSignedIn"
@@ -109,7 +129,7 @@
         <p class="mt-2 text-center text-sm">
           <a
             :href="supportHref"
-            class="inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-primary-400 underline-offset-4 transition-colors hover:text-primary-300 hover:underline focus-visible:focus-outline-util"
+            class="inline-flex min-h-11 items-center rounded-md px-2 text-sm text-base-content/60 underline-offset-4 transition-colors hover:text-base-content hover:underline focus-visible:focus-outline-util"
           >
             {{ $t('pages.premium.dashboard.contactSupport') }}
           </a>

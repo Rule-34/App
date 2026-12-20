@@ -186,7 +186,8 @@
         "wrongCode": "That code didn't work. Use the code from the newest email, or get a new one.",
         "tooManyTries": "Too many tries. Wait a few minutes, then get a new code.",
         "waitBeforeResend": "Please wait a minute before asking for another code.",
-        "networkError": "Couldn't reach the server. Check your connection and try again."
+        "networkError": "Couldn't reach the server. Check your connection and try again.",
+        "licenseNotice": "We've moved from license keys to email sign-in. Enter your email and we'll send you a sign-in code."
       },
       "dashboard": {
         "seoTitle": "Premium dashboard",
@@ -221,7 +222,7 @@
         "cancellationSupportEmailSubject": "Help cancelling my Premium subscription",
         "cancellationSupportEmailBody": "Hi, I need help cancelling or managing my Premium subscription.\n\nAccount email: {email}\nLicense: {license}\nAccount ID: {id}",
         "emailUndeliverableTitle": "We can't deliver email to you",
-        "emailUndeliverableText": "Our emails to {email} don't arrive. Contact support to change your account email before license keys go away."
+        "emailUndeliverableText": "Our emails to {email} don't arrive. Contact support to change your account email."
       },
       "tagCollectionsPage": {
         "seoTitle": "Tag collections",
