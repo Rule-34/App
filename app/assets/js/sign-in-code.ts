@@ -19,6 +19,8 @@ const isCodeName = (name: unknown) => {
 
 export const hasSignInCodeInUrl = (url: string) => signInSecretParam.test(url)
 
+export const isSignInSecretName = (name: unknown) => isCodeName(name)
+
 export const scrubSignInCode = (text: string) => text.replace(signInParam, '$1[Filtered]')
 
 export const scrubDeep = <T>(value: T): T =>

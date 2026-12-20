@@ -1,5 +1,6 @@
 <script lang="ts" setup>
   import { project } from '~~/config/project'
+  import { isSignInSecretName } from '~/assets/js/sign-in-code'
 
   const { $pocketBase } = useNuxtApp()
   const localePath = useLocalePath()
@@ -23,11 +24,21 @@
     goToDashboard()
   }
 
+  function hasSecretParams() {
+    const hashKeys = new URLSearchParams(route.hash.replace(/^#/, '')).keys()
+
+    return (
+      Object.keys(route.query).some((key) => isSignInSecretName(key)) ||
+      [...hashKeys].some((key) => isSignInSecretName(key))
+    )
+  }
+
   async function consumeSignInLink() {
     const link = readSignInCodeLink(route)
 
-    if (link || hasSignInCodeLink(route) || 'license' in route.query) {
-      const { otpId, otp, license, ...query } = route.query
+    if (hasSignInCodeLink(route) || hasSecretParams()) {
+      const query = Object.fromEntries(Object.entries(route.query).filter(([key]) => !isSignInSecretName(key)))
+
       await router.replace({ query, hash: '' }).catch(console.error)
     }
 
@@ -39,7 +50,7 @@
   watch(
     () => route.fullPath,
     () => {
-      if (hasSignInCodeLink(route) || 'license' in route.query) consumeSignInLink()
+      if (hasSignInCodeLink(route) || hasSecretParams()) consumeSignInLink()
     }
   )
 
