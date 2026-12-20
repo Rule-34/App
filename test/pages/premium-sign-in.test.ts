@@ -122,6 +122,13 @@ describe('Premium sign-in with an emailed code', async () => {
     }, 30000)
   }
 
+  it('drops a legacy license key from the URL without signing in', async () => {
+    const { page, pocketBase } = await open('/premium/sign-in?license=SHOP2-TEST-KEY')
+
+    await expect.poll(() => page.url()).not.toContain('license')
+    expect(pocketBase.requests).toEqual([])
+  }, 20000)
+
   it('still signs in when browser storage refuses writes (private mode)', async () => {
     const page = await createTrackedPage()
     const pocketBase = createPocketBaseMockState()

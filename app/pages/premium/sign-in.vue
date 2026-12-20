@@ -26,8 +26,8 @@
   async function consumeSignInLink() {
     const link = readSignInCodeLink(route)
 
-    if (link || hasSignInCodeLink(route)) {
-      const { otpId, otp, ...query } = route.query
+    if (link || hasSignInCodeLink(route) || 'license' in route.query) {
+      const { otpId, otp, license, ...query } = route.query
       await router.replace({ query, hash: '' }).catch(console.error)
     }
 
@@ -39,7 +39,7 @@
   watch(
     () => route.fullPath,
     () => {
-      if (hasSignInCodeLink(route)) consumeSignInLink()
+      if (hasSignInCodeLink(route) || 'license' in route.query) consumeSignInLink()
     }
   )
 

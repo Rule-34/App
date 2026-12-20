@@ -274,7 +274,7 @@ describe('Sentry client options', () => {
     })
 
     it('removes the code and the license key from every field, without touching the original', () => {
-      const extra: Record<string, unknown> = { href: link }
+      const extra: Record<string, unknown> = { href: link, '%6Cicense': 'SHOP2-ENC-FIELD' }
       extra.self = extra
       const event = {
         extra,
@@ -284,6 +284,7 @@ describe('Sentry client options', () => {
           query_string: [
             ['otpId', 'abc123'],
             ['otp', '123456'],
+            ['%6Cicense', 'SHOP2-ENC-PAIR'],
             ['utm', 'x']
           ]
         },
@@ -301,11 +302,22 @@ describe('Sentry client options', () => {
 
       // The cycle is kept, so compare without it
       const serialized = JSON.stringify(scrubbed, (key, value) => (key === 'self' ? undefined : value))
-      for (const secret of ['123456', '654321', '999999', 'abc123', 'enc-id', 'SHOP2-KEY', 'SHOP2-ENC']) {
+      for (const secret of [
+        '123456',
+        '654321',
+        '999999',
+        'abc123',
+        'enc-id',
+        'SHOP2-KEY',
+        'SHOP2-ENC',
+        'SHOP2-ENC-FIELD',
+        'SHOP2-ENC-PAIR'
+      ]) {
         expect(serialized).not.toContain(secret)
       }
       expect(serialized).toContain('utm')
       expect(extra.href).toBe(link)
+      expect(extra['%6Cicense']).toBe('SHOP2-ENC-FIELD')
     })
   })
 })

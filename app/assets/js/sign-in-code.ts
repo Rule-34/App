@@ -6,7 +6,16 @@ const licenseName = '(?:l|%[46]c)(?:i|%[46]9)(?:c|%[46]3)(?:e|%[46]5)(?:n|%[46]e
 
 const signInParam = new RegExp(`((?:^|[?&#])(?:${codeName}(?:${idSuffix})?|${licenseName})=)[^&#\\s"']*`, 'gi')
 const signInSecretParam = new RegExp(`(?:^|[?&#])(?:${codeName}${idSuffix}|${licenseName})=`, 'i')
-const isCodeName = (name: unknown) => name === 'otp' || name === 'otpId' || name === 'license'
+const isCodeName = (name: unknown) => {
+  if (typeof name !== 'string') return false
+
+  try {
+    const normalized = decodeURIComponent(name).toLowerCase()
+    return normalized === 'otp' || normalized === 'otpid' || normalized === 'license'
+  } catch {
+    return false
+  }
+}
 
 export const hasSignInCodeInUrl = (url: string) => signInSecretParam.test(url)
 
