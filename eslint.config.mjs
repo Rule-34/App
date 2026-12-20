@@ -90,27 +90,5 @@ export default withNuxt(
         }
       ]
     }
-  },
-  {
-    // PocketBase JSVM hooks (CommonJS, PocketBase globals); not part of the Nuxt bundle
-    files: ['pocketbase/pb_hooks/**/*.js'],
-    languageOptions: {
-      sourceType: 'commonjs',
-      globals: {
-        __hooks: 'readonly',
-        $app: 'readonly',
-        $security: 'readonly',
-        BadRequestError: 'readonly',
-        cronAdd: 'readonly',
-        DynamicModel: 'readonly',
-        onRecordAuthRequest: 'readonly',
-        onMailerRecordOTPSend: 'readonly',
-        onRecordAuthWithOTPRequest: 'readonly',
-        onRecordRequestOTPRequest: 'readonly',
-        Record: 'readonly',
-        routerUse: 'readonly',
-        TooManyRequestsError: 'readonly'
-      }
-    }
   }
 )

@@ -2,11 +2,10 @@ import { cloneDeepWith } from 'es-toolkit'
 
 const codeName = '(?:o|%[46]f)(?:t|%[57]4)(?:p|%[57]0)'
 const idSuffix = '(?:i|%[46]9)(?:d|%[46]4)'
-const licenseName = '(?:l|%[46]c)(?:i|%[46]9)(?:c|%[46]3)(?:e|%[46]5)(?:n|%[46]e)(?:s|%[57]3)(?:e|%[46]5)'
 
-const signInParam = new RegExp(`((?:^|[?&#])(?:${codeName}(?:${idSuffix})?|${licenseName})=)[^&#\\s"']*`, 'gi')
-const signInSecretParam = new RegExp(`(?:^|[?&#])(?:${codeName}${idSuffix}|${licenseName})=`, 'i')
-const isCodeName = (name: unknown) => name === 'otp' || name === 'otpId' || name === 'license'
+const signInParam = new RegExp(`((?:^|[?&#])(?:${codeName}(?:${idSuffix})?)=)[^&#\\s"']*`, 'gi')
+const signInSecretParam = new RegExp(`(?:^|[?&#])(?:${codeName}${idSuffix})=`, 'i')
+const isCodeName = (name: unknown) => name === 'otp' || name === 'otpId'
 
 export const hasSignInCodeInUrl = (url: string) => signInSecretParam.test(url)
 

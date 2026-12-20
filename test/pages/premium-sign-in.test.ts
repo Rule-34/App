@@ -122,13 +122,6 @@ describe('Premium sign-in with an emailed code', async () => {
     }, 30000)
   }
 
-  it('still signs in from a ?license= link in an older customer email', async () => {
-    const { page, pocketBase } = await open('/premium/sign-in?license=SHOP2-TEST-KEY')
-
-    await page.waitForURL(dashboardUrl, { timeout: 10000 })
-    expect(pocketBase.requests).toContain('POST /api/collections/users/auth-with-password')
-  }, 30000)
-
   it('still signs in when browser storage refuses writes (private mode)', async () => {
     const page = await createTrackedPage()
     const pocketBase = createPocketBaseMockState()

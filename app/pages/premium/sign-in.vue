@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-  import { ClientResponseError } from 'pocketbase'
-  import { getSingleQueryValue } from '~/assets/js/RouterHelper'
   import { project } from '~~/config/project'
 
   const { $pocketBase } = useNuxtApp()
@@ -12,7 +10,6 @@
   const { rememberEmail } = usePremiumSignInStorage()
 
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
-  const isKeySignInPending = ref(false)
   const supportHref = computed(
     () => `mailto:${project.email}?subject=${encodeURIComponent(t('pages.premium.signIn.supportEmailSubject'))}`
   )
@@ -22,27 +19,6 @@
   }
 
   function onEmailSignedIn() {
-    rememberEmail($pocketBase.authStore.record?.email)
-    goToDashboard()
-  }
-
-  async function signInWithLicense(license: string) {
-    isKeySignInPending.value = true
-    try {
-      await $pocketBase.collection('users').authWithPassword(license, license)
-    } catch (error) {
-      isKeySignInPending.value = false
-
-      if (error instanceof ClientResponseError) {
-        toast.error(error.message)
-        return
-      }
-
-      console.error(error)
-      toast.error(t('toasts.authFailed'))
-      return
-    }
-
     rememberEmail($pocketBase.authStore.record?.email)
     goToDashboard()
   }
@@ -68,16 +44,9 @@
   )
 
   onNuxtReady(async () => {
-    const license = getSingleQueryValue(route.query.license)
-
     if (route.query.authFailed) toast.info(t('toasts.authFailed'))
 
-    if (await consumeSignInLink()) return
-
-    if (license) {
-      if ($pocketBase.authStore.isValid) $pocketBase.authStore.clear()
-      signInWithLicense(license)
-    }
+    await consumeSignInLink()
   })
 
   useSeoMeta({
@@ -108,12 +77,10 @@
       </PageHeader>
 
       <div class="mt-8">
-        <fieldset :disabled="isKeySignInPending">
-          <PremiumEmailCodeSignIn
-            ref="emailSignIn"
-            @signed-in="onEmailSignedIn"
-          />
-        </fieldset>
+        <PremiumEmailCodeSignIn
+          ref="emailSignIn"
+          @signed-in="onEmailSignedIn"
+        />
 
         <p class="mt-6 text-center text-sm text-base-content">
           {{ $t('pages.premium.signIn.notMember') }}

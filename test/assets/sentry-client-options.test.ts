@@ -273,7 +273,7 @@ describe('Sentry client options', () => {
       })
     })
 
-    it('removes the code and the license key from every field, without touching the original', () => {
+    it('removes the code from every field, without touching the original', () => {
       const extra: Record<string, unknown> = { href: link }
       extra.self = extra
       const event = {
@@ -289,9 +289,7 @@ describe('Sentry client options', () => {
         },
         urls: [
           'https://r34.app/premium/sign-in#otpId=abc123&otp=123456',
-          'https://r34.app/premium/sign-in?%6FtpId=enc-id&%6Ftp=654321',
-          'https://r34.app/premium/sign-in?%6Cicense=SHOP2-ENC',
-          'https://r34.app/premium/sign-in?license=SHOP2-KEY'
+          'https://r34.app/premium/sign-in?%6FtpId=enc-id&%6Ftp=654321'
         ],
         breadcrumbs: [{ category: 'navigation', data: { from: link, to: '/premium/sign-in', otp: '999999' } }],
         contexts: { trace: { data: { 'http.target': '/premium/sign-in?otpId=abc123&otp=123456' } } }
@@ -301,7 +299,7 @@ describe('Sentry client options', () => {
 
       // The cycle is kept, so compare without it
       const serialized = JSON.stringify(scrubbed, (key, value) => (key === 'self' ? undefined : value))
-      for (const secret of ['123456', '654321', '999999', 'abc123', 'enc-id', 'SHOP2-KEY', 'SHOP2-ENC']) {
+      for (const secret of ['123456', '654321', '999999', 'abc123', 'enc-id']) {
         expect(serialized).not.toContain(secret)
       }
       expect(serialized).toContain('utm')

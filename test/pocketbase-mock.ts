@@ -136,11 +136,6 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
 
     state.requests.push(requestKey)
 
-    if (requestUrl.pathname === '/api/collections/users/auth-with-password') {
-      await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
-      return
-    }
-
     if (requestUrl.pathname === '/api/collections/users/request-otp') {
       state.otp.requestBodies.push(request.postDataJSON() as Record<string, unknown>)
 
