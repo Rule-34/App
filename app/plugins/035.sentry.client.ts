@@ -57,7 +57,7 @@ export default defineNuxtPlugin({
           ])
 
           // Replay records the page URL when it starts and can't scrub it afterwards: start Sentry once the sign-in page
-          // has stripped the code from the URL.
+          // has stripped the code (or a refused `?license=` key) from the URL.
           await until(router.currentRoute).toMatch(() => !hasSignInCodeInUrl(window.location.href))
 
           Sentry.init(
