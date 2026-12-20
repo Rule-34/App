@@ -4,13 +4,16 @@ export function useLocalState<T>(key: string, initialValue: T) {
   const state = useState<T>(key, () => initialValue)
   const isStateHydrated = useState<boolean>(`${key}-is-hydrated`, () => false)
 
-  const localStorage = useLocalStorage(key, initialValue, {
-    writeDefaults: false,
-    listenToStorageChanges: false
-  })
+  let hasStoredValue = false
 
-  // Set state from localStorage
-  const hasStoredValue = import.meta.client && globalThis.localStorage.getItem(key) !== null
+  const storedValue = useLocalStorage(key, initialValue, {
+    writeDefaults: false,
+    listenToStorageChanges: false,
+    mergeDefaults: (value) => {
+      hasStoredValue = true
+      return value
+    }
+  })
 
   if (
     //
@@ -18,7 +21,7 @@ export function useLocalState<T>(key: string, initialValue: T) {
     !isStateHydrated.value &&
     hasStoredValue
   ) {
-    state.value = localStorage.value
+    state.value = storedValue.value
 
     isStateHydrated.value = true
   }
@@ -26,7 +29,7 @@ export function useLocalState<T>(key: string, initialValue: T) {
   // Watch state and update localStorage if it changes
   // TODO: optimally, only one watch should be used for any number of useLocalState calls
   watch(state, (newValue) => {
-    localStorage.value = newValue
+    storedValue.value = newValue
   })
 
   return state

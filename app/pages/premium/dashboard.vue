@@ -10,7 +10,7 @@
     TagIcon
   } from '@heroicons/vue/24/solid'
   import type { Platform } from '~/types/enums/Platform'
-  import { detectPlatform, PLATFORM_URLS } from '~/types/enums/Platform'
+  import { PLATFORM_URLS, resolvePurchasePlatform } from '~/types/enums/Platform'
   import { project } from '~~/config/project'
 
   const { $pocketBase } = useNuxtApp()
@@ -19,8 +19,9 @@
   const { t } = useI18n()
   const { toast } = useLazyToast()
 
-  const { email, license, isPremium } = useUserData()
+  const { email, license, isPremium, billingSource, emailStatus } = useUserData()
   const { deleteCloudData, deleteAccount } = usePremiumCloudSync()
+  const { forgetSignIn } = usePremiumSignInStorage()
 
   const discordOauthUrl = computed(() => {
     const { clientId, redirectUri } = project.discordOauth
@@ -65,16 +66,20 @@
   async function signOut() {
     // Log out from pocketbase
     $pocketBase.authStore.clear()
+    forgetSignIn()
 
     window.location.href = localePath('/premium/sign-in')
   }
 
-  const platformOfPurchase = computed<Platform | undefined>(() => detectPlatform(license.value))
+  const platformOfPurchase = computed<Platform | undefined>(() =>
+    resolvePurchasePlatform(billingSource.value, license.value)
+  )
   const cancellationSupportEmailHref = computed(() => {
     const subject = t('pages.premium.dashboard.cancellationSupportEmailSubject')
     const body = t('pages.premium.dashboard.cancellationSupportEmailBody', {
       email: email.value || '?',
-      license: license.value || '?'
+      license: license.value || '?',
+      id: $pocketBase.authStore.record?.id || '?'
     })
 
     return `mailto:${project.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
@@ -129,13 +134,41 @@
     }
 
     if (await deleteAccount()) {
+      forgetSignIn()
       window.location.href = localePath('/premium')
     }
   }
 
+  const undeliverableEmailStatuses = new Set(['suppressed', 'bounced', 'unreachable'])
+
   onNuxtReady(() => {
+    if (!import.meta.client) {
+      return
+    }
+
+    if (email.value && undeliverableEmailStatuses.has(emailStatus.value ?? '')) {
+      const supportHref = `mailto:${project.email}?subject=${encodeURIComponent(t('pages.premium.signIn.supportEmailSubject'))}`
+
+      void toast.warning(t('pages.premium.dashboard.emailUndeliverableTitle'), {
+        id: 'email-undeliverable',
+        description: t('pages.premium.dashboard.emailUndeliverableText', { email: email.value }),
+        duration: Number.POSITIVE_INFINITY,
+        classes: {
+          toast: 'flex-wrap! items-start!',
+          content: 'flex-1! min-w-0! basis-[calc(100%-2rem)]!',
+          actionButton: 'mt-2! ml-6! h-8! px-3!'
+        },
+        action: {
+          label: t('pages.premium.dashboard.contactSupport'),
+          onClick: () => {
+            window.location.href = supportHref
+          }
+        }
+      })
+    }
+
     // --- Event Tracking: user subscribed --- >
-    if (!import.meta.client || !isInitialLogin.value) {
+    if (!isInitialLogin.value) {
       return
     }
 

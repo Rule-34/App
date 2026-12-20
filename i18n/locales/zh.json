@@ -167,11 +167,27 @@
         "seoTitle": "登录",
         "seoDescription": "登录 {name}。",
         "pageTitle": "登录",
-        "licenseLabel": "许可证",
-        "forgotLicense": "忘记许可证？",
         "signInButton": "登录",
         "notMember": "还不是高级会员？",
-        "subscribeNow": "立即订阅"
+        "subscribeNow": "立即订阅",
+        "emailLabel": "电子邮件",
+        "sendCode": "通过电子邮件发送登录码",
+        "codeSent": "如果 {email} 拥有高级会员，我们已发送一个 6 位数验证码。可能需要一分钟。",
+        "linkLanding": "点击“登录”以完成登录。",
+        "changeEmail": "更改",
+        "codeLabel": "6 位数验证码",
+        "codeHelp": "输入或粘贴最新邮件中的验证码。",
+        "resendIn": "{seconds} 秒后可重新发送",
+        "resend": "发送新验证码",
+        "newCodeSent": "我们已发送新的验证码。请使用最新的邮件。",
+        "supportEmailSubject": "高级会员登录求助",
+        "errorPrefix": "错误：",
+        "invalidEmail": "请输入有效的电子邮件地址。",
+        "wrongCode": "验证码无效。请使用最新邮件中的验证码，或获取新的验证码。",
+        "tooManyTries": "尝试次数过多。请等待几分钟后再获取新的验证码。",
+        "waitBeforeResend": "请等待一分钟后再请求新的验证码。",
+        "networkError": "无法连接服务器。请检查网络连接后重试。",
+        "licenseNotice": "我们已将许可证密钥登录改为邮箱登录。输入您的邮箱，我们会发送登录验证码。"
       },
       "dashboard": {
         "seoTitle": "高级仪表板",
@@ -204,7 +220,9 @@
         "billingDescription": "需要取消、更新付款或查找购买记录？请打开你购买 Premium 的平台。",
         "cancelOrManageSubscription": "取消或管理订阅",
         "cancellationSupportEmailSubject": "帮助取消我的 Premium 订阅",
-        "cancellationSupportEmailBody": "你好，我需要帮助取消或管理我的 Premium 订阅。\n\n账户邮箱：{email}\n许可证：{license}"
+        "cancellationSupportEmailBody": "你好，我需要帮助取消或管理我的 Premium 订阅。\n\n账户邮箱：{email}\n许可证：{license}\n账户 ID：{id}",
+        "emailUndeliverableTitle": "我们无法向您发送邮件",
+        "emailUndeliverableText": "我们发往 {email} 的邮件无法送达。请联系支持人员更改账户邮箱。"
       },
       "tagCollectionsPage": {
         "seoTitle": "标签集合",

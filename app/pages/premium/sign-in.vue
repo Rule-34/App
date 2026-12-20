@@ -1,57 +1,75 @@
 <script lang="ts" setup>
-  import { ClientResponseError } from 'pocketbase'
   import { project } from '~~/config/project'
+  import { isLicenseParamName, isSignInSecretName } from '~/assets/js/sign-in-code'
 
   const { $pocketBase } = useNuxtApp()
   const localePath = useLocalePath()
+  const router = useRouter()
+  const route = useRoute()
   const { t } = useI18n()
   const { toast } = useLazyToast()
+  const { rememberEmail } = usePremiumSignInStorage()
 
-  const formData = shallowRef({
-    password: ''
-  })
+  const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
+  const licenseNotice = ref(false)
+  const supportHref = computed(
+    () => `mailto:${project.email}?subject=${encodeURIComponent(t('pages.premium.signIn.supportEmailSubject'))}`
+  )
 
-  async function onSubmit() {
-    const password = formData.value.password
-
-    if (!password) {
-      return
-    }
-
-    // Authenticate to pocketbase
-    try {
-      await $pocketBase.collection('users').authWithPassword(password, password)
-    } catch (error) {
-      if (error instanceof ClientResponseError) {
-        toast.error(error.message)
-        return
-      }
-
-      console.error(error)
-      toast.error(t('toasts.authFailed'))
-      return
-    }
-
+  const goToDashboard = () => {
     window.location.href = localePath({ path: '/premium/dashboard', query: { initialLogin: 'true' } })
   }
 
-  onNuxtReady(() => {
-    const route = useRoute()
-    const license = Array.isArray(route.query.license) ? route.query.license[0] : route.query.license
+  function onEmailSignedIn() {
+    rememberEmail($pocketBase.authStore.record?.email)
+    goToDashboard()
+  }
 
-    if (route.query.authFailed) {
-      toast.info(t('toasts.authFailed'))
+  function hasSecretParams() {
+    const hashKeys = new URLSearchParams(route.hash.replace(/^#/, '')).keys()
+
+    return (
+      Object.keys(route.query).some((key) => isSignInSecretName(key)) ||
+      [...hashKeys].some((key) => isSignInSecretName(key))
+    )
+  }
+
+  function hasLicenseParam() {
+    const hashKeys = new URLSearchParams(route.hash.replace(/^#/, '')).keys()
+
+    return (
+      Object.keys(route.query).some((key) => isLicenseParamName(key)) ||
+      [...hashKeys].some((key) => isLicenseParamName(key))
+    )
+  }
+
+  async function consumeSignInLink() {
+    const link = readSignInCodeLink(route)
+
+    if (hasLicenseParam()) licenseNotice.value = true
+
+    if (hasSignInCodeLink(route) || hasSecretParams()) {
+      const query = Object.fromEntries(Object.entries(route.query).filter(([key]) => !isSignInSecretName(key)))
+
+      await router.replace({ query, hash: '' }).catch(console.error)
     }
 
-    if (typeof license === 'string' && license) {
-      if ($pocketBase.authStore.isValid) {
-        $pocketBase.authStore.clear()
-      }
+    if (link) emailSignIn.value?.startFromLink(link.otpId, link.otp)
 
-      formData.value.password = license
+    return Boolean(link)
+  }
 
-      onSubmit()
+  watch(
+    () => route.fullPath,
+    () => {
+      if (hasSignInCodeLink(route) || hasSecretParams()) consumeSignInLink()
     }
+  )
+
+  onNuxtReady(async () => {
+    if (route.query.authFailed) toast.info(t('toasts.authFailed'))
+
+    await consumeSignInLink()
   })
 
   useSeoMeta({
@@ -75,86 +93,46 @@
 </script>
 
 <template>
-  <main class="container mx-auto max-w-3xl flex-1 px-4 py-4 sm:px-6 lg:px-8">
-    <!-- -->
+  <main class="container mx-auto flex flex-1 flex-col px-4 pt-12 pb-8 md:px-6 md:pt-20 lg:px-8 lg:pt-24">
+    <section class="mx-auto w-full max-w-sm">
+      <PageHeader class="text-center">
+        <template #title>{{ $t('pages.premium.signIn.pageTitle') }}</template>
+      </PageHeader>
 
-    <!-- Sign in -->
-    <section class="-mt-12 flex min-h-full flex-1 flex-col justify-center px-6 py-12 lg:px-8">
-      <div class="sm:mx-auto sm:w-full sm:max-w-sm">
-        <PageHeader class="text-center">
-          <template #title>{{ $t('pages.premium.signIn.pageTitle') }}</template>
-        </PageHeader>
-      </div>
-
-      <div class="mt-24 sm:mx-auto sm:w-full sm:max-w-sm">
-        <form
-          class="space-y-6"
-          @submit.prevent="onSubmit"
+      <div class="mt-8">
+        <p
+          v-if="licenseNotice"
+          role="status"
+          class="mb-4 rounded-lg border border-base-content/15 bg-base-content/5 px-4 py-3 text-sm text-base-content/80"
         >
-          <div>
-            <!-- License key-->
-            <div class="flex items-center justify-between">
-              <label
-                class="block text-sm leading-6 font-medium text-base-content-highlight"
-                for="license"
-              >
-                {{ $t('pages.premium.signIn.licenseLabel') }}
-              </label>
-              <div class="text-sm">
-                <NuxtLink
-                  :href="localePath('/premium/forgot-password')"
-                  class="font-semibold hover:hover-text-util focus-visible:focus-outline-util"
-                  rel="noopener"
-                >
-                  {{ $t('pages.premium.signIn.forgotLicense') }}
-                </NuxtLink>
-              </div>
-            </div>
+          {{ $t('pages.premium.signIn.licenseNotice') }}
+        </p>
 
-            <div class="mt-2">
-              <!-- Fake username for password autofill -->
-              <input
-                id="username"
-                autocomplete="username"
-                name="username"
-                style="display: none"
-                type="text"
-                value="_"
-              />
+        <PremiumEmailCodeSignIn
+          ref="emailSignIn"
+          @signed-in="onEmailSignedIn"
+        />
 
-              <input
-                id="license"
-                v-model.trim="formData.password"
-                autocomplete="current-password"
-                class="block w-full rounded-md border-0 bg-transparent py-1.5 text-base-content-highlight shadow-xs ring-1 ring-base-0/20 ring-inset focus-visible:focus-outline-util sm:text-sm sm:leading-6"
-                name="password"
-                required
-                type="password"
-              />
-            </div>
-          </div>
-
-          <div>
-            <button
-              class="flex w-full justify-center rounded-md bg-primary-500 px-3 py-1.5 text-sm leading-6 font-semibold text-base-content-highlight shadow-xs hover:bg-primary-400 hover:hover-text-util focus-visible:focus-outline-util"
-              type="submit"
-            >
-              {{ $t('pages.premium.signIn.signInButton') }}
-            </button>
-          </div>
-        </form>
-
-        <p class="mt-10 text-center text-sm">
+        <p class="mt-6 text-center text-sm text-base-content">
           {{ $t('pages.premium.signIn.notMember') }}
 
           {{ ' ' }}
 
           <NuxtLink
             :href="localePath('/premium')"
-            class="leading-6 font-semibold text-primary-400 hover:text-primary-300 focus-visible:focus-outline-util"
+            class="font-semibold text-primary-400 underline-offset-4 hover:text-primary-300 hover:underline focus-visible:focus-outline-util"
           >
             {{ $t('pages.premium.signIn.subscribeNow') }}
           </NuxtLink>
+        </p>
+
+        <p class="mt-2 text-center text-sm">
+          <a
+            :href="supportHref"
+            class="inline-flex min-h-11 items-center rounded-md px-2 text-sm text-base-content/60 underline-offset-4 transition-colors hover:text-base-content hover:underline focus-visible:focus-outline-util"
+          >
+            {{ $t('pages.premium.dashboard.contactSupport') }}
+          </a>
         </p>
       </div>
     </section>

@@ -22,6 +22,7 @@ function readImageSource(page: TrackedPage, testId: string) {
 }
 
 function readStoredSetting(page: TrackedPage, key: string) {
+  // eslint-disable-next-line no-restricted-properties -- Playwright page.evaluate runs in the browser outside Vue
   return page.evaluate((storageKey) => window.localStorage.getItem(storageKey), key)
 }
 

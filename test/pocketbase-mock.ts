@@ -12,14 +12,19 @@ export const authRecord = {
   id: 'test-user',
   email: 'test@example.com',
   username: 'test-user',
+  verified: true,
   subscription_expires_at: '2099-12-31T00:00:00.000Z'
 }
 
-export async function addPocketBaseAuthCookie(page: Page, appUrl: string) {
+export async function addPocketBaseAuthCookie(
+  page: Page,
+  appUrl: string,
+  record: Record<string, unknown> = authRecord
+) {
   const cookieValue = encodeURIComponent(
     JSON.stringify({
       token: validPocketbaseToken,
-      model: authRecord
+      model: record
     })
   )
 
@@ -32,6 +37,7 @@ export async function addPocketBaseAuthCookie(page: Page, appUrl: string) {
   ])
   await page.addInitScript((value) => {
     document.cookie = `pb_auth=${value}; path=/; SameSite=Strict`
+    // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
     window.localStorage.setItem(
       'pocketbase_auth',
       JSON.stringify(JSON.parse(decodeURIComponent(value)) as { token: string; model: unknown })
@@ -77,6 +83,7 @@ export async function signInAsPremiumUser(page: Page, via: 'cookie' | 'localStor
   }
 
   await page.addInitScript(
+    // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
     (value) => window.localStorage.setItem('pocketbase_auth', decodeURIComponent(value)),
     authValue
   )
@@ -85,6 +92,7 @@ export async function signInAsPremiumUser(page: Page, via: 'cookie' | 'localStor
 type PocketBaseRecord = Record<string, unknown> & { id: string }
 
 export type PocketBaseMockState = {
+  authRecord: Record<string, unknown>
   requests: string[]
   savedPostSummaries: ISimplePocketbasePost[]
   savedPostRecords: IPocketbasePost[]
@@ -93,10 +101,20 @@ export type PocketBaseMockState = {
   blockListRecords: PocketBaseRecord[]
   delaySavedPostSummariesMs: number
   delaySavedPostMutationMs: number
+  otp: {
+    code: string
+    issuedIds: string[]
+    requestStatus: number
+    authStatus?: number
+    requestBodies: Record<string, unknown>[]
+    authBodies: Record<string, unknown>[]
+    authVia: (string | null)[]
+  }
 }
 
 export function createPocketBaseMockState(overrides: Partial<PocketBaseMockState> = {}): PocketBaseMockState {
   return {
+    authRecord,
     requests: [],
     savedPostSummaries: [],
     savedPostRecords: [],
@@ -105,6 +123,7 @@ export function createPocketBaseMockState(overrides: Partial<PocketBaseMockState
     blockListRecords: [],
     delaySavedPostSummariesMs: 0,
     delaySavedPostMutationMs: 0,
+    otp: { code: '123456', issuedIds: [], requestStatus: 200, requestBodies: [], authBodies: [], authVia: [] },
     ...overrides
   }
 }
@@ -117,13 +136,44 @@ export async function mockPocketBase(page: Page, state: PocketBaseMockState) {
 
     state.requests.push(requestKey)
 
-    if (requestUrl.pathname === '/api/collections/users/auth-with-password') {
-      await fulfillJson(route, { token: validPocketbaseToken, record: authRecord })
+    if (requestUrl.pathname === '/api/collections/users/request-otp') {
+      state.otp.requestBodies.push(request.postDataJSON() as Record<string, unknown>)
+
+      if (state.otp.requestStatus !== 200) {
+        await fulfillJson(route, { message: 'Mock OTP request error' }, state.otp.requestStatus)
+        return
+      }
+
+      const otpId = `otp-${state.otp.issuedIds.length + 1}`
+      state.otp.issuedIds.push(otpId)
+      await fulfillJson(route, { otpId })
+      return
+    }
+
+    if (requestUrl.pathname === '/api/collections/users/auth-with-otp') {
+      const body = request.postDataJSON() as { otpId?: string; password?: string }
+      state.otp.authBodies.push(body)
+      state.otp.authVia.push(requestUrl.searchParams.get('via'))
+
+      if (state.otp.authStatus) {
+        await fulfillJson(route, { message: 'Mock OTP auth error' }, state.otp.authStatus)
+        return
+      }
+
+      // Only the newest code works with its own id (or a link's), and a wrong or expired code is the same 400
+      const isKnownId = body.otpId === state.otp.issuedIds.at(-1) || body.otpId === 'link-otp'
+
+      if (isKnownId && body.password === state.otp.code) {
+        await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
+        return
+      }
+
+      await fulfillJson(route, { message: 'Failed to authenticate.' }, 400)
       return
     }
 
     if (requestUrl.pathname === '/api/collections/users/auth-refresh') {
-      await fulfillJson(route, { token: validPocketbaseToken, record: authRecord })
+      await fulfillJson(route, { token: validPocketbaseToken, record: state.authRecord })
       return
     }
 

@@ -18,19 +18,6 @@ describe('Premium cloud flows', async () => {
 
   const createTrackedPage = useTrackedPageFactory()
 
-  it('signs in from a license link and lands on the Premium dashboard experience', async () => {
-    const page = await createTrackedPage()
-    const pocketBase = createPocketBaseMockState()
-
-    await mockPocketBase(page, pocketBase)
-    await page.goto(url('/premium/sign-in?license=test-license'), { waitUntil: 'domcontentloaded' })
-
-    await page.waitForURL(/\/premium\/dashboard\?initialLogin=true/, { timeout: 10000 })
-    await page.getByRole('heading', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 10000 })
-
-    expect(pocketBase.requests).toContain('POST /api/collections/users/auth-with-password')
-  }, 20000)
-
   it('uses cloud saved-post state without writing Premium saved summaries to localStorage', async () => {
     const page = await createTrackedPage()
     const pocketBase = createPocketBaseMockState({
@@ -63,6 +50,7 @@ describe('Premium cloud flows', async () => {
       )
 
     const premiumLocalStorageKeys = await page.evaluate(() =>
+      // eslint-disable-next-line no-restricted-properties -- Playwright page.evaluate runs in the browser outside Vue
       Object.keys(window.localStorage).filter(
         (key) =>
           key.startsWith('pocketbase-savedPostList') ||
@@ -157,6 +145,7 @@ describe('Premium cloud flows', async () => {
     })
 
     await page.addInitScript(() => {
+      // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
       window.localStorage.setItem('user-selectedList', 'custom')
     })
     await mockPocketBase(page, pocketBase)

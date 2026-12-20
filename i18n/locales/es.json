@@ -167,11 +167,27 @@
         "seoTitle": "Iniciar sesión",
         "seoDescription": "Inicia sesión en {name}.",
         "pageTitle": "Iniciar sesión",
-        "licenseLabel": "Licencia",
-        "forgotLicense": "¿Olvidaste tu licencia?",
         "signInButton": "Iniciar sesión",
         "notMember": "¿No eres miembro Premium?",
-        "subscribeNow": "Suscríbete ahora"
+        "subscribeNow": "Suscríbete ahora",
+        "emailLabel": "Correo electrónico",
+        "sendCode": "Envíame un código de acceso",
+        "codeSent": "Si {email} tiene Premium, te hemos enviado un código de 6 dígitos. Puede tardar un minuto.",
+        "linkLanding": "Pulsa Iniciar sesión para terminar.",
+        "changeEmail": "Cambiar",
+        "codeLabel": "Código de 6 dígitos",
+        "codeHelp": "Escribe o pega el código del correo más reciente.",
+        "resendIn": "Enviar un código nuevo en {seconds} s",
+        "resend": "Enviar un código nuevo",
+        "newCodeSent": "Te hemos enviado un código nuevo. Usa el correo más reciente.",
+        "supportEmailSubject": "Ayuda para iniciar sesión en Premium",
+        "errorPrefix": "Error:",
+        "invalidEmail": "Introduce un correo electrónico válido.",
+        "wrongCode": "Ese código no ha funcionado. Usa el código del correo más reciente o pide uno nuevo.",
+        "tooManyTries": "Demasiados intentos. Espera unos minutos y luego pide un código nuevo.",
+        "waitBeforeResend": "Espera un minuto antes de pedir otro código.",
+        "networkError": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+        "licenseNotice": "Hemos pasado de claves de licencia a iniciar sesión con el correo. Escribe tu correo y te enviaremos un código de acceso."
       },
       "dashboard": {
         "seoTitle": "Panel Premium",
@@ -204,7 +220,9 @@
         "billingDescription": "¿Necesitas cancelar, actualizar el pago o encontrar tu compra? Abre la plataforma donde compraste Premium.",
         "cancelOrManageSubscription": "Cancelar o gestionar suscripción",
         "cancellationSupportEmailSubject": "Ayuda para cancelar mi suscripción Premium",
-        "cancellationSupportEmailBody": "Hola, necesito ayuda para cancelar o gestionar mi suscripción Premium.\n\nCorreo de la cuenta: {email}\nLicencia: {license}"
+        "cancellationSupportEmailBody": "Hola, necesito ayuda para cancelar o gestionar mi suscripción Premium.\n\nCorreo de la cuenta: {email}\nLicencia: {license}\nID de la cuenta: {id}",
+        "emailUndeliverableTitle": "No podemos enviarte correos",
+        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta."
       },
       "tagCollectionsPage": {
         "seoTitle": "Colecciones de etiquetas",

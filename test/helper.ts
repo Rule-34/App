@@ -79,6 +79,7 @@ export function collectConsoleProblems(page: TrackedPage) {
 /** Writes `localStorage` before any page script runs, like a returning visitor. */
 export function seedLocalStorage(page: TrackedPage, entries: Record<string, string>) {
   return page.addInitScript((values) => {
+    // eslint-disable-next-line no-restricted-properties -- Playwright browser init script runs outside Vue
     for (const [key, value] of Object.entries(values)) window.localStorage.setItem(key, value)
   }, entries)
 }

@@ -1,9 +1,9 @@
-export default defineNuxtRouteMiddleware((to) => {
+export default defineNuxtRouteMiddleware((to, from) => {
   const { $pocketBase } = useNuxtApp()
   const localePath = useLocalePath()
 
-  // Skip if license query is set
-  if (to.query.license) {
+  // Skip for sign-in links: they sign in as the link's user. `from` too: the sign-in page strips the code from the URL.
+  if (hasSignInCodeLink(to) || hasSignInCodeLink(from)) {
     return
   }
 

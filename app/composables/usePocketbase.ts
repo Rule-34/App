@@ -4,6 +4,8 @@ export default function () {
   const email = useState<string | null>('pocketbase-email', () => null)
   const license = useState<string | null>('pocketbase-license', () => null)
   const subscription_expires_at = useState<string | null>('pocketbase-subscription_expires_at', () => null)
+  const billing_source = useState<string | null>('pocketbase-billing_source', () => null)
+  const email_status = useState<string | null>('pocketbase-email_status', () => null)
 
   const authModel = $pocketBase.authStore.model
 
@@ -12,11 +14,15 @@ export default function () {
     email.value = authModel.email
     license.value = authModel.username
     subscription_expires_at.value = authModel.subscription_expires_at
+    billing_source.value = authModel.billing_source || null
+    email_status.value = authModel.email_status || null
   }
 
   return {
     email,
     license,
-    subscription_expires_at
+    subscription_expires_at,
+    billing_source,
+    email_status
   }
 }

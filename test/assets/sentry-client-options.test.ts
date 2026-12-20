@@ -7,6 +7,7 @@ import {
   isSafariNativeTrackMenuError,
   isUnknownOrExtensionError
 } from '../../sentry.client.options'
+import { scrubDeep } from '../../app/assets/js/sign-in-code'
 
 describe('Sentry client options', () => {
   const mockSentry = {
@@ -255,6 +256,68 @@ describe('Sentry client options', () => {
       const result = beforeSend(event)
 
       expect(result).toBeNull()
+    })
+  })
+
+  describe('sign-in code scrubbing', () => {
+    const link = 'https://r34.app/premium/sign-in?otpId=abc123&otp=123456&utm=x'
+
+    it('wires the scrubber into breadcrumbs, events and replay', () => {
+      const options = buildSentryClientInitOptions({ dsn: 'https://example.com/1', Sentry: mockSentry })
+      const integrations = (options.integrations as (defaults: unknown[]) => { name: string; options?: unknown }[])([])
+
+      expect(options.beforeBreadcrumb).toBe(scrubDeep)
+      expect(integrations.map((integration) => integration.name)).toContain('ScrubSignInCode')
+      expect(integrations.find((integration) => integration.name === 'Replay')?.options).toMatchObject({
+        beforeAddRecordingEvent: scrubDeep
+      })
+    })
+
+    it('removes the code and the license key from every field, without touching the original', () => {
+      const extra: Record<string, unknown> = { href: link, '%6Cicense': 'SHOP2-ENC-FIELD' }
+      extra.self = extra
+      const event = {
+        extra,
+        transaction: '/premium/sign-in?otpId=abc123&otp=123456',
+        request: {
+          url: link,
+          query_string: [
+            ['otpId', 'abc123'],
+            ['otp', '123456'],
+            ['%6Cicense', 'SHOP2-ENC-PAIR'],
+            ['utm', 'x']
+          ]
+        },
+        urls: [
+          'https://r34.app/premium/sign-in#otpId=abc123&otp=123456',
+          'https://r34.app/premium/sign-in?%6FtpId=enc-id&%6Ftp=654321',
+          'https://r34.app/premium/sign-in?%6Cicense=SHOP2-ENC',
+          'https://r34.app/premium/sign-in?license=SHOP2-KEY'
+        ],
+        breadcrumbs: [{ category: 'navigation', data: { from: link, to: '/premium/sign-in', otp: '999999' } }],
+        contexts: { trace: { data: { 'http.target': '/premium/sign-in?otpId=abc123&otp=123456' } } }
+      }
+
+      const scrubbed = scrubDeep(event as unknown as Sentry.Event)
+
+      // The cycle is kept, so compare without it
+      const serialized = JSON.stringify(scrubbed, (key, value) => (key === 'self' ? undefined : value))
+      for (const secret of [
+        '123456',
+        '654321',
+        '999999',
+        'abc123',
+        'enc-id',
+        'SHOP2-KEY',
+        'SHOP2-ENC',
+        'SHOP2-ENC-FIELD',
+        'SHOP2-ENC-PAIR'
+      ]) {
+        expect(serialized).not.toContain(secret)
+      }
+      expect(serialized).toContain('utm')
+      expect(extra.href).toBe(link)
+      expect(extra['%6Cicense']).toBe('SHOP2-ENC-FIELD')
     })
   })
 })

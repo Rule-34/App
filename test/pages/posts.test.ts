@@ -1410,6 +1410,7 @@ describe('/', async () => {
       await page.getByTestId(`safebooru.org-${mockPostsPage0.data[0].id}`).first().waitFor({ state: 'visible' })
 
       await page.evaluate(() => {
+        // eslint-disable-next-line no-restricted-properties -- Playwright page.evaluate runs in the browser outside Vue
         window.localStorage.removeItem('settings-pageHistory')
       })
 
@@ -1437,6 +1438,7 @@ describe('/', async () => {
 
       await page.waitForFunction(
         (pageValue) => {
+          // eslint-disable-next-line no-restricted-globals -- Playwright page.waitForFunction runs in the browser outside Vue
           const history = JSON.parse(localStorage.getItem('settings-pageHistory') ?? '[]') as Array<{ path?: string }>
 
           const tagEntries = history.filter(
@@ -1449,6 +1451,7 @@ describe('/', async () => {
         { timeout: 10000 }
       )
 
+      // eslint-disable-next-line no-restricted-globals -- Playwright page.evaluate runs in the browser outside Vue
       const history = await page.evaluate(() => JSON.parse(localStorage.getItem('settings-pageHistory') ?? '[]'))
       const tagEntries = history.filter(
         (entry: { path?: string }) =>

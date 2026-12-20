@@ -167,11 +167,27 @@
         "seoTitle": "Entrar",
         "seoDescription": "Entre no {name}.",
         "pageTitle": "Entrar",
-        "licenseLabel": "Licença",
-        "forgotLicense": "Esqueceu a licença?",
         "signInButton": "Entrar",
         "notMember": "Não é membro Premium?",
-        "subscribeNow": "Assine agora"
+        "subscribeNow": "Assine agora",
+        "emailLabel": "E-mail",
+        "sendCode": "Enviar código de acesso por e-mail",
+        "codeSent": "Se {email} tiver Premium, enviamos um código de 6 dígitos. Pode levar um minuto.",
+        "linkLanding": "Toque em Entrar para concluir.",
+        "changeEmail": "Alterar",
+        "codeLabel": "Código de 6 dígitos",
+        "codeHelp": "Digite ou cole o código do e-mail mais recente.",
+        "resendIn": "Enviar novo código em {seconds} s",
+        "resend": "Enviar novo código",
+        "newCodeSent": "Enviamos um novo código. Use o e-mail mais recente.",
+        "supportEmailSubject": "Ajuda para entrar no Premium",
+        "errorPrefix": "Erro:",
+        "invalidEmail": "Digite um e-mail válido.",
+        "wrongCode": "Esse código não funcionou. Use o código do e-mail mais recente ou peça um novo.",
+        "tooManyTries": "Muitas tentativas. Aguarde alguns minutos e peça um novo código.",
+        "waitBeforeResend": "Aguarde um minuto antes de pedir outro código.",
+        "networkError": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+        "licenseNotice": "Mudamos das chaves de licença para o login por e-mail. Digite seu e-mail e enviaremos um código de acesso."
       },
       "dashboard": {
         "seoTitle": "Painel Premium",
@@ -204,7 +220,9 @@
         "billingDescription": "Precisa cancelar, atualizar o pagamento ou encontrar a compra? Abra a plataforma onde comprou o Premium.",
         "cancelOrManageSubscription": "Cancelar ou gerir subscrição",
         "cancellationSupportEmailSubject": "Ajuda para cancelar a minha subscrição Premium",
-        "cancellationSupportEmailBody": "Olá, preciso de ajuda para cancelar ou gerir a minha subscrição Premium.\n\nEmail da conta: {email}\nLicença: {license}"
+        "cancellationSupportEmailBody": "Olá, preciso de ajuda para cancelar ou gerir a minha subscrição Premium.\n\nEmail da conta: {email}\nLicença: {license}\nID da conta: {id}",
+        "emailUndeliverableTitle": "Não conseguimos enviar e-mails para você",
+        "emailUndeliverableText": "Nossos e-mails para {email} não chegam. Fale com o suporte para alterar o e-mail da conta."
       },
       "tagCollectionsPage": {
         "seoTitle": "Coleções de tags",

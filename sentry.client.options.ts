@@ -1,5 +1,6 @@
 import type * as Sentry from '@sentry/nuxt'
 import { project } from './config/project'
+import { scrubDeep } from './app/assets/js/sign-in-code'
 
 type SentryNuxtInitOptions = Parameters<typeof import('@sentry/nuxt').init>[0]
 
@@ -29,8 +30,12 @@ export function buildSentryClientInitOptions(params: {
         // Replay
         Sentry.replayIntegration({
           maskAllText: false,
-          unblock: ['svg']
+          unblock: ['svg'],
+          beforeAddRecordingEvent: scrubDeep
         }),
+
+        // Errors, transactions and replay events can carry the sign-in link's code
+        { name: 'ScrubSignInCode', processEvent: scrubDeep },
 
         // Drop errors which contain third-party frames (requires an application key).
         // This comes from Sentry core/browser and is re-exported by the Nuxt SDK.
@@ -73,6 +78,8 @@ export function buildSentryClientInitOptions(params: {
       // expects an ErrorEvent return type here, so we narrow accordingly.
       return event as Sentry.ErrorEvent
     },
+
+    beforeBreadcrumb: scrubDeep,
 
     denyUrls,
     ignoreErrors

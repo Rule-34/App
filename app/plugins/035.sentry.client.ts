@@ -1,7 +1,9 @@
 import { watch } from 'vue'
-import { defineNuxtPlugin, useRuntimeConfig } from '#imports'
+import { until, useEventListener } from '@vueuse/core'
+import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#imports'
 import { useInteractionDetector } from '~/composables/useInteractionDetector'
 import { useIdleTask } from '~/composables/useIdleTask'
+import { hasSignInCodeInUrl } from '~/assets/js/sign-in-code'
 
 /**
  * NOTE: This plugin intentionally mirrors the `@sentry/nuxt/module` client runtime plugin behavior,
@@ -21,6 +23,7 @@ export default defineNuxtPlugin({
 
     if (!dsn) return
 
+    const router = useRouter()
     const { hasInteracted } = useInteractionDetector()
     const { schedule } = useIdleTask()
 
@@ -53,11 +56,25 @@ export default defineNuxtPlugin({
             import('~~/sentry.client.options')
           ])
 
+          // Replay records the page URL when it starts and can't scrub it afterwards: start Sentry once the sign-in page
+          // has stripped the code (or a refused `?license=` key) from the URL.
+          await until(router.currentRoute).toMatch(() => !hasSignInCodeInUrl(window.location.href))
+
           Sentry.init(
             buildSentryClientInitOptions({
               dsn,
               Sentry
             })
+          )
+
+          // A code link pasted into the open tab only changes the fragment: stop Replay before its next snapshot
+          useEventListener(
+            window,
+            'popstate',
+            () => {
+              if (hasSignInCodeInUrl(window.location.href)) void Sentry.getReplay()?.stop()
+            },
+            { capture: true }
           )
 
           // NOTE: We intentionally do NOT install `@sentry/vue`'s `vueIntegration` here.

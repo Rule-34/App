@@ -167,11 +167,27 @@
         "seoTitle": "Masuk",
         "seoDescription": "Masuk ke {name}.",
         "pageTitle": "Masuk",
-        "licenseLabel": "Lisensi",
-        "forgotLicense": "Lupa lisensi?",
         "signInButton": "Masuk",
         "notMember": "Bukan anggota Premium?",
-        "subscribeNow": "Berlangganan sekarang"
+        "subscribeNow": "Berlangganan sekarang",
+        "emailLabel": "Email",
+        "sendCode": "Kirimi saya kode masuk",
+        "codeSent": "Jika {email} memiliki Premium, kami telah mengirim kode 6 digit. Mungkin perlu satu menit.",
+        "linkLanding": "Tekan Masuk untuk menyelesaikan.",
+        "changeEmail": "Ubah",
+        "codeLabel": "Kode 6 digit",
+        "codeHelp": "Ketik atau tempel kode dari email terbaru.",
+        "resendIn": "Kirim kode baru dalam {seconds} dtk",
+        "resend": "Kirim kode baru",
+        "newCodeSent": "Kami telah mengirim kode baru. Gunakan email terbaru.",
+        "supportEmailSubject": "Bantuan masuk ke Premium",
+        "errorPrefix": "Kesalahan:",
+        "invalidEmail": "Masukkan alamat email yang valid.",
+        "wrongCode": "Kode itu tidak berhasil. Gunakan kode dari email terbaru, atau minta kode baru.",
+        "tooManyTries": "Terlalu banyak percobaan. Tunggu beberapa menit, lalu minta kode baru.",
+        "waitBeforeResend": "Harap tunggu satu menit sebelum meminta kode lain.",
+        "networkError": "Tidak dapat terhubung ke server. Periksa koneksi Anda dan coba lagi.",
+        "licenseNotice": "Kami telah beralih dari kunci lisensi ke masuk dengan email. Masukkan email Anda dan kami akan mengirimkan kode masuk."
       },
       "dashboard": {
         "seoTitle": "Dasbor premium",
@@ -204,7 +220,9 @@
         "billingDescription": "Perlu membatalkan, memperbarui pembayaran, atau menemukan pembelian? Buka platform tempat Anda membeli Premium.",
         "cancelOrManageSubscription": "Batalkan atau kelola langganan",
         "cancellationSupportEmailSubject": "Bantuan membatalkan langganan Premium saya",
-        "cancellationSupportEmailBody": "Halo, saya perlu bantuan untuk membatalkan atau mengelola langganan Premium saya.\n\nEmail akun: {email}\nLisensi: {license}"
+        "cancellationSupportEmailBody": "Halo, saya perlu bantuan untuk membatalkan atau mengelola langganan Premium saya.\n\nEmail akun: {email}\nLisensi: {license}\nID akun: {id}",
+        "emailUndeliverableTitle": "Kami tidak dapat mengirim email kepada Anda",
+        "emailUndeliverableText": "Email kami ke {email} tidak sampai. Hubungi dukungan untuk mengganti email akun Anda."
       },
       "tagCollectionsPage": {
         "seoTitle": "Koleksi tanda",
