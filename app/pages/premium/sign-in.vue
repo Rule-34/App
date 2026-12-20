@@ -13,6 +13,9 @@
 
   const emailSignIn = useTemplateRef<{ startFromLink: (otpId: string, otp: string) => void }>('emailSignIn')
   const isKeySignInPending = ref(false)
+  const supportHref = computed(
+    () => `mailto:${project.email}?subject=${encodeURIComponent(t('pages.premium.signIn.supportEmailSubject'))}`
+  )
 
   const goToDashboard = () => {
     window.location.href = localePath({ path: '/premium/dashboard', query: { initialLogin: 'true' } })
@@ -123,6 +126,15 @@
           >
             {{ $t('pages.premium.signIn.subscribeNow') }}
           </NuxtLink>
+        </p>
+
+        <p class="mt-2 text-center text-sm">
+          <a
+            :href="supportHref"
+            class="inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-primary-400 underline-offset-4 transition-colors hover:text-primary-300 hover:underline focus-visible:focus-outline-util"
+          >
+            {{ $t('pages.premium.dashboard.contactSupport') }}
+          </a>
         </p>
       </div>
     </section>

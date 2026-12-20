@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { $fetch, setup, url } from '@nuxt/test-utils'
 import { defaultSetupConfig, useTrackedPageFactory, type TrackedPage } from '../helper'
 import { addPocketBaseAuthCookie, authRecord, createPocketBaseMockState, mockPocketBase } from '../pocketbase-mock'
+import { project } from '../../config/project'
 
 const dashboardUrl = /\/premium\/dashboard\?initialLogin=true/
 const signInButton = (page: TrackedPage) => page.getByRole('button', { name: 'Sign in', exact: true })
@@ -40,10 +41,17 @@ describe('Premium sign-in with an emailed code', async () => {
     expect(emailInput).toContain('autocomplete="email"')
     expect(emailInput).toContain('inputmode="email"')
     expect(html).not.toContain('type="password"')
+    expect(html).toContain(`href="mailto:${project.email}?subject=${encodeURIComponent('Help signing in to Premium')}"`)
   })
 
   it('signs in: email, a wrong code, then the right one pasted with a space', async () => {
     const { page, pocketBase } = await open()
+    const supportLink = page.getByRole('link', { name: 'Contact Support' })
+
+    await supportLink.waitFor({ state: 'visible' })
+    expect(await supportLink.getAttribute('href')).toBe(
+      `mailto:${project.email}?subject=${encodeURIComponent('Help signing in to Premium')}`
+    )
 
     await page.getByLabel('Email', { exact: true }).fill('  Test@Example.COM ')
     await page.getByRole('button', { name: 'Email me a sign-in code' }).click()
