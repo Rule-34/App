@@ -5,7 +5,7 @@ import { parsePushAdProviderMode } from '../../app/composables/useAdvertisements
 describe('push ad provider mode parsing', () => {
   it('accepts supported providers and falls back to random', () => {
     expect(parsePushAdProviderMode('evadav')).toBe('evadav')
-    expect(parsePushAdProviderMode('admaven')).toBe('admaven')
+    expect(parsePushAdProviderMode('admaven')).toBe('random')
     expect(parsePushAdProviderMode('adsterra')).toBe('adsterra')
     expect(parsePushAdProviderMode('random')).toBe('random')
     expect(parsePushAdProviderMode('unknown')).toBe('random')
