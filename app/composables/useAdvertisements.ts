@@ -31,7 +31,7 @@ export const popunderProviders = [
     key: 'hilltop',
     label: 'HilltopAds',
     id: 'https://yellowishgather.com/c.D/9v6/bW2/5aleSRW/Qj9SNojrA/zWMxTuk_zvNoiJ0S2kMgDBMux_OXTCMU3Z',
-    weight: 0.55
+    weight: 0.65
   },
   /**
    * Clickadu
@@ -42,7 +42,7 @@ export const popunderProviders = [
     key: 'clickadu',
     label: 'Clickadu',
     id: '/js/popunder2.js?v=10',
-    weight: 0.05
+    weight: 0.1
   },
   /**
    * AdMaven
@@ -71,7 +71,7 @@ export const popunderProviders = [
     key: 'profiton',
     label: 'Profiton',
     id: 'https://pb.burnetsasgmt.com/rjrr1lrmhPVU/140809',
-    weight: 0.25
+    weight: 0.1
   },
   /**
    * AdsTerra
@@ -156,12 +156,12 @@ export const pushAdProviders = [
    * Pros: Good CPM (~5.45)
    * Cons: Does not count visits well | Re-opens after closing
    */
-  {
-    key: 'admaven',
-    label: 'AdMaven',
-    id: 'https://dpjf9a2rbjbvp.cloudfront.net/?afjpd=1255040',
-    weight: 0.05
-  },
+  // {
+  //   key: 'admaven',
+  //   label: 'AdMaven',
+  //   id: 'https://dpjf9a2rbjbvp.cloudfront.net/?afjpd=1255040',
+  //   weight: 0.05
+  // },
   /**
    * AdsTerra
    * Pros: Good revenue
@@ -171,7 +171,7 @@ export const pushAdProviders = [
     key: 'adsterra',
     label: 'AdsTerra',
     id: 'https://biomanos.org/14/4222908c1f4cbb803a92284f2608eed3',
-    weight: 0.47
+    weight: 0.52
   }
 ] as const satisfies readonly { key: string; label: string; id: string; weight: number }[]
 
