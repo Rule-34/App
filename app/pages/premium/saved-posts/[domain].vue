@@ -620,7 +620,8 @@
   })
 
   useSeoMeta({
-    title: shortTitle
+    title: shortTitle,
+    robots: 'noindex, nofollow'
   })
 
   useSchemaOrg([

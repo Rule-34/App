@@ -217,7 +217,8 @@
   }
 
   useSeoMeta({
-    title: computed(() => t('pages.premium.additionalBoorusPage.seoTitle'))
+    title: computed(() => t('pages.premium.additionalBoorusPage.seoTitle')),
+    robots: 'noindex, nofollow'
   })
 
   useSchemaOrg([

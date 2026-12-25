@@ -422,7 +422,11 @@
       "descriptionBase": "流媒体和下载 {tags} 无尽色情视频、GIF 和图片",
       "descriptionVarious": "各种",
       "descriptionScoreOf": "得分为 {score}",
-      "descriptionEnding": "。 {name} 上的免费动漫无尽"
+      "descriptionEnding": "。 {name} 上的免费动漫无尽",
+      "sfwTagsTitle": "{tags} 图片",
+      "sfwTaggedMedia": "{tags} 图片、GIF 和视频",
+      "sfwDescriptionBase": "浏览和下载 {tags} 动漫图片、GIF 和视频",
+      "sfwDescriptionEnding": "。在 {name} 上免费浏览动漫艺术图库"
     }
   },
   "filters": {

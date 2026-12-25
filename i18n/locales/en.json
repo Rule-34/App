@@ -422,7 +422,11 @@
       "descriptionBase": "Stream and download {tags} Hentai porn videos, GIFs and images",
       "descriptionVarious": "various",
       "descriptionScoreOf": "with a score of {score}",
-      "descriptionEnding": ". Free anime hentai here on {name}"
+      "descriptionEnding": ". Free anime hentai here on {name}",
+      "sfwTagsTitle": "{tags} images",
+      "sfwTaggedMedia": "{tags} images, GIFs, and videos",
+      "sfwDescriptionBase": "Browse and download {tags} anime images, GIFs and videos",
+      "sfwDescriptionEnding": ". Free anime art gallery here on {name}"
     }
   },
   "filters": {

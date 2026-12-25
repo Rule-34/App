@@ -11,6 +11,8 @@ export interface Domain {
 
   type: BooruTypeObj
 
+  nsfw?: boolean
+
   config: DomainConfig | null
 
   isPremium: boolean

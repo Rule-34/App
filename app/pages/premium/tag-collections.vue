@@ -184,7 +184,8 @@
   }
 
   useSeoMeta({
-    title: computed(() => t('pages.premium.tagCollectionsPage.seoTitle'))
+    title: computed(() => t('pages.premium.tagCollectionsPage.seoTitle')),
+    robots: 'noindex, nofollow'
   })
 
   useSchemaOrg([

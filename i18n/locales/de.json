@@ -422,7 +422,11 @@
       "descriptionBase": "Streame und lade {tags} Hentai-Pornovideos, GIFs und Bilder",
       "descriptionVarious": "verschiedene",
       "descriptionScoreOf": "mit einem Score von {score}",
-      "descriptionEnding": ". Kostenloser Anime-Hentai hier auf {name}"
+      "descriptionEnding": ". Kostenloser Anime-Hentai hier auf {name}",
+      "sfwTagsTitle": "{tags} Bilder",
+      "sfwTaggedMedia": "{tags} Bilder, GIFs und Videos",
+      "sfwDescriptionBase": "Durchsuche und lade {tags} Anime-Bilder, GIFs und Videos",
+      "sfwDescriptionEnding": ". Kostenlose Anime-Kunstgalerie hier auf {name}"
     }
   },
   "filters": {

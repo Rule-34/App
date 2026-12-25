@@ -74,7 +74,8 @@
 
   useSeoMeta({
     title: computed(() => t('pages.premium.signIn.seoTitle')),
-    description: computed(() => t('pages.premium.signIn.seoDescription', { name: project.name }))
+    description: computed(() => t('pages.premium.signIn.seoDescription', { name: project.name })),
+    robots: 'noindex, nofollow'
   })
 
   useSchemaOrg([

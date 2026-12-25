@@ -75,9 +75,23 @@ function withAiGeneratedPosts(page: typeof mockPostsPage0, count: number) {
   return taggedPage
 }
 
+function withHardBlockedPost(page: typeof mockPostsPage0) {
+  const taggedPage = structuredClone(page)
+
+  if (taggedPage.data[0]) {
+    taggedPage.data[0].tags.general.push('loli')
+  }
+
+  return taggedPage
+}
+
 function resolveMockPostsPage(requestUrl: URL) {
   const tags = requestUrl.searchParams.get('tags')
   const pageID = requestUrl.searchParams.get('pageID') ?? '0'
+
+  if (tags === 'mixed_hard_blocked_test') {
+    return withHardBlockedPost(mockPostsPage0)
+  }
 
   if ((tags === 'ai_first_post_test' || tags === 'ai_whole_page_test') && pageID !== '1') {
     return withAiGeneratedPosts(mockPostsPage0, tags === 'ai_first_post_test' ? 1 : mockPostsPage0.data.length)

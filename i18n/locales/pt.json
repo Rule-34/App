@@ -422,7 +422,11 @@
       "descriptionBase": "Assista e baixe vídeos pornôs, GIFs e imagens de Hentai {tags}",
       "descriptionVarious": "variados",
       "descriptionScoreOf": "com pontuação de {score}",
-      "descriptionEnding": ". Anime hentai grátis aqui no {name}"
+      "descriptionEnding": ". Anime hentai grátis aqui no {name}",
+      "sfwTagsTitle": "imagens de {tags}",
+      "sfwTaggedMedia": "imagens, GIFs e vídeos de {tags}",
+      "sfwDescriptionBase": "Explore e baixe imagens, GIFs e vídeos de anime de {tags}",
+      "sfwDescriptionEnding": ". Galeria gratuita de arte anime aqui no {name}"
     }
   },
   "filters": {

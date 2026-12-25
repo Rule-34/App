@@ -54,7 +54,8 @@
 
   useSeoMeta({
     title: computed(() => t('pages.premium.forgotPassword.seoTitle')),
-    description: computed(() => t('pages.premium.forgotPassword.seoDescription', { name: project.name }))
+    description: computed(() => t('pages.premium.forgotPassword.seoDescription', { name: project.name })),
+    robots: 'noindex, nofollow'
   })
 
   useSchemaOrg([

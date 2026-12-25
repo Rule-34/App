@@ -8,6 +8,11 @@ const cacheHeaders = {
   'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=300, stale-if-error=0'
 }
 
+const noindexCacheHeaders = {
+  ...cacheHeaders,
+  'X-Robots-Tag': 'noindex, nofollow'
+}
+
 const immutableCacheHeaders = {
   'Cache-Control': 'public, max-age=31536000, immutable'
 }
@@ -63,22 +68,22 @@ const pageRouteRules = {
   '/cookie-policy': { prerender: true, headers: cacheHeaders },
   '/dmca': { prerender: true, headers: cacheHeaders },
 
-  '/settings': { ssr: false, headers: cacheHeaders },
+  '/settings': { ssr: false, headers: noindexCacheHeaders },
 
   '/premium': { prerender: true, headers: cacheHeaders },
-  '/premium/sign-in': { prerender: true, headers: cacheHeaders },
-  '/premium/forgot-password': { prerender: true, headers: cacheHeaders },
+  '/premium/sign-in': { prerender: true, headers: noindexCacheHeaders },
+  '/premium/forgot-password': { prerender: true, headers: noindexCacheHeaders },
 
   // Premium dashboard pages (client-side rendered)
-  '/premium/dashboard': { ssr: false, headers: cacheHeaders },
+  '/premium/dashboard': { ssr: false, headers: noindexCacheHeaders },
   '/premium/saved-posts/**': {
     ssr: false,
     security: { headers: { crossOriginEmbedderPolicy: false as const } },
-    headers: cacheHeaders
+    headers: noindexCacheHeaders
   },
-  '/premium/tag-collections': { ssr: false, headers: cacheHeaders },
-  '/premium/additional-boorus': { ssr: false, headers: cacheHeaders },
-  '/premium/backup': { ssr: false, headers: cacheHeaders }
+  '/premium/tag-collections': { ssr: false, headers: noindexCacheHeaders },
+  '/premium/additional-boorus': { ssr: false, headers: noindexCacheHeaders },
+  '/premium/backup': { ssr: false, headers: noindexCacheHeaders }
 }
 
 const mirroredRouteRules = (rules: typeof pageRouteRules) =>
@@ -431,7 +436,26 @@ export default defineNuxtConfig({
 
     sources: ['/api/_sitemap-urls'],
 
-    exclude: ['/__ad-debug/**'],
+    exclude: [
+      '/__ad-debug/**',
+      '/*/__ad-debug/**',
+      '/settings',
+      '/*/settings',
+      '/premium/sign-in',
+      '/*/premium/sign-in',
+      '/premium/forgot-password',
+      '/*/premium/forgot-password',
+      '/premium/dashboard',
+      '/*/premium/dashboard',
+      '/premium/backup',
+      '/*/premium/backup',
+      '/premium/tag-collections',
+      '/*/premium/tag-collections',
+      '/premium/additional-boorus',
+      '/*/premium/additional-boorus',
+      '/premium/saved-posts/**',
+      '/*/premium/saved-posts/**'
+    ],
 
     experimentalWarmUp: true,
 

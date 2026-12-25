@@ -422,7 +422,11 @@
       "descriptionBase": "Truyền phát và tải xuống {tags} video khiêu dâm, ảnh GIF và hình ảnh hoạt hình",
       "descriptionVarious": "khác nhau",
       "descriptionScoreOf": "với số điểm {score}",
-      "descriptionEnding": ". Anime anime miễn phí tại đây trên {name}"
+      "descriptionEnding": ". Anime anime miễn phí tại đây trên {name}",
+      "sfwTagsTitle": "hình ảnh {tags}",
+      "sfwTaggedMedia": "hình ảnh, ảnh GIF và video {tags}",
+      "sfwDescriptionBase": "Duyệt và tải xuống hình ảnh, ảnh GIF và video anime {tags}",
+      "sfwDescriptionEnding": ". Thư viện nghệ thuật anime miễn phí tại đây trên {name}"
     }
   },
   "filters": {

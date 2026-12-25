@@ -81,7 +81,10 @@
 </script>
 
 <template>
-  <footer class="mt-5 border-t border-base-300/30 pt-8">
+  <footer
+    v-if="selectedBooru.nsfw !== false"
+    class="mt-5 border-t border-base-300/30 pt-8"
+  >
     <ShowMore :max-height-in-rem="16">
       <article class="richtext text-sm">
         <h2>{{ $t('seoFooter.h2', { tags: formattedTagsString }) }}</h2>

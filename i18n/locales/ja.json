@@ -422,7 +422,11 @@
       "descriptionBase": "{tags} のエロ動画、GIF、画像をストリーミング・ダウンロード",
       "descriptionVarious": "様々な",
       "descriptionScoreOf": "スコア：{score}",
-      "descriptionEnding": "。{name}で無料アニメエロを楽しもう"
+      "descriptionEnding": "。{name}で無料アニメエロを楽しもう",
+      "sfwTagsTitle": "{tags} の画像",
+      "sfwTaggedMedia": "{tags} の画像、GIF、動画",
+      "sfwDescriptionBase": "{tags} のアニメ画像、GIF、動画を閲覧・ダウンロード",
+      "sfwDescriptionEnding": "。{name}で無料アニメアートギャラリーを楽しもう"
     }
   },
   "filters": {

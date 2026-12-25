@@ -422,7 +422,11 @@
       "descriptionBase": "Смотрите и скачивайте {tags} хентай-видео, GIF и изображения",
       "descriptionVarious": "различные",
       "descriptionScoreOf": "с оценкой {score}",
-      "descriptionEnding": ". Бесплатный аниме-хентай на {name}"
+      "descriptionEnding": ". Бесплатный аниме-хентай на {name}",
+      "sfwTagsTitle": "изображения {tags}",
+      "sfwTaggedMedia": "изображения, GIF и видео {tags}",
+      "sfwDescriptionBase": "Смотрите и скачивайте аниме-изображения, GIF и видео {tags}",
+      "sfwDescriptionEnding": ". Бесплатная галерея аниме-арта на {name}"
     }
   },
   "filters": {

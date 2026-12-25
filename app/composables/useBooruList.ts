@@ -28,6 +28,8 @@ export const appDefaultBooruList: Domain[] = completeBooruList
 
       type: booruType,
 
+      nsfw: booruObj.nsfw,
+
       config: booruObj.config,
 
       isPremium: !sharedDefaultBooruList.some((defaultObj) => defaultObj.domain === booruObj.domain),

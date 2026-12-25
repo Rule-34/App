@@ -194,7 +194,8 @@
   })
 
   useSeoMeta({
-    title: computed(() => t('pages.premium.dashboard.seoTitle'))
+    title: computed(() => t('pages.premium.dashboard.seoTitle')),
+    robots: 'noindex, nofollow'
   })
 
   useSchemaOrg([

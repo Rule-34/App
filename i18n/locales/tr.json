@@ -422,7 +422,11 @@
       "descriptionBase": "{tags} Hentai porno videoları, GIF'leri ve görsellerini yayınlayın ve indirin",
       "descriptionVarious": "çeşitli",
       "descriptionScoreOf": "{score} puanıyla",
-      "descriptionEnding": ". Ücretsiz anime hentai burada {name}'da"
+      "descriptionEnding": ". Ücretsiz anime hentai burada {name}'da",
+      "sfwTagsTitle": "{tags} görselleri",
+      "sfwTaggedMedia": "{tags} görselleri, GIF'leri ve videoları",
+      "sfwDescriptionBase": "{tags} anime görsellerini, GIF'lerini ve videolarını inceleyin ve indirin",
+      "sfwDescriptionEnding": ". {name}'da ücretsiz anime sanat galerisi"
     }
   },
   "filters": {

@@ -10,6 +10,7 @@
     type IRenderablePost
   } from '~/assets/js/post.dto'
   import Tag, { TagDTO } from '~/assets/js/tag.dto'
+  import { hasHardBlockedPostTag, isHardBlockedTag } from '~~/config/hard-blocked-tags'
   import { project } from '~~/config/project'
 
   const route = useRoute()
@@ -48,23 +49,48 @@
     generatePostsRoute('/posts', selectedBooru.value.domain, undefined, selectedTags.value)
   )
 
+  const isSfwBooru = computed(() => selectedBooru.value.nsfw === false)
+
   const pageTitle = computed(() => {
-    const title = `${t('posts.seo.tagsRule34', { tags: formattedTag.value })}${t('posts.seo.fromDomain', {
+    const titleKey = isSfwBooru.value ? 'posts.seo.sfwTagsTitle' : 'posts.seo.tagsRule34'
+    const title = `${t(titleKey, { tags: formattedTag.value })}${t('posts.seo.fromDomain', {
       domain: selectedBooru.value.domain
     })}`
 
     return title.charAt(0).toUpperCase() + title.slice(1)
   })
-  const pageDescription = computed(
-    () =>
-      `${t('posts.seo.descriptionBase', { tags: formattedTag.value })}${t('posts.seo.fromDomain', {
-        domain: selectedBooru.value.domain
-      })}${t('posts.seo.descriptionEnding', { name: project.shortName })}`
-  )
+  const pageDescription = computed(() => {
+    const baseKey = isSfwBooru.value ? 'posts.seo.sfwDescriptionBase' : 'posts.seo.descriptionBase'
+    const endingKey = isSfwBooru.value ? 'posts.seo.sfwDescriptionEnding' : 'posts.seo.descriptionEnding'
+
+    return `${t(baseKey, { tags: formattedTag.value })}${t('posts.seo.fromDomain', {
+      domain: selectedBooru.value.domain
+    })}${t(endingKey, { name: project.shortName })}`
+  })
 
   const { data, error, pending } = await useAsyncData(
     () => `tag-landing:${selectedBooru.value.domain}:${tagParam.value}`,
     async () => {
+      if (isHardBlockedTag(tagParam.value)) {
+        return {
+          data: [],
+          meta: {
+            items_count: 0,
+            total_items: 0,
+            current_page: selectedBooru.value.type.initialPageID,
+            total_pages: 0,
+            items_per_page: 12
+          },
+          links: {
+            self: '',
+            first: '',
+            last: '',
+            prev: '',
+            next: ''
+          }
+        } satisfies IPostPage
+      }
+
       const page = await $fetch<IPostPage>(`/booru/${selectedBooru.value.type.type}/posts`, {
         baseURL: config.public.apiUrl,
         params: {
@@ -76,7 +102,12 @@
         },
         retry: false
       })
-      return normalizePostPage(page)
+      const normalized = normalizePostPage(page)
+
+      return {
+        ...normalized,
+        data: normalized.data.filter((post) => !hasHardBlockedPostTag(post.tags))
+      }
     },
     {
       deep: false
@@ -127,11 +158,15 @@
   useSeoMeta({
     title: pageTitle,
     description: pageDescription,
+    keywords: () => (isSfwBooru.value ? 'anime, art, gallery, images, booru' : undefined),
     ogImage: ogImageUrl,
 
     // The posts API answers "no results" with 200 and an empty `data`; a failed request leaves `data` unset,
     // so an upstream outage never de-indexes a real tag
-    robots: () => (data.value?.data.length === 0 ? 'noindex, follow' : undefined)
+    robots: () => {
+      if (isHardBlockedTag(tagParam.value)) return 'noindex, nofollow'
+      return data.value?.data.length === 0 ? 'noindex, follow' : undefined
+    }
   })
 
   const firstPostsAsSchema = computed(() => {

@@ -23,6 +23,7 @@
   import { isRenderablePost, normalizePostPage, type IPostPage, type IRenderablePost } from '~/assets/js/post.dto'
   import { shouldReportTagSearchError } from '~/assets/js/tag-search-error'
   import Tag, { type ITag, toggleSelectedTag } from '~/assets/js/tag.dto'
+  import { extractPositiveQueryTags, isHardBlockedTag } from '~~/config/hard-blocked-tags'
   import { project } from '~~/config/project'
 
   type FilterValue = string | number | boolean | null | undefined
@@ -832,6 +833,8 @@
   /**
    * SEO
    */
+  const isSfwBooru = computed(() => selectedBooru.value.nsfw === false)
+
   const shortTitle = computed(() => {
     const hasTags = selectedTags.value.length > 0
     const hasPaging = selectedPage.value !== selectedBooru.value.type.initialPageID
@@ -840,7 +843,13 @@
 
     if (hasTags) {
       const tagTitle = buildTagTitle(selectedTags.value)
-      title += t('posts.seo.taggedHentai', { tags: tagTitle })
+      if (isSfwBooru.value) {
+        title += `${t('posts.seo.sfwTaggedMedia', { tags: tagTitle })}${t('posts.seo.fromDomain', {
+          domain: selectedBooru.value.domain
+        })}`
+      } else {
+        title += t('posts.seo.taggedHentai', { tags: tagTitle })
+      }
     } else {
       title += t('posts.seo.posts')
 
@@ -858,7 +867,8 @@
 
     if (hasTags) {
       const tagTitle = buildTagTitle(selectedTags.value)
-      const title = t('posts.seo.tagsRule34', { tags: tagTitle })
+      const titleKey = isSfwBooru.value ? 'posts.seo.sfwTagsTitle' : 'posts.seo.tagsRule34'
+      const title = t(titleKey, { tags: tagTitle })
       const filterParts = buildSeoFilterParts(selectedFilters.value)
       const full = filterParts.length ? `${title}, ${filterParts.join(', ')}` : title
       return full.charAt(0).toUpperCase() + full.slice(1)
@@ -873,8 +883,10 @@
 
   const description = computed(() => {
     const tagsTitle = buildTagTitle(selectedTags.value)
+    const baseKey = isSfwBooru.value ? 'posts.seo.sfwDescriptionBase' : 'posts.seo.descriptionBase'
+    const endingKey = isSfwBooru.value ? 'posts.seo.sfwDescriptionEnding' : 'posts.seo.descriptionEnding'
 
-    let desc = t('posts.seo.descriptionBase', { tags: tagsTitle ?? t('posts.seo.descriptionVarious') })
+    let desc = t(baseKey, { tags: tagsTitle ?? t('posts.seo.descriptionVarious') })
 
     const filterParts = buildSeoFilterParts(selectedFilters.value, 'description')
     if (filterParts.length) {
@@ -882,9 +894,16 @@
     }
 
     desc += t('posts.seo.fromDomain', { domain: selectedBooru.value.domain })
-    desc += t('posts.seo.descriptionEnding', { name: project.shortName })
+    desc += t(endingKey, { name: project.shortName })
 
     return desc
+  })
+
+  const hasHardBlockedQueryTag = computed(() => {
+    const rawTags = route.query.tags
+    const values = Array.isArray(rawTags) ? rawTags : [rawTags]
+
+    return values.some((value) => extractPositiveQueryTags(value).some(isHardBlockedTag))
   })
 
   useSeoMeta({
@@ -892,9 +911,14 @@
 
     description,
 
+    keywords: () => (isSfwBooru.value ? 'anime, art, gallery, images, booru' : undefined),
+
     // The posts API answers "no results" with 200 and an empty `data`; a failed request leaves `data` unset,
     // so an upstream outage never de-indexes a real search
-    robots: () => (data.value?.pages[0]?.data.length === 0 ? 'noindex, follow' : undefined)
+    robots: () => {
+      if (hasHardBlockedQueryTag.value) return 'noindex, nofollow'
+      return data.value?.pages[0]?.data.length === 0 ? 'noindex, follow' : undefined
+    }
   })
 
   // Override i18n's generic `?tags` canonical: simple positive-tag searches have dedicated landing pages.
@@ -908,7 +932,8 @@
     const isSimpleSingleTagQuery = Object.keys(route.query).length === 1 && !Array.isArray(route.query.tags)
 
     if (tagLandingTag && isSimpleSingleTagQuery) {
-      return new URL(`${route.path}/${encodeURIComponent(tagLandingTag)}`, project.urls.production).href
+      const canonicalTag = selectedBooru.value.domain === 'rule34.xxx' ? tagLandingTag.toLowerCase() : tagLandingTag
+      return new URL(`${route.path}/${encodeURIComponent(canonicalTag)}`, project.urls.production).href
     }
 
     return `${base}?tags=${encodeURIComponent(tags)}`

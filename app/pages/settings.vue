@@ -26,7 +26,8 @@
 
   useSeoMeta({
     title: () => t('pages.settings.title'),
-    description: () => t('pages.settings.description', { name: project.name })
+    description: () => t('pages.settings.description', { name: project.name }),
+    robots: 'noindex, nofollow'
   })
 
   useSchemaOrg([

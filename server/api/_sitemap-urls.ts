@@ -1,4 +1,5 @@
-import { generatePostTagLandingPath, getSinglePositiveTagQueryValue } from '../../app/assets/js/RouterHelper'
+import { generatePostTagLandingPath } from '../../app/assets/js/RouterHelper'
+import { normalizeSitemapTags } from '../utils/sitemap-tags'
 
 const config = useRuntimeConfig()
 
@@ -19,17 +20,14 @@ export default defineSitemapEventHandler(async () => {
     console.warn('[sitemap] Failed to fetch Matomo search keywords, sitemap will exclude dynamic post URLs:', errMsg)
   }
 
-  return popularSiteSearchKeywords
-    .map((keyword) => getSinglePositiveTagQueryValue(keyword.label))
-    .filter((tag): tag is string => tag != null)
-    .map((tag) =>
-      asSitemapUrl({
-        loc: generatePostTagLandingPath('rule34.xxx', tag),
-        changefreq: 'daily',
-        priority: 0.8,
-        _i18nTransform: true
-      })
-    )
+  return normalizeSitemapTags(popularSiteSearchKeywords.map((keyword) => keyword.label)).map((tag) =>
+    asSitemapUrl({
+      loc: generatePostTagLandingPath('rule34.xxx', tag),
+      changefreq: 'daily',
+      priority: 0.8,
+      _i18nTransform: true
+    })
+  )
 })
 
 interface MatomoResponse {
