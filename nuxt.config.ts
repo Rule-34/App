@@ -67,7 +67,6 @@ const pageRouteRules = {
 
   '/premium': { prerender: true, headers: cacheHeaders },
   '/premium/sign-in': { prerender: true, headers: cacheHeaders },
-  '/premium/forgot-password': { prerender: true, headers: cacheHeaders },
 
   // Premium dashboard pages (client-side rendered)
   '/premium/dashboard': { ssr: false, headers: cacheHeaders },

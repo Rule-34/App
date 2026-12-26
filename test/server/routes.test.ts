@@ -409,4 +409,37 @@ describe('Server & Nitro Routes', async () => {
       }
     })
   })
+
+  describe('redirect forgot-password middleware', () => {
+    it.each([
+      ['/premium/forgot-password', '/premium/sign-in'],
+      ['/premium/forgot-password/', '/premium/sign-in'],
+      ['/de/premium/forgot-password', '/de/premium/sign-in'],
+      ['/de/premium/forgot-password/', '/de/premium/sign-in'],
+      ['/premium/forgot-password?license=SHOP2-TEST-KEY', '/premium/sign-in'],
+      ['/de/premium/forgot-password/?license=SHOP2-TEST-KEY', '/de/premium/sign-in']
+    ])('returns 301 for %s', async (path, location) => {
+      const response = await fetch(path, { redirect: 'manual' })
+
+      expect(response.status).toBe(301)
+      expect(response.headers.get('location')).toBe(location)
+    })
+
+    it('redirects every prefixed locale', async () => {
+      for (const locale of prefixedLocaleCodes) {
+        const response = await fetch(`/${locale}/premium/forgot-password`, { redirect: 'manual' })
+
+        expect(response.status, locale).toBe(301)
+        expect(response.headers.get('location'), locale).toBe(`/${locale}/premium/sign-in`)
+      }
+    })
+
+    it('does not redirect other premium paths', async () => {
+      for (const path of ['/premium/sign-in', '/premium/forgot-password-other', '/premium/forgot-password/extra']) {
+        const response = await fetch(path, { redirect: 'manual' })
+
+        expect(response.status, path).not.toBe(301)
+      }
+    })
+  })
 })
