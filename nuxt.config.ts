@@ -67,7 +67,8 @@ const pageRouteRules = {
 
   '/premium': { prerender: true, headers: cacheHeaders },
   '/premium/sign-in': { prerender: true, headers: cacheHeaders },
-  '/premium/forgot-password': { prerender: true, headers: cacheHeaders },
+  // Removed page. The query string stays: the sign-in page explains old ?license= links and strips the key
+  '/premium/forgot-password': { redirect: { to: '/premium/sign-in', statusCode: 301 as const } },
 
   // Premium dashboard pages (client-side rendered)
   '/premium/dashboard': { ssr: false, headers: cacheHeaders },
@@ -84,7 +85,10 @@ const pageRouteRules = {
 const mirroredRouteRules = (rules: typeof pageRouteRules) =>
   Object.fromEntries(
     prefixedLocaleCodes.flatMap((locale) =>
-      Object.entries(rules).map(([path, rule]) => [path === '/' ? `/${locale}` : `/${locale}${path}`, rule])
+      Object.entries(rules).map(([path, rule]) => [
+        path === '/' ? `/${locale}` : `/${locale}${path}`,
+        'redirect' in rule ? { redirect: { ...rule.redirect, to: `/${locale}${rule.redirect.to}` } } : rule
+      ])
     )
   )
 

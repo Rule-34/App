@@ -409,4 +409,22 @@ describe('Server & Nitro Routes', async () => {
       }
     })
   })
+
+  describe('removed Forgot license page', () => {
+    it.each(['', ...prefixedLocaleCodes.map((locale) => `/${locale}`)])(
+      'redirects %s/premium/forgot-password to sign-in in the same language',
+      async (localePrefix) => {
+        const response = await fetch(`${localePrefix}/premium/forgot-password`, { redirect: 'manual' })
+
+        expect(response.status).toBe(301)
+        expect(response.headers.get('location')).toBe(`${localePrefix}/premium/sign-in`)
+      }
+    )
+
+    it('keeps the query string, so sign-in can explain old license links', async () => {
+      const response = await fetch('/de/premium/forgot-password/?license=TEST-KEY', { redirect: 'manual' })
+
+      expect(response.headers.get('location')).toBe('/de/premium/sign-in?license=TEST-KEY')
+    })
+  })
 })
