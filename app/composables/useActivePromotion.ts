@@ -1,6 +1,6 @@
 import type { Promotion, MonthDay } from '~~/config/promotions'
 import { ghostOfferUrl, promotions } from '~~/config/promotions'
-import { useSessionStorage } from '@vueuse/core'
+import { useNow, useSessionStorage } from '@vueuse/core'
 
 /**
  * Promotion with dynamically generated year-specific ID
@@ -93,7 +93,9 @@ export function useActivePromotion() {
    * 1. Current date (month/day) is within promotion range
    * Returns the first matching promotion with a year-specific ID or null
    */
-  const activePromotion = computed(() => getActivePromotion(new Date()))
+  const now = useNow({ interval: 60_000 })
+  const utcDay = computed(() => Math.floor(now.value.getTime() / 86_400_000))
+  const activePromotion = computed(() => getActivePromotion(new Date(utcDay.value * 86_400_000)))
 
   /**
    * Session storage for dismissal state

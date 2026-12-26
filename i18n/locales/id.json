@@ -176,7 +176,6 @@
         "codeHelp": "Ketik atau tempel kode dari email terbaru.",
         "resendIn": "Kirim kode baru dalam {seconds} dtk",
         "resend": "Kirim kode baru",
-        "newCodeSent": "Kami telah mengirim kode baru. Gunakan email terbaru.",
         "supportEmailSubject": "Bantuan masuk ke Premium",
         "errorPrefix": "Kesalahan:",
         "invalidEmail": "Masukkan alamat email yang valid.",

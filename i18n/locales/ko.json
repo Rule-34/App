@@ -176,7 +176,6 @@
         "codeHelp": "가장 최근 이메일의 코드를 입력하거나 붙여넣으세요.",
         "resendIn": "{seconds}초 후 새 코드 보내기",
         "resend": "새 코드 보내기",
-        "newCodeSent": "새 코드를 보냈습니다. 가장 최근 이메일을 사용하세요.",
         "supportEmailSubject": "프리미엄 로그인 도움 요청",
         "errorPrefix": "오류:",
         "invalidEmail": "올바른 이메일 주소를 입력하세요.",

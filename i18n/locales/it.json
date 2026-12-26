@@ -176,7 +176,6 @@
         "codeHelp": "Scrivi o incolla il codice dell'email più recente.",
         "resendIn": "Invia un nuovo codice tra {seconds} s",
         "resend": "Invia un nuovo codice",
-        "newCodeSent": "Ti abbiamo inviato un nuovo codice. Usa l'email più recente.",
         "supportEmailSubject": "Aiuto per accedere a Premium",
         "errorPrefix": "Errore:",
         "invalidEmail": "Inserisci un indirizzo email valido.",

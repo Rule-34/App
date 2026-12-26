@@ -69,6 +69,8 @@ export default defineNuxtPlugin<{ pocketBase: PocketBase }>({
 
     if (authCookie?.token) {
       pb.authStore.save(authCookie.token, authCookie.model)
+    } else if (authCookie) {
+      pb.authStore.clear()
     }
 
     // keep the 'pb_auth' cookie in sync with the latest store state

@@ -176,7 +176,6 @@
         "codeHelp": "最新のメールに記載されたコードを入力または貼り付けてください。",
         "resendIn": "{seconds}秒後に新しいコードを送信できます",
         "resend": "新しいコードを送信",
-        "newCodeSent": "新しいコードを送信しました。最新のメールをご利用ください。",
         "supportEmailSubject": "Premiumへのサインインについて",
         "errorPrefix": "エラー：",
         "invalidEmail": "有効なメールアドレスを入力してください。",

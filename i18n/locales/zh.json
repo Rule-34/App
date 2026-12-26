@@ -176,7 +176,6 @@
         "codeHelp": "输入或粘贴最新邮件中的验证码。",
         "resendIn": "{seconds} 秒后可重新发送",
         "resend": "发送新验证码",
-        "newCodeSent": "我们已发送新的验证码。请使用最新的邮件。",
         "supportEmailSubject": "高级会员登录求助",
         "errorPrefix": "错误：",
         "invalidEmail": "请输入有效的电子邮件地址。",

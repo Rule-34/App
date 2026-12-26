@@ -71,7 +71,6 @@
 
     try {
       const { otpId } = await $pocketBase.collection('users').requestOTP(cleanEmail, { requestKey: requestOtpKey })
-      const isResend = step.value === 'code'
       now.value = Date.now()
       pendingOtp.value = { email: cleanEmail, otpId, sentAt: now.value }
       email.value = cleanEmail
@@ -80,9 +79,7 @@
       step.value = 'code'
       isBusy.value = false
 
-      void toast.info(
-        isResend ? t('pages.premium.signIn.newCodeSent') : t('pages.premium.signIn.codeSent', { email: cleanEmail })
-      )
+      void toast.info(t('pages.premium.signIn.codeSent', { email: cleanEmail }))
 
       await nextTick()
       codeInput.value?.focus()
@@ -272,6 +269,7 @@
         <span
           v-if="!linkOtpId && email"
           class="truncate text-sm leading-6 text-base-content"
+          data-sentry-mask
         >
           {{ email }}
         </span>
