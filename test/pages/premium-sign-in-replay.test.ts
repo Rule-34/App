@@ -80,6 +80,23 @@ describe('Premium sign-in with Sentry Replay running', async () => {
     expect(recorded).not.toContain('secretotpid')
     expect(recorded).not.toContain('918273')
 
+    // The address is on screen next to the code field and in the toast
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.getByRole('button', { name: 'Send a new code' }).click()
+    await page.getByLabel('Email', { exact: true }).fill('private.person@example.com')
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click()
+    await page.getByText('If private.person@example.com has Premium', { exact: false }).waitFor({ state: 'visible' })
+    await expect
+      .poll(
+        async () => {
+          await flushReplay(page)
+          return envelopes.join('\n')
+        },
+        { timeout: 15000, interval: 1000 }
+      )
+      .toContain('Send a new code in')
+    expect(envelopes.join('\n')).not.toContain('private.person')
+
     // Pasting a code link into an open idle tab stops Replay before its next snapshot
     await page.evaluate(() => {
       ;(window as Window & { __skippedMs?: number }).__skippedMs = 70_000

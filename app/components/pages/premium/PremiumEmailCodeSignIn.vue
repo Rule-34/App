@@ -269,6 +269,7 @@
         <span
           v-if="!linkOtpId && email"
           class="truncate text-sm leading-6 text-base-content"
+          data-sentry-mask
         >
           {{ email }}
         </span>

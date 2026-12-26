@@ -222,7 +222,7 @@ describe('Premium sign-in with an emailed code', async () => {
     )
     await page.goto(url('/premium/sign-in'), { waitUntil: 'networkidle' })
 
-    await page.getByLabel('Email', { exact: true }).waitFor({ state: 'visible' })
+    await page.getByLabel('Email', { exact: true }).waitFor({ state: 'visible', timeout: 10000 })
     expect(await session(page)).toBe('')
   }, 30000)
 

@@ -12,6 +12,7 @@
   <Toaster
     :expand="true"
     close-button
+    data-sentry-mask
     position="top-center"
     theme="dark"
   />
