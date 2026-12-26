@@ -123,6 +123,20 @@ describe('Premium plans during a promotion', async () => {
     60000
   )
 
+  it('drops the sale price and coupon when the promotion ends while the page is open', async () => {
+    const page = await createTrackedPage()
+    await openPremium(page, '2027-01-03T23:58:00Z', 'original')
+
+    expect((await readPlan(page, '30 days access')).links[0]).toBe(`${sellApp}/premium-30-days-access?coupon=NEW-YEAR`)
+
+    await page.clock.runFor('05:00')
+
+    const month = await readPlan(page, '30 days access')
+    expect(month.text).not.toContain('€9.09')
+    expect(month.text).toContain('€12.99')
+    expect(month.links[0]).toBe(`${sellApp}/premium-30-days-access`)
+  }, 60000)
+
   describe.each(['original', 'OfferFirst'])('%s landing', (variant) => {
     it('shows the sale price, first-year note on subscriptions, and discounted checkout links', async () => {
       const page = await createTrackedPage()

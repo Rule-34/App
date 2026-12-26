@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { $fetch, setup, url } from '@nuxt/test-utils'
 import { defaultSetupConfig, useTrackedPageFactory, type TrackedPage } from '../helper'
-import { addPocketBaseAuthCookie, authRecord, createPocketBaseMockState, mockPocketBase } from '../pocketbase-mock'
+import {
+  addPocketBaseAuthCookie,
+  authRecord,
+  createPocketBaseMockState,
+  mockPocketBase,
+  validPocketbaseToken
+} from '../pocketbase-mock'
 import { project } from '../../config/project'
 
 const dashboardUrl = /\/premium\/dashboard\?initialLogin=true/
@@ -82,7 +88,9 @@ describe('Premium sign-in with an emailed code', async () => {
 
     await page.getByRole('button', { name: 'Send a new code' }).click()
     await expect.poll(() => pocketBase.otp.issuedIds).toEqual(['otp-1'])
-    await page.getByText("We've sent a new code. Use the newest email.").waitFor({ state: 'visible', timeout: 10000 })
+    await page
+      .getByText("If test@example.com has Premium, we've sent a 6-digit code. It can take a minute.")
+      .waitFor({ state: 'visible', timeout: 10000 })
     await page.locator('#otp').fill('123456')
 
     await expect.poll(() => errorText(page), { timeout: 10000 }).toContain('Too many tries. Wait a few minutes')
@@ -189,6 +197,33 @@ describe('Premium sign-in with an emailed code', async () => {
     // eslint-disable-next-line no-restricted-globals -- Playwright page.evaluate runs in the browser outside Vue
     const remembered = () => page.evaluate(() => localStorage.getItem('premium-last-email')).catch(() => 'navigating')
     await expect.poll(remembered, { timeout: 10000 }).toBeNull()
+  }, 30000)
+
+  it('stays signed out when the cookie has no token but storage still holds the old session', async () => {
+    const page = await createTrackedPage()
+
+    await mockPocketBase(page, createPocketBaseMockState())
+    await page
+      .context()
+      .addCookies([
+        { name: 'pb_auth', value: encodeURIComponent(JSON.stringify({ token: '', model: null })), url: url('/') }
+      ])
+    await page.addInitScript(
+      (value) => {
+        // eslint-disable-next-line no-restricted-globals -- Playwright browser init script runs outside Vue
+        if (!sessionStorage.getItem('seeded')) {
+          // eslint-disable-next-line no-restricted-globals -- Playwright browser init script runs outside Vue
+          sessionStorage.setItem('seeded', '1')
+          // eslint-disable-next-line no-restricted-globals -- Playwright browser init script runs outside Vue
+          localStorage.setItem('pocketbase_auth', value)
+        }
+      },
+      JSON.stringify({ token: validPocketbaseToken, record: authRecord })
+    )
+    await page.goto(url('/premium/sign-in'), { waitUntil: 'networkidle' })
+
+    await page.getByLabel('Email', { exact: true }).waitFor({ state: 'visible' })
+    expect(await session(page)).toBe('')
   }, 30000)
 
   it('warns via a persistent toast on the dashboard when email cannot be delivered', async () => {

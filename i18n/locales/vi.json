@@ -176,7 +176,6 @@
         "codeHelp": "Nhập hoặc dán mã từ email mới nhất.",
         "resendIn": "Gửi mã mới sau {seconds} giây",
         "resend": "Gửi mã mới",
-        "newCodeSent": "Chúng tôi đã gửi mã mới. Hãy dùng email mới nhất.",
         "supportEmailSubject": "Cần trợ giúp đăng nhập Premium",
         "errorPrefix": "Lỗi:",
         "invalidEmail": "Hãy nhập địa chỉ email hợp lệ.",
