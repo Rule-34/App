@@ -81,7 +81,7 @@ export const popunderProviders = [
   {
     key: 'adsterra',
     label: 'AdsTerra',
-    id: 'https://benchform.org/1/a2bb432972963284b6754dd20c826521',
+    id: 'https://sufae.com/1/a2bb432972963284b6754dd20c826521',
     weight: 0.15
   }
 ] as const satisfies readonly { key: string; label: string; id: string; weight: number }[]
@@ -170,7 +170,7 @@ export const pushAdProviders = [
   {
     key: 'adsterra',
     label: 'AdsTerra',
-    id: 'https://biomanos.org/14/4222908c1f4cbb803a92284f2608eed3',
+    id: 'https://carwheelcn.com/14/4222908c1f4cbb803a92284f2608eed3',
     weight: 0.52
   }
 ] as const satisfies readonly { key: string; label: string; id: string; weight: number }[]
