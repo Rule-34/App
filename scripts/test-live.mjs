@@ -82,7 +82,9 @@ await each([...pages, ...tagPages], async (page) => {
 
   const script = tags(body, 'script').find((tag) => tag.src && new URL(tag.src, url).origin === url.origin)?.src
   const style = tags(body, 'link').find((tag) => tag.rel === 'stylesheet')?.href
-  for (const file of [script, style]) if (file) note(assets, new URL(file, url).href, page)
+  for (const [kind, file] of Object.entries({ script, stylesheet: style }))
+    if (file) note(assets, new URL(file, url).href, page)
+    else fail(page, `a ${kind} file`, 'none')
 
   if (tagPages.includes(page)) {
     const [picture] = tags(body.match(/<figure[\s\S]*?<\/figure>/)?.[0] ?? '', 'img')
@@ -127,7 +129,7 @@ if (sitemap.status !== 200 || !/<(urlset|sitemapindex)\b/.test(sitemap.body))
 const retired = `/${removedLocaleCodes[0]}/premium`
 const redirect = await get(retired, 301)
 const location = redirect.headers?.get('location')
-if (redirect.status !== 301 || !location || new URL(location, base).pathname !== '/premium')
+if (redirect.status !== 301 || !location || new URL(location, base).href !== new URL('/premium', base).href)
   fail(retired, 'code 301 to /premium', `${redirect.status} ${location ?? ''}`)
 
 const unknown = await get('/posts/unknown.invalid', 404)
