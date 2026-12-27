@@ -9,33 +9,50 @@ _This includes Android, iOS, Windows, MacOS, and most consoles like the Play Sta
 
 **[✨ https://r34.app ✨](https://r34.app/?utm_source=github&utm_medium=readme)**
 
+Free on the website:
+
+- Browse 4 big sites on one website, one site at a time: rule34.xxx, rule34.paheal.net, danbooru.donmai.us, and e621.net.
+- Hide posts tagged as AI art with one switch in the settings.
+- Add the website to your home screen with its own icon.
+
 ## Screenshots
 
 ![Posts](https://i.imgur.com/uOiZbXw_d.png?maxwidth=400&fidelity=high) ![Search](https://i.imgur.com/DmsT5TA_d.png?maxwidth=400&fidelity=high)
+
+## Premium
+
+Premium adds these to the website:
+
+- No ads
+- Download posts with one click
+- Saved posts and tag collections, synchronized on all devices
+- Access to 6 additional websites
+
+**[Get Premium](https://r34.app/premium?utm_source=github&utm_medium=readme&utm_term=premium)**
 
 ## Information
 
 ### Supported Boorus
 
-This app can browse the following Boorus.
+The website can browse the following Boorus.
+
+Free:
 
 - rule34.xxx
 - rule34.paheal.net
+- danbooru.donmai.us
 - e621.net
 - floofgens.net
-- e926.net
 - safebooru.org
+
+Needs Premium:
+
 - gelbooru.com
-- danbooru.donmai.us
-- realbooru.com
 - tbib.org
 - xbooru.com
 - yande.re
-- konachan.com
 - hypnohub.net
 - aibooru.online
-- booru.allthefallen.moe
-- sakugabooru.com
 
 ### Documentation
 
@@ -45,6 +62,10 @@ Links to useful information.
 - [How to install the App](https://www.installpwa.com/from/r34.app)
 
 ## Social
+
+### Telegram
+
+Join the website's **[Telegram channel](https://t.me/Rule_34_Hentai)**.
 
 ### Twitter
 
