@@ -2010,11 +2010,8 @@ describe('/', async () => {
           code
         )
 
+      // The first move follows the load at once: server-rendered tags must not survive a move made during hydration
       await page.goto(url(otherSite), { waitUntil: 'load' })
-      await page.waitForFunction(
-        () => (document.querySelector('#__nuxt') as { __vue_app__?: unknown } | null)?.__vue_app__
-      )
-      await expectFreshLoadHead(otherSite)
 
       for (const path of [affected, listed, affected, otherSite, '/ko/posts/safebooru.org', listed]) {
         await pushRoute(page, path)

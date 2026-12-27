@@ -8,7 +8,21 @@ import { isUnindexedTranslation } from '~~/config/i18n'
 export default defineNuxtPlugin(() => {
   const router = useRouter()
 
-  injectHead().hooks?.hook('tags:resolve', (context) => {
+  const head = injectHead()
+
+  // The head manager only removes tags it has rendered, so server-rendered ones would outlive a move made before
+  // hydration ends. Its first render replaces them all. This hook runs after Nuxt's, which pauses rendering until then.
+  if (import.meta.client) {
+    const unhook = head.hooks?.hook('dom:beforeRender', ({ shouldRender }) => {
+      if (!shouldRender) return
+      unhook?.()
+
+      const serverTags = 'meta[name="robots"], link[hreflang], meta[property="og:locale:alternate"]'
+      for (const tag of document.head.querySelectorAll(serverTags)) tag.remove()
+    })
+  }
+
+  head.hooks?.hook('tags:resolve', (context) => {
     const { path, params } = router.currentRoute.value
     const postsPath = path.match(/^(?:\/([^/]+))?\/posts\//)
     if (!postsPath) return
