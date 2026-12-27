@@ -1,3 +1,4 @@
+import { getSingleRouteParam } from '~/assets/js/RouterHelper'
 import { isUnindexedTranslation } from '~~/config/i18n'
 
 /**
@@ -8,9 +9,14 @@ export default defineNuxtPlugin(() => {
   const router = useRouter()
 
   injectHead().hooks?.hook('tags:resolve', (context) => {
+    const { path, params } = router.currentRoute.value
+    const postsPath = path.match(/^(?:\/([^/]+))?\/posts\//)
+    if (!postsPath) return
+
+    // The path stays percent-encoded, so the site comes from the decoded parameter
+    const site = getSingleRouteParam(params.domain)
     // Only non-default languages have a path prefix
-    const [, locale = '', site] = router.currentRoute.value.path.match(/^(?:\/([^/]+))?\/posts\/([^/]+)/) ?? []
-    if (!site) return
+    const locale = postsPath[1] ?? ''
 
     const isAffectedPage = isUnindexedTranslation(site, locale)
 

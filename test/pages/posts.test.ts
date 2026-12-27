@@ -1920,6 +1920,9 @@ describe('/', async () => {
       '/it/posts/floofgens.net?tags=fox&page=2',
       '/zh/posts/e621.net/fox',
       '/tr/posts/danbooru.donmai.us',
+      // Percent-encoded site name
+      '/ko/posts/%73afebooru.org?tags=hatsune_miku',
+      '/ko/posts/%73afebooru.org/hatsune_miku',
       // No results either: still only one robots mark
       '/ko/posts/safebooru.org?tags=empty_test',
       '/ko/posts/safebooru.org/empty_test'

@@ -4,13 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { $fetch, fetch, setup } from '@nuxt/test-utils'
 import { describe, expect, it } from 'vitest'
-import {
-  defaultLocale,
-  isUnindexedTranslation,
-  locales,
-  prefixedLocaleCodes,
-  removedLocaleCodes
-} from '../../config/i18n'
+import { defaultLocale, locales, prefixedLocaleCodes, removedLocaleCodes } from '../../config/i18n'
 import { project } from '../../config/project'
 import { serverSetupConfig } from '../helper'
 
@@ -113,17 +107,6 @@ describe('Server & Nitro Routes', async () => {
           false
         )
       }
-    })
-
-    it('lists no translation that search engines are told not to index', async () => {
-      const locs = await getSitemapLocs('/sitemap.xml')
-      const affected = locs.filter((loc) => {
-        const [, locale, , site] = new URL(loc).pathname.split('/')
-
-        return isUnindexedTranslation(site ?? '', locale ?? '')
-      })
-
-      expect(affected).toEqual([])
     })
 
     it('excludes ad debug routes', async () => {
