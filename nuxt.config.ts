@@ -92,6 +92,9 @@ const mirroredRouteRules = (rules: typeof pageRouteRules) =>
     )
   )
 
+// A release runs only the build, so the build itself rejects a preview picture that is not on the production address
+const wrongOgImages: string[] = []
+
 export default defineNuxtConfig({
   ssr: true,
   spaLoadingTemplate: true,
@@ -202,6 +205,20 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    hooks: {
+      'prerender:generate'(page) {
+        if (!page.fileName?.endsWith('.html')) return
+
+        for (const [, url = ''] of (page.contents ?? '').matchAll(/property="og:image" content="([^"]*)"/g)) {
+          if (!url.startsWith(project.urls.production.href)) wrongOgImages.push(`${page.route}: ${url}`)
+        }
+      },
+      // Thrown here because Nitro only logs errors from the per-page hook
+      'prerender:done'() {
+        if (wrongOgImages.length) throw new Error(`Wrong og:image on prerendered pages:\n${wrongOgImages.join('\n')}`)
+      }
+    },
+
     esbuild: {
       options: {
         // This only affects the Nitro/server bundle (SSR + `server/*` routes/middleware).

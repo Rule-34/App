@@ -123,12 +123,6 @@ describe('Server & Nitro Routes', async () => {
       return m?.[1] ?? null
     }
 
-    /** Extract og:image content from SSR HTML. */
-    function getOgImage(html: string): string | null {
-      const m = html.match(/<meta\b(?=[^>]*\bproperty=["']og:image["'])(?=[^>]*\bcontent=["']([^"']+)["'])[^>]*>/i)
-      return m?.[1] ?? null
-    }
-
     function getJsonLd(html: string): Array<Record<string, unknown>> {
       return [
         ...html.matchAll(/<script\b(?=[^>]*\btype=["']application\/ld\+json["'])[^>]*>([\s\S]*?)<\/script>/gi)
@@ -240,34 +234,36 @@ describe('Server & Nitro Routes', async () => {
     })
 
     describe('OG image', () => {
-      it('has an absolute og:image on the home page', async () => {
-        const html = await $fetch<string>('/')
+      const generalImage = `${project.urls.production.origin}/social.jpg`
 
-        const ogImage = getOgImage(html)
-        expect(ogImage).toBeTruthy()
-        expect(ogImage).toMatch(/^https?:\/\//)
+      function getOgImages(html: string): string[] {
+        return [...html.matchAll(/<meta\b[^>]*\bproperty="og:image" content="([^"]*)"/g)].map((match) => match[1] ?? '')
+      }
+
+      it.each([
+        '/',
+        '/premium',
+        '/ru/premium/sign-in',
+        '/legal',
+        '/dmca',
+        '/posts/e621.net',
+        // Gelbooru refuses other programs its thumbnails
+        '/posts/gelbooru.com/solo',
+        '/posts/e621.net/empty_test',
+        '/posts/e621.net/rate_limited_502_test'
+      ])('has only the general picture, on the production address, on %s', async (path) => {
+        const html = await $fetch<string>(path)
+
+        expect(getOgImages(html)).toEqual([generalImage])
       })
 
-      it('has an absolute og:image on posts pages', async () => {
-        const html = await $fetch<string>('/posts/e621.net?tags=solo')
+      it('has only the first post thumbnail on a tag page of another booru', async () => {
+        const html = await $fetch<string>('/posts/e621.net/solo')
 
-        const ogImage = getOgImage(html)
-        expect(ogImage).toBeTruthy()
-        expect(ogImage).toMatch(/^https?:\/\//)
-      })
-
-      it('has only one og:image tag on posts pages', async () => {
-        const html = await $fetch<string>('/posts/e621.net?tags=solo')
-
-        const matches = html.match(/<meta\b[^>]*\bproperty=["']og:image["']/gi)
-        expect(matches?.length ?? 0).toBe(1)
-      })
-
-      it('has only one og:image tag', async () => {
-        const html = await $fetch<string>('/')
-
-        const matches = html.match(/<meta\b[^>]*\bproperty=["']og:image["']/gi)
-        expect(matches?.length ?? 0).toBe(1)
+        const ogImages = getOgImages(html)
+        expect(ogImages).toHaveLength(1)
+        expect(ogImages[0]).toMatch(/^https?:\/\//)
+        expect(ogImages[0]).not.toBe(generalImage)
       })
     })
 
