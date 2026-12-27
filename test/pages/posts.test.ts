@@ -1920,6 +1920,8 @@ describe('/', async () => {
       '/it/posts/floofgens.net?tags=fox&page=2',
       '/zh/posts/e621.net/fox',
       '/tr/posts/danbooru.donmai.us',
+      // The router ignores the case of the path
+      '/ko/POSTS/safebooru.org/hatsune_miku',
       // Percent-encoded site name
       '/ko/posts/%73afebooru.org?tags=hatsune_miku',
       '/ko/posts/%73afebooru.org/hatsune_miku',

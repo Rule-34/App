@@ -24,7 +24,7 @@ export default defineNuxtPlugin(() => {
 
   head.hooks?.hook('tags:resolve', (context) => {
     const { path, params } = router.currentRoute.value
-    const postsPath = path.match(/^(?:\/([^/]+))?\/posts\//)
+    const postsPath = path.match(/^(?:\/([^/]+))?\/posts\//i)
     if (!postsPath) return
 
     // The path stays percent-encoded, so the site comes from the decoded parameter
