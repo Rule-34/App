@@ -26,6 +26,7 @@
     "___": "",
     "test": "vitest run",
     "test:watch": "vitest watch",
+    "test:live": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-live.mjs",
     "____": "",
     "release": "commit-and-tag-version",
     "release:publish": "git push --follow-tags origin main",

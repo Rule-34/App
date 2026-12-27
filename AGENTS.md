@@ -266,6 +266,9 @@ the `@headlessui/tailwindcss` plugin.
 
 ### Testing
 
+- After a release, run `pnpm test:live` (or `node scripts/test-live.mjs [address]`, no install needed). It only sends
+  GET requests to the live site: pages, link-preview pictures, one tag page per source site, script and style files.
+  It is not part of `pnpm test`, `check` or `build`, because a source site that is down must not block a build.
 - Prefer end-to-end browser tests that exercise the app the way users do. Add unit tests only when they are critical
   and clearly better than an end-to-end test.
 - Tests use `@nuxt/test-utils` with Playwright inside `describe` blocks that call `await setup({ browser: true })`.
