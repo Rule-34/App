@@ -48,8 +48,7 @@
     const yearlyPricing = planPricing(4.97, {
       listPrice: 12.99,
       checkoutPrice: 59.64,
-      yearlyListPrice: 59.99,
-      promoNote: t('pages.premium.landingPage.promoFirstYearNote')
+      yearlyListPrice: 59.99
     })
 
     return [
@@ -58,8 +57,7 @@
         name: t('pages.premium.landingPage.planMonthlyName'),
         description: t('pages.premium.landingPage.planMonthlyDescription'),
         ...planPricing(7, {
-          listPrice: 12.99,
-          promoNote: t('pages.premium.landingPage.promoFirstYearNote')
+          listPrice: 12.99
         }),
         interval: 'month',
         links: [
@@ -510,13 +508,6 @@
                       class="ml-2 inline text-sm leading-5"
                     >
                       /{{ $t('pages.premium.landingPage.perMonth') }}
-                    </p>
-
-                    <p
-                      v-if="interval.promoNote"
-                      class="mt-2 text-xs text-base-content"
-                    >
-                      {{ interval.promoNote }}
                     </p>
                   </div>
 
