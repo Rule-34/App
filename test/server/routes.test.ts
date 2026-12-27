@@ -4,7 +4,13 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { $fetch, fetch, setup } from '@nuxt/test-utils'
 import { describe, expect, it } from 'vitest'
-import { defaultLocale, locales, prefixedLocaleCodes, removedLocaleCodes } from '../../config/i18n'
+import {
+  defaultLocale,
+  isUnindexedTranslation,
+  locales,
+  prefixedLocaleCodes,
+  removedLocaleCodes
+} from '../../config/i18n'
 import { project } from '../../config/project'
 import { serverSetupConfig } from '../helper'
 
@@ -109,6 +115,17 @@ describe('Server & Nitro Routes', async () => {
       }
     })
 
+    it('lists no translation that search engines are told not to index', async () => {
+      const locs = await getSitemapLocs('/sitemap.xml')
+      const affected = locs.filter((loc) => {
+        const [, locale, , site] = new URL(loc).pathname.split('/')
+
+        return isUnindexedTranslation(site ?? '', locale ?? '')
+      })
+
+      expect(affected).toEqual([])
+    })
+
     it('excludes ad debug routes', async () => {
       const locs = await getSitemapLocs('/sitemap.xml')
 
@@ -206,7 +223,7 @@ describe('Server & Nitro Routes', async () => {
     })
 
     it('includes alternate hreflang links for all locales', async () => {
-      const html = await $fetch<string>('/es/posts/e621.net?tags=solo')
+      const html = await $fetch<string>('/es/posts/rule34.xxx?tags=solo')
 
       const alternateTags = html.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*>/gi) || []
       const alternates = alternateTags
@@ -225,12 +242,12 @@ describe('Server & Nitro Routes', async () => {
 
       for (const locale of locales) {
         const prefix = locale.code === defaultLocale ? '' : `/${locale.code}`
-        const expectedHref = `${project.urls.production.origin}${prefix}/posts/e621.net?tags=solo`
+        const expectedHref = `${project.urls.production.origin}${prefix}/posts/rule34.xxx?tags=solo`
         expectedByLang.set(locale.code, expectedHref)
         expectedByLang.set(locale.language, expectedHref)
       }
 
-      expectedByLang.set('x-default', `${project.urls.production.origin}/posts/e621.net?tags=solo`)
+      expectedByLang.set('x-default', `${project.urls.production.origin}/posts/rule34.xxx?tags=solo`)
 
       expect([...alternatesByLang.keys()].sort()).toEqual([...expectedByLang.keys()].sort())
 

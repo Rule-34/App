@@ -10,12 +10,13 @@
     type IRenderablePost
   } from '~/assets/js/post.dto'
   import Tag, { TagDTO } from '~/assets/js/tag.dto'
+  import { isUnindexedTranslation } from '~~/config/i18n'
   import { project } from '~~/config/project'
 
   const route = useRoute()
   const config = useRuntimeConfig()
   const localePath = useLocalePath()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { booruList } = useBooruList()
 
   type BooruHttpOptions = {
@@ -131,7 +132,10 @@
 
     // The posts API answers "no results" with 200 and an empty `data`; a failed request leaves `data` unset,
     // so an upstream outage never de-indexes a real tag
-    robots: () => (data.value?.data.length === 0 ? 'noindex, follow' : undefined)
+    robots: () =>
+      data.value?.data.length === 0 || isUnindexedTranslation(selectedBooru.value.domain, locale.value)
+        ? 'noindex, follow'
+        : undefined
   })
 
   const firstPostsAsSchema = computed(() => {

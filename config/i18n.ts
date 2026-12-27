@@ -28,3 +28,19 @@ export type LocaleCode = (typeof locales)[number]['code']
 export const prefixedLocaleCodes = locales.filter((l) => l.code !== defaultLocale).map((l) => l.code)
 
 export const localeCodes = new Set<string>(locales.map((l) => l.code))
+
+/**
+ * Post pages of these sites in these languages are near-duplicates of the English ones, so search engines are told not to
+ * index them and no page names them as an `hreflang` alternate.
+ */
+const unindexedSites: readonly string[] = [
+  'gelbooru.com',
+  'safebooru.org',
+  'floofgens.net',
+  'danbooru.donmai.us',
+  'e621.net'
+]
+const unindexedLocales: readonly string[] = ['ko', 'id', 'zh', 'tr', 'it'] satisfies LocaleCode[]
+
+export const isUnindexedTranslation = (site: string, locale: string) =>
+  unindexedSites.includes(site) && unindexedLocales.includes(locale)

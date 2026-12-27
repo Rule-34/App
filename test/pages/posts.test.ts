@@ -7,6 +7,7 @@ import {
   mockPostsPageWithVideoMedia,
   mockPostsPageWithMultipleVideos
 } from './posts.mock-data'
+import { locales } from '../../config/i18n'
 import {
   collectConsoleProblems,
   defaultSetupConfig,
@@ -1883,6 +1884,148 @@ describe('/', async () => {
         await expect.poll(robotsContents, { timeout: 10000 }).toEqual([])
       }, 30000)
     })
+  })
+
+  describe('search engine indexing of translated pages', () => {
+    const listedLocales = locales.filter((locale) => !['ko', 'id', 'zh', 'tr', 'it'].includes(locale.code))
+
+    /** What a search engine reads about indexing, from the server answer and without running page scripts. */
+    async function serverHead(path: string) {
+      const response = await fetchFromServer(path, { redirect: 'manual' })
+      const html = await response.text()
+      const values = (pattern: RegExp) => Array.from(html.matchAll(pattern), (match) => match[1]!).sort()
+
+      expect(response.status).toBe(200)
+
+      return {
+        robots: values(/<meta[^>]*name="robots"[^>]*content="([^"]*)"/g),
+        hreflangs: values(/<link[^>]*hreflang="([^"]*)"/g),
+        ogAlternates: values(/<meta[^>]*property="og:locale:alternate"[^>]*content="([^"]*)"/g),
+        canonical: values(/<link[^>]*rel="canonical"[^>]*href="([^"]*)"/g)
+      }
+    }
+
+    const hreflangsOf = (named: readonly (typeof locales)[number][]) =>
+      [...named.flatMap((locale) => [locale.code, locale.language]), 'x-default'].sort()
+
+    const ogAlternatesOf = (named: readonly (typeof locales)[number][], current: string) =>
+      named
+        .filter((locale) => locale.code !== current)
+        .map((locale) => locale.language.replace('-', '_'))
+        .sort()
+
+    it.each([
+      '/ko/posts/gelbooru.com/hatsune_miku',
+      '/id/posts/safebooru.org?tags=hatsune_miku',
+      '/it/posts/floofgens.net?tags=fox&page=2',
+      '/zh/posts/e621.net/fox',
+      '/tr/posts/danbooru.donmai.us',
+      // No results either: still only one robots mark
+      '/ko/posts/safebooru.org?tags=empty_test',
+      '/ko/posts/safebooru.org/empty_test'
+    ])('noindexes an affected page and names no alternates: %s', async (path) => {
+      const head = await serverHead(path)
+
+      expect(head.robots).toEqual(['noindex, follow'])
+      expect(head.hreflangs).toEqual([])
+      expect(head.ogAlternates).toEqual([])
+      // Still its own language, never the English page
+      expect(head.canonical).toHaveLength(1)
+      expect(new URL(head.canonical[0]!).pathname.split('/')[1]).toBe(path.split('/')[1])
+    })
+
+    it.each([
+      ['en', '/posts/gelbooru.com/hatsune_miku'],
+      ['en', '/posts/safebooru.org?tags=hatsune_miku'],
+      ['en', '/posts/danbooru.donmai.us'],
+      ['es', '/es/posts/gelbooru.com/hatsune_miku'],
+      ['vi', '/vi/posts/e621.net?tags=fox'],
+      ['de', '/de/posts/floofgens.net']
+    ])('lets a listed page of an affected site name only listed languages (%s): %s', async (locale, path) => {
+      const head = await serverHead(path)
+
+      expect(head.robots).toEqual([])
+      expect(head.hreflangs).toEqual(hreflangsOf(listedLocales))
+      expect(head.ogAlternates).toEqual(ogAlternatesOf(listedLocales, locale))
+    })
+
+    it.each([
+      ['ko', '/ko/posts/rule34.xxx'],
+      ['ko', '/ko/posts/rule34.xxx/hatsune_miku'],
+      ['es', '/es/posts/rule34.xxx?tags=hatsune_miku']
+    ])('keeps every alternate on other sites (%s): %s', async (locale, path) => {
+      const head = await serverHead(path)
+
+      expect(head.robots).toEqual([])
+      expect(head.hreflangs).toEqual(hreflangsOf(locales))
+      expect(head.ogAlternates).toEqual(ogAlternatesOf(locales, locale))
+    })
+
+    it.each([...locales.map(({ code }) => (code === 'en' ? '/' : `/${code}`)), '/legal', '/ko/legal'])(
+      'keeps pages outside the posts pages indexable: %s',
+      async (path) => {
+        const head = await serverHead(path)
+
+        expect(head.robots).toEqual([])
+        expect(head.hreflangs).toEqual(hreflangsOf(locales))
+      }
+    )
+
+    it('matches a fresh load after moves and language switches without a reload', async () => {
+      const page = await createTrackedPage()
+      const listed = '/es/posts/safebooru.org/1girl'
+      const affected = '/ko/posts/safebooru.org/1girl'
+      const otherSite = '/ko/posts/rule34.xxx?tags=1girl'
+
+      const browserHead = async () => {
+        const values = async (selector: string, attribute: string) =>
+          (
+            await page
+              .locator(selector)
+              .evaluateAll((tags, name) => tags.map((tag) => tag.getAttribute(name)!), attribute)
+          ).sort()
+
+        return {
+          robots: await values('meta[name="robots"]', 'content'),
+          hreflangs: await values('link[hreflang]', 'hreflang'),
+          ogAlternates: await values('meta[property="og:locale:alternate"]', 'content')
+        }
+      }
+      const expectFreshLoadHead = async (path: string) => {
+        const { canonical: _, ...expected } = await serverHead(path)
+        await expect.poll(browserHead, { timeout: 10000 }).toEqual(expected)
+      }
+      // What the language switch in the settings calls
+      const switchLanguage = (code: string) =>
+        page.evaluate(
+          (locale) =>
+            (
+              document.querySelector('#__nuxt') as unknown as {
+                __vue_app__: { config: { globalProperties: { $i18n: { setLocale: (to: string) => Promise<void> } } } }
+              }
+            ).__vue_app__.config.globalProperties.$i18n.setLocale(locale),
+          code
+        )
+
+      await page.goto(url(otherSite), { waitUntil: 'load' })
+      await page.waitForFunction(
+        () => (document.querySelector('#__nuxt') as { __vue_app__?: unknown } | null)?.__vue_app__
+      )
+      await expectFreshLoadHead(otherSite)
+
+      for (const path of [affected, listed, affected, otherSite, '/ko/posts/safebooru.org', listed]) {
+        await pushRoute(page, path)
+        await expectFreshLoadHead(path)
+      }
+
+      await switchLanguage('ko')
+      await page.waitForURL(url(affected))
+      await expectFreshLoadHead(affected)
+
+      await switchLanguage('es')
+      await page.waitForURL(url(listed))
+      await expectFreshLoadHead(listed)
+    }, 90000)
   })
 
   describe('Tag landing page', async () => {

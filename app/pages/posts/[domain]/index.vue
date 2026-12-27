@@ -23,6 +23,7 @@
   import { isRenderablePost, normalizePostPage, type IPostPage, type IRenderablePost } from '~/assets/js/post.dto'
   import { shouldReportTagSearchError } from '~/assets/js/tag-search-error'
   import Tag, { type ITag, toggleSelectedTag } from '~/assets/js/tag.dto'
+  import { isUnindexedTranslation } from '~~/config/i18n'
   import { project } from '~~/config/project'
 
   type FilterValue = string | number | boolean | null | undefined
@@ -40,7 +41,7 @@
   const config = useRuntimeConfig()
   const nuxtApp = useNuxtApp()
   const localePath = useLocalePath()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { toast } = useLazyToast()
   const buildTagTitle = useTagTitle()
 
@@ -894,7 +895,10 @@
 
     // The posts API answers "no results" with 200 and an empty `data`; a failed request leaves `data` unset,
     // so an upstream outage never de-indexes a real search
-    robots: () => (data.value?.pages[0]?.data.length === 0 ? 'noindex, follow' : undefined)
+    robots: () =>
+      data.value?.pages[0]?.data.length === 0 || isUnindexedTranslation(selectedBooru.value.domain, locale.value)
+        ? 'noindex, follow'
+        : undefined
   })
 
   // Override i18n's generic `?tags` canonical: simple positive-tag searches have dedicated landing pages.
