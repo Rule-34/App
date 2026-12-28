@@ -69,6 +69,20 @@ export function cleanMediaUrl(url?: string | null): string | null {
   return parsed.href
 }
 
+const VIDEO_MIME_TYPES: Record<string, string> = {
+  webm: 'video/webm',
+  ogv: 'video/ogg',
+  ogg: 'video/ogg',
+  mov: 'video/quicktime'
+}
+
+/** MIME type from the file extension; MP4 also covers `.m4v` and URLs without a known extension. */
+export function getVideoMimeType(url: string) {
+  const extension = url.split('?')[0]!.split('.').pop()!.toLowerCase()
+
+  return VIDEO_MIME_TYPES[extension] ?? 'video/mp4'
+}
+
 /** Hosts that get the `origin` referrer by agreement; the page-level policy and per-media policy both read this. */
 export const ORIGIN_REFERRER_DOMAINS = ['e621.net']
 

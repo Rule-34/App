@@ -1001,35 +1001,43 @@ describe('/', async () => {
       expect(await videoPost.textContent()).toContain('Error loading media')
     }, 20000)
 
-    it('ignores bogus /null source resets on video loop/end and preserves playback', async () => {
+    it('keeps the video source when Fluid Player restarts a finished video', async () => {
       // Arrange
       const page = await createTrackedPage()
       await mockReachableVideoPosters(page)
-
-      // Act
+      await page.route(/example\.local\/videos\//, (route) =>
+        route.fulfill({ status: 200, contentType: 'audio/wav', body: createSilentWav() })
+      )
+      const nullRequests: string[] = []
+      page.on('request', (request) => {
+        if (request.url().endsWith('/null')) nullRequests.push(request.url())
+      })
       await page.goto(url('/posts/safebooru.org?tags=video_test'), { waitUntil: 'networkidle' })
-
-      // Assert
       const videoPost = page.getByTestId(`safebooru.org-${mockPostsPageWithVideoMedia.data[0].id}`).first()
-      await videoPost.waitFor({ state: 'visible' })
+      await videoPost.locator('video').first().scrollIntoViewIfNeeded()
+      await videoPost.locator('.fluid_video_wrapper').waitFor({ state: 'attached', timeout: 15000 })
 
-      const videoElement = videoPost.locator('video').first()
-      await videoElement.waitFor({ state: 'attached' })
-      const sourceBeforeReset = await videoElement.evaluate((video) => (video as HTMLVideoElement).src)
+      // Act: the same event Fluid Player handles when a video ends and loops
+      const sources = await videoPost.locator('.fluid_video_wrapper video').evaluate(async (video) => {
+        // Old values, because a bad value can be overwritten again before the observer runs
+        const seen: (string | null)[] = []
+        new MutationObserver((records) => seen.push(...records.map((record) => record.oldValue))).observe(video, {
+          attributeFilter: ['src'],
+          attributeOldValue: true
+        })
+        video.dispatchEvent(new Event('ended'))
+        await new Promise((resolve) => setTimeout(resolve, 500))
 
-      // Simulate video player resetting source to /null on loop
-      await page.evaluate((testId) => {
-        const video = document.querySelector<HTMLVideoElement>(`[data-testid="${testId}"] video`)
-        if (!video) throw new Error('video element not found')
-        video.src = 'https://example.local/null'
-        video.dispatchEvent(new Event('error'))
-      }, `safebooru.org-${mockPostsPageWithVideoMedia.data[0].id}`)
+        return [...seen, video.getAttribute('src')]
+      })
 
-      expect(await videoElement.evaluate((video) => (video as HTMLVideoElement).src)).toBe(sourceBeforeReset)
-      // Must not display error
+      // Assert: Fluid Player wrote the source again (more than one entry), and it is the real one
+      const videoUrl = mockPostsPageWithVideoMedia.data[0].high_res_file.url
+      expect(sources.length).toBeGreaterThan(1)
+      expect(new Set(sources)).toEqual(new Set([videoUrl]))
+      expect(nullRequests).toEqual([])
       expect(await videoPost.textContent()).not.toContain('Error loading media')
-      expect(await videoElement.count()).toBeGreaterThan(0)
-    }, 20000)
+    }, 30000)
 
     it('pauses other playing videos when a new video starts playing', async () => {
       // Arrange
