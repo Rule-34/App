@@ -87,7 +87,9 @@
       return
     }
 
-    signup.value = { email: String(new FormData(form).get('email')), sentAt: Date.now() }
+    const emailInput = form.elements.namedItem('email') as HTMLInputElement | null
+    const email = emailInput?.value ?? ''
+    signup.value = { email, sentAt: Date.now() }
 
     if (!turnstileSiteKey) return
 
@@ -108,6 +110,7 @@
     await until(() => Boolean(token.value) || turnstileFailed.value).toBe(true, { timeout: maxTurnstileWaitMs })
     await nextTick()
 
+    if (emailInput) emailInput.value = email
     form.target = tab ? tabName : '_self'
     form.submit()
     form.target = '_blank'

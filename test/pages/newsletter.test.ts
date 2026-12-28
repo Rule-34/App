@@ -12,7 +12,10 @@ const redirectFields = (origin: string, prefix: string) => ({
 })
 
 describe('Newsletter sign-up without a Turnstile key', async () => {
-  await setup(defaultSetupConfig)
+  await setup({
+    ...defaultSetupConfig,
+    env: { ...defaultSetupConfig.env, NUXT_PUBLIC_TURNSTILE_SITE_KEY: '' }
+  })
 
   const createTrackedPage = useTrackedPageFactory()
 
