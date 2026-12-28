@@ -314,14 +314,16 @@
     <!-- Expired Subscription Warning -->
     <div
       v-if="!isPremium"
-      class="mt-4 rounded-md border border-base-0/20 p-4 text-sm text-pretty"
+      class="mt-4 rounded-md border border-primary-400/45 bg-primary-500/5 p-4 text-sm text-pretty"
     >
       <div class="mb-2 flex items-center gap-2">
         <ExclamationTriangleIcon
           aria-hidden="true"
-          class="h-6 w-6 text-yellow-400"
+          class="h-6 w-6 shrink-0 text-yellow-400"
         />
-        <h2 class="text-base font-medium">{{ $t('pages.premium.dashboard.expiredTitle') }}</h2>
+        <h2 class="text-base font-medium text-base-content-highlight">
+          {{ $t('pages.premium.dashboard.expiredTitle') }}
+        </h2>
       </div>
 
       <p>{{ $t('pages.premium.dashboard.expiredText') }}</p>
@@ -329,8 +331,8 @@
       <p class="mt-2">{{ $t('pages.premium.dashboard.resubscribeText') }}</p>
 
       <NuxtLink
-        class="mt-4 flex items-center justify-center rounded-md px-3 py-1.5 text-base ring-1 ring-base-0/20 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util md:inline-flex"
         :href="localePath('/premium#pricing')"
+        class="mt-4 flex items-center justify-center rounded-md bg-primary-700 px-4 py-2 text-base font-semibold text-white transition-colors hover:bg-primary-600 focus-visible:focus-outline-util active:bg-primary-800 md:inline-flex"
       >
         {{ $t('pages.premium.dashboard.subscribeNow') }}
       </NuxtLink>
