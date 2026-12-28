@@ -498,16 +498,40 @@
     "changeFilter": "Thay đổi {label}"
   },
   "promotions": {
-    "percentOff": "{percent}% GIẢM GIÁ",
+    "percentOff": "GIẢM {percent}%",
     "blackFriday": {
-      "title": "Giảm giá Thứ Sáu Đen",
-      "description": "Nhận Premium với giá chỉ bằng một nửa!",
-      "cta": "Nhận phí bảo hiểm"
+      "title": "Giảm giá Thứ Sáu Đen"
     },
     "valentines": {
-      "title": "Ngày lễ tình nhân đặc biệt",
-      "description": "Tình yêu ở trong không khí! Nhận 30% giảm giá cao cấp",
-      "cta": "Nhận phí bảo hiểm"
+      "title": "Ngày lễ tình nhân đặc biệt"
+    },
+    "banner": {
+      "everyPlan": "cho mọi gói Premium",
+      "benefits": "Không quảng cáo · Ảnh tải nhanh hơn · Lưu bài viết",
+      "daysLeft": "Còn {days}",
+      "endsOn": "kết thúc {date}, {time}",
+      "lastDay": "Ngày cuối",
+      "renews": "Tự gia hạn, hủy bất cứ lúc nào",
+      "chargedToday": "{price} hôm nay, tự gia hạn",
+      "doesNotRenew": "Không tự gia hạn",
+      "savePayOnce": "Tiết kiệm {amount}, trả một lần",
+      "lowestPerMonth": "Rẻ nhất theo tháng",
+      "fullPriceAfter": "Sau đó là giá gốc",
+      "comparePlans": "So sánh các gói",
+      "oldPrice": "Giá cũ",
+      "newPrice": "Giá mới"
+    },
+    "halloween": {
+      "title": "Ưu đãi Halloween"
+    },
+    "christmas": {
+      "title": "Ưu đãi Giáng Sinh"
+    },
+    "newYear": {
+      "title": "Ưu đãi Năm Mới"
+    },
+    "pride": {
+      "title": "Ưu đãi Pride"
     }
   },
   "time": {

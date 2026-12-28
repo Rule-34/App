@@ -22,11 +22,8 @@ export interface Promotion {
   /** Promotion end date (month and day only) */
   endDate: MonthDay | ((year: number) => MonthDay)
 
-  /** Main title/headline for the banner */
+  /** Name of the sale, shown above the discount in the banner */
   title: string
-
-  /** Optional description/subtitle */
-  description?: string
 
   /** Discount percentage (for display) */
   discountPercent?: number
@@ -42,14 +39,6 @@ export interface Promotion {
    * Create it in SellApp with the same `discountPercent`; the plan cards advertise that discount.
    */
   sellAppCoupon: string
-
-  /** Call-to-action button configuration */
-  cta?: {
-    /** Text for the CTA button */
-    text: string
-    /** Link URL for the CTA button */
-    link: string
-  }
 }
 
 /** Ghost Portal link that opens checkout with the offer applied */
@@ -74,12 +63,11 @@ export const promotions: Promotion[] = [
     baseId: 'halloween',
     startDate: { month: 10, day: 24 },
     endDate: { month: 11, day: 1 },
-    title: 'pages.premium.landingPage.heroTitle',
+    title: 'promotions.halloween.title',
     discountPercent: 30,
     emoji: '🎃',
     offers: { monthly: '6b0123fd08f0340001fabb0f', yearly: '6b0123fe08f0340001fabb11' },
-    sellAppCoupon: 'HALLOWEEN',
-    cta: { text: 'pages.premium.landingPage.getPremium', link: '/premium#pricing' }
+    sellAppCoupon: 'HALLOWEEN'
   },
   {
     baseId: 'black-friday',
@@ -87,62 +75,49 @@ export const promotions: Promotion[] = [
     startDate: (year) => thanksgivingOffset(year, -3),
     endDate: (year) => thanksgivingOffset(year, 4),
     title: 'promotions.blackFriday.title',
-    description: 'promotions.blackFriday.description',
     discountPercent: 50,
     emoji: '🔥',
     offers: { monthly: '6983feb0b685ef00018f719b', yearly: '6983fed2b685ef00018f719d' },
-    sellAppCoupon: 'BLACK-FRIDAY',
-    cta: {
-      text: 'promotions.blackFriday.cta',
-      link: '/premium#pricing'
-    }
+    sellAppCoupon: 'BLACK-FRIDAY'
   },
   {
     baseId: 'christmas',
     startDate: { month: 12, day: 15 },
     endDate: { month: 12, day: 26 },
-    title: 'pages.premium.landingPage.heroTitle',
+    title: 'promotions.christmas.title',
     discountPercent: 30,
     emoji: '🎄',
     offers: { monthly: '6b0123ff08f0340001fabb13', yearly: '6b0123ff08f0340001fabb15' },
-    sellAppCoupon: 'CHRISTMAS',
-    cta: { text: 'pages.premium.landingPage.getPremium', link: '/premium#pricing' }
+    sellAppCoupon: 'CHRISTMAS'
   },
   {
     baseId: 'new-year',
     startDate: { month: 12, day: 27 },
     endDate: { month: 1, day: 3 },
-    title: 'pages.premium.landingPage.heroTitle',
+    title: 'promotions.newYear.title',
     discountPercent: 30,
     emoji: '🥳',
     offers: { monthly: '6b01240008f0340001fabb17', yearly: '6b01240108f0340001fabb19' },
-    sellAppCoupon: 'NEW-YEAR',
-    cta: { text: 'pages.premium.landingPage.getPremium', link: '/premium#pricing' }
+    sellAppCoupon: 'NEW-YEAR'
   },
   {
     baseId: 'valentines',
     startDate: { month: 2, day: 10 }, // February 10
     endDate: { month: 2, day: 15 }, // February 15
     title: 'promotions.valentines.title',
-    description: 'promotions.valentines.description',
     discountPercent: 30,
     emoji: '💝',
     offers: { monthly: '6983ff2fb685ef00018f71a3', yearly: '6983ff52b685ef00018f71a5' },
-    sellAppCoupon: 'VALENTINES',
-    cta: {
-      text: 'promotions.valentines.cta',
-      link: '/premium#pricing'
-    }
+    sellAppCoupon: 'VALENTINES'
   },
   {
     baseId: 'pride',
     startDate: { month: 6, day: 1 },
     endDate: { month: 6, day: 30 },
-    title: 'pages.premium.landingPage.heroTitle',
+    title: 'promotions.pride.title',
     discountPercent: 30,
     emoji: '🏳️‍🌈',
     offers: { monthly: '6b01708808f0340001fabb81', yearly: '6b01708908f0340001fabb83' },
-    sellAppCoupon: 'PRIDE',
-    cta: { text: 'pages.premium.landingPage.getPremium', link: '/premium#pricing' }
+    sellAppCoupon: 'PRIDE'
   }
 ]

@@ -1,6 +1,6 @@
 import type { Promotion, MonthDay } from '~~/config/promotions'
 import { ghostOfferUrl, promotions } from '~~/config/promotions'
-import { useNow, useSessionStorage } from '@vueuse/core'
+import { useSessionStorage } from '@vueuse/core'
 
 /**
  * Promotion with dynamically generated year-specific ID
@@ -61,6 +61,15 @@ export function getActivePromotion(now: Date): PromotionWithId | null {
   }
 }
 
+/** When the sale price really ends: the next day may start a promotion that is at least as good */
+export function getSaleEnd({ endsAt, discountPercent = 0 }: Pick<PromotionWithId, 'endsAt' | 'discountPercent'>): Date {
+  const next = getActivePromotion(new Date(endsAt.getTime() + 1000))
+
+  return next && (next.discountPercent ?? 0) >= discountPercent
+    ? getSaleEnd({ endsAt: next.endsAt, discountPercent })
+    : endsAt
+}
+
 /** Format a EUR price without trailing `.00` on whole amounts (e.g. 7 -> "7", 4.9 -> "4.90") */
 export function formatPrice(amount: number, locale?: string): string {
   const formatted = Number.isInteger(amount) ? String(amount) : amount.toFixed(2)
@@ -93,8 +102,8 @@ export function useActivePromotion() {
    * 1. Current date (month/day) is within promotion range
    * Returns the first matching promotion with a year-specific ID or null
    */
-  const now = useNow({ interval: 60_000 })
-  const utcDay = computed(() => Math.floor(now.value.getTime() / 86_400_000))
+  const now = useSaleClock()
+  const utcDay = computed(() => Math.floor(now.value / 86_400_000))
   const activePromotion = computed(() => getActivePromotion(new Date(utcDay.value * 86_400_000)))
 
   /**

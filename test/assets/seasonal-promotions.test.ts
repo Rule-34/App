@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getActivePromotion } from '../../app/composables/useActivePromotion'
+import { drawBannerVersion } from '../../app/composables/useBannerVersion'
+import { getActivePromotion, getSaleEnd } from '../../app/composables/useActivePromotion'
 import { promotions } from '../../config/promotions'
 
 const at = (date: string | number) => getActivePromotion(new Date(date))
@@ -43,5 +44,22 @@ describe('seasonal promotion calendar', () => {
     expect(at('2026-12-27T00:00:00Z')?.sellAppCoupon).toBe('NEW-YEAR')
     expect(at('2027-01-03T23:59:59Z')?.sellAppCoupon).toBe('NEW-YEAR')
     expect(at('2027-01-04T00:00:00Z')?.sellAppCoupon).toBeUndefined()
+  })
+
+  it.each([
+    ['2026-12-20T12:00:00Z', '2027-01-03T23:59:59Z'], // New Year follows Christmas with the same discount
+    ['2026-12-28T12:00:00Z', '2027-01-03T23:59:59Z'],
+    ['2026-10-25T12:00:00Z', '2026-11-01T23:59:59Z'],
+    ['2026-11-27T12:00:00Z', '2026-11-30T23:59:59Z']
+  ])('on %s the sale price lasts until %s', (date, end) => {
+    expect(getSaleEnd(at(date)!)).toEqual(new Date(end))
+  })
+
+  it('splits fresh browsers about evenly between the banner versions', () => {
+    const newShare =
+      Array.from({ length: 1000 }, drawBannerVersion).filter((version) => version === 'new').length / 1000
+
+    expect(newShare).toBeGreaterThan(0.45)
+    expect(newShare).toBeLessThan(0.55)
   })
 })
