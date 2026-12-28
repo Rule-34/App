@@ -3,7 +3,7 @@ import { useEventListener, useIntervalFn } from '@vueuse/core'
 const dayMs = 86_400_000
 
 /** The time, refreshed every `interval` ms, right at UTC midnight, and when the tab wakes up */
-export default function useSaleClock(interval: (now: number) => number = () => 60_000) {
+export default function useSaleClock(interval: (now: number) => number) {
   const now = ref(Date.now())
   const refresh = () => {
     now.value = Date.now()

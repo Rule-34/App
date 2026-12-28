@@ -1,14 +1,7 @@
 import type { Promotion, MonthDay } from '~~/config/promotions'
 import { ghostOfferUrl, promotions } from '~~/config/promotions'
 import { useStorage } from '@vueuse/core'
-
-function getStorage(kind: 'sessionStorage') {
-  try {
-    return import.meta.client ? window[kind] : undefined
-  } catch {
-    return undefined
-  }
-}
+import { getStorage } from './premiumSignIn'
 
 /**
  * Promotion with dynamically generated year-specific ID
