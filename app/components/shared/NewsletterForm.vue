@@ -1,6 +1,11 @@
-<script lang="ts" setup>
-  import { until, useScriptTag } from '@vueuse/core'
+<script lang="ts">
+  import { useScriptTag } from '@vueuse/core'
 
+  let runtimeSiteKeyPromise: Promise<string> | undefined
+  let runtimeSiteKeyResolved = false
+</script>
+
+<script lang="ts" setup>
   type Turnstile = {
     render: (container: HTMLElement, options: Record<string, unknown>) => string
     reset: (widgetId: string) => void
@@ -11,12 +16,41 @@
 
   const { t } = useI18n()
   const localePath = useLocalePath()
-  const { turnstileSiteKey } = useRuntimeConfig().public
+  const nuxtApp = useNuxtApp()
+  const runtimeConfig = useRuntimeConfig()
   const signup = useNewsletterSignup()
+
+  const siteKey = ref(runtimeConfig.public.turnstileSiteKey)
+  // Prerendered and client-only shells carry the build-time config, so refresh from the live server once
+  const isStaticShell = Boolean(nuxtApp.payload.prerenderedAt) || !nuxtApp.payload.serverRendered
+  const needsRuntimeSiteKey = import.meta.client && !siteKey.value && isStaticShell
+
+  function resolveSiteKey(): Promise<string> {
+    if (siteKey.value || !needsRuntimeSiteKey) return Promise.resolve(siteKey.value)
+
+    runtimeSiteKeyPromise ??= $fetch<{ turnstileSiteKey?: string }>('/api/newsletter-config')
+      .then((data) => {
+        const key = typeof data.turnstileSiteKey === 'string' ? data.turnstileSiteKey : ''
+        runtimeConfig.public.turnstileSiteKey = key
+        return key
+      })
+      .catch(() => '')
+      .finally(() => {
+        runtimeSiteKeyResolved = true
+      })
+
+    return runtimeSiteKeyPromise.then((key) => {
+      siteKey.value = key
+      return key
+    })
+  }
 
   // Set in the browser only: shared HTML could carry another origin, and hydration does not fix attributes
   const origin = ref('')
-  onMounted(() => (origin.value = window.location.origin))
+  onMounted(() => {
+    origin.value = window.location.origin
+    if (needsRuntimeSiteKey) void resolveSiteKey()
+  })
 
   const redirects = computed(() => {
     const page = origin.value + localePath('/newsletter')
@@ -37,28 +71,65 @@
   const token = ref('')
   const turnstileFailed = ref(false)
   let widget: Promise<string | undefined> | undefined
+  let waiters: (() => void)[] = []
 
-  function loadTurnstile() {
-    if (!turnstileSiteKey) return
+  function notifyWaiters() {
+    for (const resolve of waiters) resolve()
+    waiters = []
+  }
+
+  function waitForTurnstile(timeoutMs: number) {
+    if (token.value || turnstileFailed.value || timeoutMs <= 0) return Promise.resolve()
+
+    return new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+      const timer = setTimeout(done, timeoutMs)
+      waiters.push(done)
+    })
+  }
+
+  onUnmounted(() => {
+    turnstileFailed.value = true
+    notifyWaiters()
+  })
+
+  async function loadTurnstile() {
+    const key = await resolveSiteKey()
+    if (!key) return
+
+    await nextTick()
+    if (!turnstileContainer.value) return
 
     widget ??= turnstileScript
       .load()
-      .then(() =>
-        turnstileWindow().turnstile!.render(turnstileContainer.value!, {
-          sitekey: turnstileSiteKey,
+      .then(() => {
+        if (!turnstileContainer.value) return undefined
+
+        return turnstileWindow().turnstile!.render(turnstileContainer.value, {
+          sitekey: key,
           appearance: 'interaction-only',
           'response-field': false,
-          callback: (value: string) => (token.value = value),
-          'expired-callback': () => (token.value = ''),
+          callback: (value: string) => {
+            token.value = value
+            notifyWaiters()
+          },
+          'expired-callback': () => {
+            token.value = ''
+          },
           'error-callback': () => {
             turnstileFailed.value = true
+            notifyWaiters()
           }
         })
-      )
+      })
       // Blocked by the browser or an extension: send without the token, the mail tool then runs its own check
       .catch((error) => {
         console.warn('Turnstile is unavailable', error)
         turnstileFailed.value = true
+        notifyWaiters()
         return undefined
       })
   }
@@ -74,7 +145,42 @@
   }
 
   function onFocusIn(event: FocusEvent) {
-    if ((event.target as HTMLInputElement | null)?.type === 'email') loadTurnstile()
+    if ((event.target as HTMLInputElement | null)?.type === 'email') void loadTurnstile()
+  }
+
+  function submitForm(
+    form: HTMLFormElement,
+    emailInput: HTMLInputElement | null,
+    action: string,
+    fields: [string, string][],
+    target: string
+  ) {
+    if (form.isConnected) {
+      if (emailInput) emailInput.value = fields[0]?.[1] ?? ''
+      form.target = target
+      form.submit()
+      form.target = '_blank'
+      return
+    }
+
+    // If a modal unmounted the form during the Turnstile wait, submit a temporary connected form instead
+    const fallback = document.createElement('form')
+    fallback.method = 'post'
+    fallback.action = action
+    fallback.target = target
+    fallback.style.display = 'none'
+
+    for (const [name, value] of fields) {
+      const input = document.createElement('input')
+      input.type = 'hidden'
+      input.name = name
+      input.value = value
+      fallback.append(input)
+    }
+
+    document.body.append(fallback)
+    fallback.submit()
+    fallback.remove()
   }
 
   let isWaiting = false
@@ -91,32 +197,47 @@
     const email = emailInput?.value ?? ''
     signup.value = { email, sentAt: Date.now() }
 
-    if (!turnstileSiteKey) return
+    if (!siteKey.value && (!needsRuntimeSiteKey || runtimeSiteKeyResolved)) return
 
-    if (token.value || turnstileFailed.value) {
+    if (siteKey.value && (token.value || turnstileFailed.value)) {
       renewToken()
       return
     }
 
     event.preventDefault()
     isWaiting = true
-    loadTurnstile()
 
-    // A tab opened after the wait counts as a pop-up, so open it now, during the tap
+    const action = form.action
+    const fields: [string, string][] = [
+      ['email', email],
+      ['name', (form.elements.namedItem('name') as HTMLInputElement | null)?.value ?? ''],
+      ...(origin.value ? Object.entries(redirects.value) : [])
+    ]
+
+    // A tab opened after the wait counts as a pop-up, so open it now, during the tap.
+    // Do not clear tab.opener before submit: WebKit refuses to target a disowned named window and opens a second tab.
     const tabName = `newsletter-${Date.now()}`
     const tab = window.open('', tabName)
+
+    const deadline = Date.now() + maxTurnstileWaitMs
+    const key = await Promise.race([
+      resolveSiteKey(),
+      new Promise<string>((resolve) => setTimeout(() => resolve(''), maxTurnstileWaitMs))
+    ])
+
+    if (key) {
+      void loadTurnstile()
+      await waitForTurnstile(deadline - Date.now())
+      await nextTick()
+    }
+
+    if (token.value) fields.push(['cf-turnstile-response', token.value])
+    submitForm(form, emailInput, action, fields, tab ? tabName : '_self')
+    // Clear opener only after submit() has targeted the named tab so WebKit does not open a second tab
     if (tab) tab.opener = null
 
-    await until(() => Boolean(token.value) || turnstileFailed.value).toBe(true, { timeout: maxTurnstileWaitMs })
-    await nextTick()
-
-    if (emailInput) emailInput.value = email
-    form.target = tab ? tabName : '_self'
-    form.submit()
-    form.target = '_blank'
-
     isWaiting = false
-    renewToken()
+    if (key && form.isConnected) renewToken()
   }
 </script>
 
@@ -161,7 +282,7 @@
 
     <!-- Off screen: the visitor must not see the check -->
     <div
-      v-if="turnstileSiteKey"
+      v-if="siteKey"
       ref="turnstileContainer"
       style="position: absolute; left: -9999px"
     />

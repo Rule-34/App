@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { setup, url } from '@nuxt/test-utils'
+import { fetch, setup, url } from '@nuxt/test-utils'
 import { defaultSetupConfig, useTrackedPageFactory } from '../helper'
 import { email, fakeMailTool, signedUp, signUpOnHomePage } from '../newsletter-helper'
 
@@ -76,5 +76,29 @@ describe('Newsletter sign-up with a Turnstile key', async () => {
 
     await expect.poll(() => signUps.length).toBe(1)
     expect(signUps[0]!.get('cf-turnstile-response')).toBe('test-token')
+  }, 60000)
+
+  it('still sends when the form is removed during the Turnstile wait', async () => {
+    const { page, signUps } = await openHomePage('hangs')
+    await page.goto(url('/'), { waitUntil: 'networkidle' })
+    await page.locator('#newsletter input[type="email"]').fill(email)
+
+    const [tab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      page.locator('#newsletter button[type="submit"]').click()
+    ])
+    await page.locator('#newsletter form').evaluate((form) => form.remove())
+
+    await tab.getByText(email).waitFor()
+    expect(signUps).toHaveLength(1)
+    expect(signUps[0]!.get('email')).toBe(email)
+    expect(signUps[0]!.get('redirect_after_subscription_pending')).toBe(`${new URL(url('/')).origin}/newsletter`)
+  }, 60000)
+
+  it('exposes the runtime Turnstile site key for visits that start on a prerendered page', async () => {
+    const response = await fetch('/api/newsletter-config')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toContain('no-store')
+    expect(await response.json()).toEqual({ turnstileSiteKey: 'test-site-key' })
   }, 60000)
 })

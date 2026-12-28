@@ -139,6 +139,43 @@ describe('Newsletter sign-up without a Turnstile key', async () => {
     expect(await page.getByRole('button', { name: 'Send it again' }).count()).toBe(0)
   }, 60000)
 
+  it('still loads pages and /newsletter when the browser blocks storage', async () => {
+    const page = await createTrackedPage()
+    const problems = collectConsoleProblems(page)
+
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() {
+          throw new DOMException("Failed to read the 'localStorage' property from 'Window'", 'SecurityError')
+        }
+      })
+    })
+
+    await page.goto(url('/legal'), { waitUntil: 'networkidle' })
+    expect(await page.locator('h1').textContent()).toContain('Legal')
+
+    await page.goto(url('/newsletter?state=confirmed'), { waitUntil: 'networkidle' })
+    expect(await page.locator('h1').textContent()).toContain('Your email is confirmed')
+
+    await page.goto(url('/newsletter'), { waitUntil: 'networkidle' })
+    await page.getByText('We sent you an email. Tap the button in it to confirm your address.').waitFor()
+    expect(problems).toEqual([])
+  }, 60000)
+
+  it('ignores an incomplete stored signup object without throwing', async () => {
+    const page = await createTrackedPage()
+    const problems = collectConsoleProblems(page)
+    await page.addInitScript(() => {
+      // eslint-disable-next-line no-restricted-properties -- seeds malformed browser storage for the test
+      window.localStorage.setItem('newsletter-signup', '{}')
+    })
+
+    await page.goto(url('/newsletter'), { waitUntil: 'networkidle' })
+    await page.getByText('We sent you an email. Tap the button in it to confirm your address.').waitFor()
+    expect(problems).toEqual([])
+  }, 60000)
+
   it.each([
     ['already', "You're already on the list", null],
     [
