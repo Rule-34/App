@@ -1,6 +1,14 @@
 import type { Promotion, MonthDay } from '~~/config/promotions'
 import { ghostOfferUrl, promotions } from '~~/config/promotions'
-import { useSessionStorage } from '@vueuse/core'
+import { useStorage } from '@vueuse/core'
+
+function getStorage(kind: 'sessionStorage') {
+  try {
+    return import.meta.client ? window[kind] : undefined
+  } catch {
+    return undefined
+  }
+}
 
 /**
  * Promotion with dynamically generated year-specific ID
@@ -113,9 +121,16 @@ export function useActivePromotion() {
   const dismissalState = computed(() => {
     if (!activePromotion.value) return null
 
-    return useSessionStorage(`promotion-dismissed-${activePromotion.value.id}`, false, {
-      writeDefaults: false
-    })
+    const key = `promotion-dismissed-${activePromotion.value.id}`
+    const storage = getStorage('sessionStorage')
+    if (storage) {
+      return useStorage(key, false, storage, {
+        writeDefaults: false,
+        onError: () => {}
+      })
+    }
+
+    return import.meta.client ? useState(key, () => false) : ref(false)
   })
 
   /**

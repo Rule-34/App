@@ -525,6 +525,65 @@ describe('Premium plans during a promotion', async () => {
 
         expect(await oldBanner(page).count()).toBe(0)
       }, 60000)
+
+      it('holds the drawn version for the page load when browser storage is blocked', async () => {
+        const blockStorage = () => {
+          for (const key of ['localStorage', 'sessionStorage'] as const) {
+            Object.defineProperty(window, key, {
+              configurable: true,
+              get() {
+                throw new DOMException('Access is denied for this document.', 'SecurityError')
+              }
+            })
+          }
+        }
+
+        const page = await createPageWithoutVersion()
+        await page.addInitScript(blockStorage)
+        await page.clock.install({ time: new Date('2026-12-28T12:00:00Z') })
+        await page.goto(url('/premium'))
+        const either = page.locator('[data-testid^="sale-banner"]')
+        await either.waitFor()
+        const drawn = await either.getAttribute('data-testid')
+
+        await pushRoute(page, '/dmca')
+        await pushRoute(page, '/premium')
+        await either.waitFor()
+        expect(await either.getAttribute('data-testid')).toBe(drawn)
+
+        await either.getByRole('button', { name: 'Close promotional banner' }).click()
+        await either.waitFor({ state: 'detached' })
+        await pushRoute(page, '/dmca')
+        await pushRoute(page, '/premium')
+        await page.waitForLoadState('networkidle')
+        expect(await either.count()).toBe(0)
+
+        const valentinesPage = await createPageWithoutVersion()
+        await valentinesPage.addInitScript(blockStorage)
+        await valentinesPage.clock.install({ time: new Date('2027-02-12T12:00:00Z') })
+        await valentinesPage.goto(url('/premium'))
+        await banner(valentinesPage).waitFor()
+        expect(await oldBanner(valentinesPage).count()).toBe(0)
+
+        // When storage exists but refuses reads and writes, home and Premium keep the same draw
+        const deniedPage = await createPageWithoutVersion()
+        await deniedPage.addInitScript(() => {
+          Storage.prototype.getItem = () => {
+            throw new DOMException('Access is denied for this document.', 'SecurityError')
+          }
+          Storage.prototype.setItem = () => {
+            throw new DOMException('Quota exceeded.', 'QuotaExceededError')
+          }
+        })
+        await deniedPage.clock.install({ time: new Date('2026-12-28T12:00:00Z') })
+        await deniedPage.goto(url('/'))
+        const deniedBanner = deniedPage.locator('[data-testid^="sale-banner"]')
+        await deniedBanner.waitFor()
+        const homeDrawn = await deniedBanner.getAttribute('data-testid')
+        await pushRoute(deniedPage, '/premium')
+        await deniedBanner.waitFor()
+        expect(await deniedBanner.getAttribute('data-testid')).toBe(homeDrawn)
+      }, 60000)
     })
   })
 })
