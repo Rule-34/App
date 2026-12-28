@@ -269,7 +269,6 @@
         "getPremium": "Premium holen",
         "lovedByCustomers": "Von über {count} Kunden geliebt",
         "fromSource": "von {source}",
-        "andManyMore": "Und viele mehr",
         "premiumPlans": "Premium-Pläne",
         "allPlansInclude": "Alle Pläne beinhalten…",
         "featuresDescription": "Zugang zu {count} zusätzlichen Websites und {features} exklusiven Features!",
@@ -472,12 +471,6 @@
     "pwaUpdater": {
       "title": "Es gibt ein neues Update",
       "description": "Aktualisiere die Seite oder klicke auf den Button unten, um das Update anzuwenden"
-    },
-    "review": {
-      "title": "Gefällt dir {name}?",
-      "description": "Gib uns eine Bewertung und ein paar Worte zu deiner Erfahrung",
-      "reviewUs": "Bewerte uns auf",
-      "trustpilotAlt": "Trustpilot-Logo"
     }
   },
   "search": {

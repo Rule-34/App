@@ -269,7 +269,6 @@
         "getPremium": "프리미엄 받기",
         "lovedByCustomers": "{count}+ 고객의 사랑을 받음",
         "fromSource": "{source}에서",
-        "andManyMore": "그리고 더 많은 것",
         "premiumPlans": "프리미엄 플랜",
         "allPlansInclude": "모든 계획에는 다음이 포함됩니다…",
         "featuresDescription": "{count} 추가 웹사이트 및 {features} 독점 기능에 액세스하세요!",
@@ -472,12 +471,6 @@
     "pwaUpdater": {
       "title": "새로운 업데이트가 있습니다",
       "description": "업데이트를 적용하려면 새로고침하거나 아래 버튼을 클릭하세요."
-    },
-    "review": {
-      "title": "{name}을(를) 즐기고 계시나요?",
-      "description": "귀하의 경험에 대한 평가와 몇 가지 단어를 알려주세요.",
-      "reviewUs": "우리를 검토",
-      "trustpilotAlt": "Trustpilot 로고"
     }
   },
   "search": {

@@ -269,7 +269,6 @@
         "getPremium": "Nhận phí bảo hiểm",
         "lovedByCustomers": "Được yêu thích bởi {count}+ khách hàng",
         "fromSource": "từ {source}",
-        "andManyMore": "Và nhiều hơn nữa",
         "premiumPlans": "Gói cao cấp",
         "allPlansInclude": "Tất cả các kế hoạch bao gồm…",
         "featuresDescription": "Truy cập vào {count} các trang web bổ sung và {features} các tính năng độc quyền!",
@@ -472,12 +471,6 @@
     "pwaUpdater": {
       "title": "Có bản cập nhật mới",
       "description": "Làm mới hoặc nhấp vào nút bên dưới để áp dụng bản cập nhật"
-    },
-    "review": {
-      "title": "Bạn có thích {name} không?",
-      "description": "Hãy cho tôi biết kèm theo đánh giá và một vài lời về trải nghiệm của bạn",
-      "reviewUs": "Đánh giá chúng tôi trên",
-      "trustpilotAlt": "Logo Trustpilot"
     }
   },
   "search": {

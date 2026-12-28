@@ -269,7 +269,6 @@
         "getPremium": "Get Premium",
         "lovedByCustomers": "Loved by {count}+ customers",
         "fromSource": "from {source}",
-        "andManyMore": "And many more",
         "premiumPlans": "Premium Plans",
         "allPlansInclude": "All plans include…",
         "featuresDescription": "Access to {count} additional websites, and {features} exclusive features!",
@@ -472,12 +471,6 @@
     "pwaUpdater": {
       "title": "There is a new update",
       "description": "Refresh or click the button below to apply the update"
-    },
-    "review": {
-      "title": "Are you enjoying {name}?",
-      "description": "Let me know with a rating and a few words about your experience",
-      "reviewUs": "Review us on",
-      "trustpilotAlt": "Trustpilot logo"
     }
   },
   "search": {

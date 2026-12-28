@@ -221,14 +221,6 @@
         { name: t('nav.home'), item: localePath('/') },
         { name: t('pages.premium.landingPage.seoTitle'), item: localePath('/premium') }
       ]
-    }),
-    defineProduct({
-      name: project.name,
-      // @see https://www.trustpilot.com/review/r34.app
-      aggregateRating: {
-        ratingValue: 4.5,
-        ratingCount: 331
-      }
     })
   ])
 </script>
@@ -296,12 +288,7 @@
             </li>
           </ol>
 
-          <NuxtLink
-            :href="`https://www.trustpilot.com/review/${project.urls.production.hostname}`"
-            class="mt-8 inline-flex items-center gap-3 rounded-lg px-3 py-2 ring-1 ring-base-0/10 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
-            rel="nofollow noopener"
-            target="_blank"
-          >
+          <div class="mt-8 inline-flex items-center gap-3 rounded-lg px-3 py-2 ring-1 ring-base-0/10">
             <span class="flex items-center gap-0.5">
               <StarIcon
                 v-for="rating in [0, 1, 2, 3, 4]"
@@ -313,7 +300,7 @@
             <span class="text-sm">{{
               $t('pages.premium.landingPage.lovedByCustomers', { count: customerCount })
             }}</span>
-          </NuxtLink>
+          </div>
         </div>
 
         <div>
@@ -448,15 +435,6 @@
             </footer>
           </blockquote>
         </div>
-
-        <NuxtLink
-          :href="`https://www.trustpilot.com/review/${project.urls.production.hostname}`"
-          class="mx-auto mt-8 block w-fit text-sm underline underline-offset-4 hover:hover-text-util focus-visible:focus-outline-util"
-          rel="nofollow noopener"
-          target="_blank"
-        >
-          {{ $t('pages.premium.landingPage.andManyMore') }}
-        </NuxtLink>
       </section>
 
       <section

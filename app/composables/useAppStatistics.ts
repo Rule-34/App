@@ -10,7 +10,6 @@ export default function () {
   let promptInstallPwa = ref<boolean>(false)
   let promptFeedback = ref<boolean>(false)
   let promptNewsletter = ref<boolean>(false)
-  let promptReview = ref<boolean>(false)
 
   if (import.meta.client) {
     timesTheAppHasBeenOpened = useLocalStorage('statistics-appOpenedCount', 0, {
@@ -38,9 +37,6 @@ export default function () {
     promptNewsletter = useLocalStorage('prompt-newsletter', false, {
       writeDefaults: false
     })
-    promptReview = useLocalStorage('prompt-review', false, {
-      writeDefaults: false
-    })
 
     callOnce('statistics-appOpenedCount', async () => {
       timesTheAppHasBeenOpened.value++
@@ -55,7 +51,6 @@ export default function () {
     tutorialChatWithAi,
     promptInstallPwa,
     promptFeedback,
-    promptNewsletter,
-    promptReview
+    promptNewsletter
   }
 }

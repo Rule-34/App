@@ -269,7 +269,6 @@
         "getPremium": "Premium'u Alın",
         "lovedByCustomers": "{count}+ müşterileri tarafından seviliyor",
         "fromSource": "{source}'den",
-        "andManyMore": "Ve daha fazlası",
         "premiumPlans": "Premium Planlar",
         "allPlansInclude": "Tüm planlar şunları içerir…",
         "featuresDescription": "{count} ek web sitelerine ve {features} özel özelliklerine erişim!",
@@ -472,12 +471,6 @@
     "pwaUpdater": {
       "title": "Yeni bir güncelleme var",
       "description": "Güncellemeyi uygulamak için yenileyin veya aşağıdaki düğmeye tıklayın"
-    },
-    "review": {
-      "title": "{name} hoşunuza gidiyor mu?",
-      "description": "Bir derecelendirme ve deneyiminiz hakkında birkaç kelime ile bana bildirin",
-      "reviewUs": "Bizi inceleyin",
-      "trustpilotAlt": "Trustpilot logosu"
     }
   },
   "search": {

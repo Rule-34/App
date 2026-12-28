@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { setup } from '@nuxt/test-utils'
-import { defaultSetupConfig, useTrackedPageFactory } from '../helper'
+import { setup, url } from '@nuxt/test-utils'
+import { defaultSetupConfig, seedLocalStorage, useTrackedPageFactory } from '../helper'
 
 describe('App pages', async () => {
   await setup(defaultSetupConfig)
@@ -73,6 +73,50 @@ describe('App pages', async () => {
 
       expect(await page.textContent('h1')).toBe('Other sites')
     })
+  })
+
+  describe('Visit-count popups', () => {
+    // The app counts the current visit on load, so the stored count starts one below it
+    async function visit(count: number, closed: string[]) {
+      const page = await createTrackedPage()
+      await seedLocalStorage(page, {
+        'statistics-appOpenedCount': String(count - 1),
+        ...Object.fromEntries(closed.map((key) => [key, 'true']))
+      })
+      await page.goto(url('/'))
+
+      return page
+    }
+
+    it.each([
+      [3, [], 'Install the App?'],
+      [6, ['prompt-installPwa'], 'Got a minute?'],
+      [9, ['prompt-installPwa', 'prompt-feedback-v2'], 'Join our newsletter']
+    ])(
+      'opens the popup due at visit %i',
+      async (count, closed, text) => {
+        const page = await visit(count, closed)
+
+        await page.getByRole('dialog').getByText(text).first().waitFor({ state: 'visible', timeout: 15000 })
+      },
+      30000
+    )
+
+    // 'prompt-review' is left over in the storage of visitors who saw a popup that no longer exists
+    it.each([[[]], [['prompt-review']]])(
+      'opens nothing from visit 12 once the other popups are closed, with leftover keys %j',
+      async (leftover) => {
+        const page = await visit(12, ['prompt-installPwa', 'prompt-feedback-v2', 'prompt-newsletter', ...leftover])
+        await page.waitForLoadState('networkidle')
+        // Popups open 3 seconds after the app is ready
+        await page.waitForTimeout(6000)
+
+        expect(await page.getByRole('dialog').count()).toBe(0)
+        // eslint-disable-next-line no-restricted-properties -- Playwright page.evaluate runs in the browser outside Vue
+        expect(await page.evaluate(() => window.localStorage.getItem('statistics-appOpenedCount'))).toBe('12')
+      },
+      30000
+    )
   })
 
   describe('Premium page /premium', () => {

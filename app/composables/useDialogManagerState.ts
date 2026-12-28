@@ -1,12 +1,11 @@
-export type DialogManagerDialog = 'premium' | 'installPwa' | 'feedback' | 'newsletter' | 'review'
+export type DialogManagerDialog = 'premium' | 'installPwa' | 'feedback' | 'newsletter'
 
 export function isPremiumRoute(routeName?: string | symbol) {
   return routeName === 'premium' || (typeof routeName === 'string' && routeName.startsWith('premium-'))
 }
 
 export function useDialogManagerState() {
-  const { timesTheAppHasBeenOpened, promptInstallPwa, promptFeedback, promptNewsletter, promptReview } =
-    useAppStatistics()
+  const { timesTheAppHasBeenOpened, promptInstallPwa, promptFeedback, promptNewsletter } = useAppStatistics()
   const { open: isPremiumDialogOpen } = usePremiumDialog()
   const route = useRoute()
   const getRouteBaseName = useRouteBaseName()
@@ -38,10 +37,6 @@ export function useDialogManagerState() {
     if (timesTheAppHasBeenOpened.value >= 9 && !promptNewsletter.value) {
       return 'newsletter'
     }
-
-    if (timesTheAppHasBeenOpened.value >= 12 && !promptReview.value) {
-      return 'review'
-    }
   })
 
   function closeDialog(dialog = pendingDialog.value) {
@@ -60,10 +55,6 @@ export function useDialogManagerState() {
 
       case 'newsletter':
         promptNewsletter.value = true
-        break
-
-      case 'review':
-        promptReview.value = true
         break
     }
   }
