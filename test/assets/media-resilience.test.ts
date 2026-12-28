@@ -26,7 +26,8 @@ describe('media-resilience', () => {
     ['https://example.com/a.ogg', 'video/ogg'],
     ['https://example.com/a.mov', 'video/quicktime'],
     ['https://example.com/download?id=1', 'video/mp4'],
-    ['https://example.com/a.constructor', 'video/mp4']
+    ['https://example.com/a.constructor', 'video/mp4'],
+    ['https://example.com/a.__proto__', 'video/mp4']
   ])('gives %s the video type %s', (url, type) => {
     expect(getVideoMimeType(url)).toBe(type)
   })
