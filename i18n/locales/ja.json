@@ -351,7 +351,20 @@
       "nameLabel": "お名前",
       "unsubscribeAnytime": "いつでも登録解除できます",
       "privacyText": "お客様のデータを大切にしています。",
-      "privacyLink": "プライバシーポリシー"
+      "privacyLink": "プライバシーポリシー",
+      "confirmation": {
+        "pendingTitle": "メールを確認してください",
+        "sentTo": "{email} にメールを送信しました。メール内のボタンをタップしてアドレスを確認してください。",
+        "sent": "メールを送信しました。メール内のボタンをタップしてアドレスを確認してください。",
+        "openMailbox": "{provider}を開く",
+        "spamTitle": "見つからない場合",
+        "spamText": "迷惑メールフォルダも確認してください。メールは {sender} から届きます。",
+        "sendAgain": "もう一度送る",
+        "changeEmail": "メールアドレスを変更",
+        "alreadyTitle": "すでに登録されています",
+        "confirmedTitle": "メールアドレスが確認されました",
+        "confirmedText": "毎月1日にプレゼント企画へ応募するためのリンクをメールでお送りします。賞品は広告なしの1か月無料プランです。"
+      }
     }
   },
   "tags": {

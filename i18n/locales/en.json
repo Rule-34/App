@@ -351,7 +351,20 @@
       "nameLabel": "Your name",
       "unsubscribeAnytime": "Unsubscribe anytime",
       "privacyText": "We care about your data, read our",
-      "privacyLink": "privacy policy"
+      "privacyLink": "privacy policy",
+      "confirmation": {
+        "pendingTitle": "Check your email",
+        "sentTo": "We sent an email to {email}. Tap the button in it to confirm your address.",
+        "sent": "We sent you an email. Tap the button in it to confirm your address.",
+        "openMailbox": "Open {provider}",
+        "spamTitle": "Can't see it?",
+        "spamText": "Look in Spam too. The email comes from {sender}.",
+        "sendAgain": "Send it again",
+        "changeEmail": "Change email",
+        "alreadyTitle": "You're already on the list",
+        "confirmedTitle": "Your email is confirmed",
+        "confirmedText": "On the 1st of each month we email you the link to enter the giveaway. The prize is a free month without ads."
+      }
     }
   },
   "tags": {

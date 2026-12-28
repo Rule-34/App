@@ -351,7 +351,20 @@
       "nameLabel": "Namamu",
       "unsubscribeAnytime": "Berhenti berlangganan kapan saja",
       "privacyText": "Kami peduli dengan data Anda, baca kami",
-      "privacyLink": "kebijakan privasi"
+      "privacyLink": "kebijakan privasi",
+      "confirmation": {
+        "pendingTitle": "Periksa email Anda",
+        "sentTo": "Kami mengirim email ke {email}. Ketuk tombol di dalamnya untuk mengonfirmasi alamat Anda.",
+        "sent": "Kami mengirimi Anda email. Ketuk tombol di dalamnya untuk mengonfirmasi alamat Anda.",
+        "openMailbox": "Buka {provider}",
+        "spamTitle": "Tidak terlihat?",
+        "spamText": "Cek juga folder Spam. Email dikirim dari {sender}.",
+        "sendAgain": "Kirim lagi",
+        "changeEmail": "Ganti email",
+        "alreadyTitle": "Anda sudah ada di daftar",
+        "confirmedTitle": "Email Anda sudah dikonfirmasi",
+        "confirmedText": "Pada tanggal 1 setiap bulan, kami mengirim tautan untuk mengikuti undian lewat email. Hadiahnya adalah satu bulan gratis tanpa iklan."
+      }
     }
   },
   "tags": {

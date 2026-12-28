@@ -351,7 +351,20 @@
       "nameLabel": "Il tuo nome",
       "unsubscribeAnytime": "Annulla l'iscrizione in qualsiasi momento",
       "privacyText": "Abbiamo a cuore i tuoi dati, leggi la ns",
-      "privacyLink": "informativa sulla privacy"
+      "privacyLink": "informativa sulla privacy",
+      "confirmation": {
+        "pendingTitle": "Controlla la tua email",
+        "sentTo": "Abbiamo inviato un'email a {email}. Tocca il pulsante al suo interno per confermare il tuo indirizzo.",
+        "sent": "Ti abbiamo inviato un'email. Tocca il pulsante al suo interno per confermare il tuo indirizzo.",
+        "openMailbox": "Apri {provider}",
+        "spamTitle": "Non la trovi?",
+        "spamText": "Guarda anche nello spam. L'email arriva da {sender}.",
+        "sendAgain": "Invia di nuovo",
+        "changeEmail": "Cambia email",
+        "alreadyTitle": "Sei già nella lista",
+        "confirmedTitle": "La tua email è confermata",
+        "confirmedText": "Il 1° di ogni mese ti inviamo via email il link per partecipare al giveaway. Il premio è un mese gratis senza pubblicità."
+      }
     }
   },
   "tags": {

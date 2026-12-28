@@ -65,6 +65,9 @@ const pageRouteRules = {
 
   '/settings': { ssr: false, headers: cacheHeaders },
 
+  // Not prerendered: it reads `?state=`
+  '/newsletter': { headers: cacheHeaders },
+
   '/premium': { prerender: true, headers: cacheHeaders },
   '/premium/sign-in': { prerender: true, headers: cacheHeaders },
   // Removed page. The query string stays: the sign-in page explains old ?license= links and strips the key
@@ -227,7 +230,9 @@ export default defineNuxtConfig({
 
     public: {
       apiUrl: undefined,
-      sentryDsn: undefined
+      sentryDsn: undefined,
+      // Public Cloudflare Turnstile key for the newsletter form. Empty: no bot check is loaded
+      turnstileSiteKey: ''
     }
   },
 
@@ -435,7 +440,7 @@ export default defineNuxtConfig({
 
     sources: ['/api/_sitemap-urls'],
 
-    exclude: ['/__ad-debug/**'],
+    exclude: ['/__ad-debug/**', '/newsletter'],
 
     experimentalWarmUp: true,
 
