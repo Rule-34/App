@@ -9,7 +9,8 @@
   const lastDayStart = computed(() => Math.floor(props.endsAt.getTime() / dayMs) * dayMs)
   const now = useSaleClock((time) => (time < lastDayStart.value ? 60_000 : 1000))
   const daysLeft = computed(() => Math.floor(props.endsAt.getTime() / dayMs) - Math.floor(now.value / dayMs))
-  const secondsLeft = computed(() => Math.max(0, Math.floor((props.endsAt.getTime() - now.value) / 1000)))
+  // The sale runs until the midnight that ends its last day, when the banner leaves
+  const secondsLeft = computed(() => Math.max(0, Math.floor((lastDayStart.value + dayMs - now.value) / 1000)))
 
   const timer = computed(() => {
     const seconds = secondsLeft.value

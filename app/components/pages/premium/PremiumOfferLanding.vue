@@ -16,7 +16,7 @@
 
   defineProps<{ variant: 'OfferFirst' | 'VisualFirst' }>()
 
-  const { activePromotion, shouldShow, checkoutUrl } = useActivePromotion()
+  const { activePromotion, shouldShow, checkoutUrl, planPricing } = useActivePromotion()
   const { t } = useI18n()
   const localePath = useLocalePath()
   const customerCount = 2363
@@ -45,7 +45,7 @@
     { text: t('pages.premium.landingPage.testimonial4Text'), from: t('pages.premium.landingPage.testimonial4From') }
   ])
 
-  const paymentIntervals = usePremiumPlans()
+  const paymentIntervals = usePremiumPlans(planPricing)
 
   const previews = [1, 2, 3, 4].map((n) => `/img/featured/rule34.xxx/top-${n}.jpg`)
 

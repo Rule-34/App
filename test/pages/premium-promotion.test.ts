@@ -423,7 +423,7 @@ describe('Premium plans during a promotion', async () => {
 
     it('is hidden from Premium users', async () => {
       const page = await createTrackedPage()
-      await page.clock.install({ time: new Date() })
+      await page.clock.install({ time: new Date('2026-12-28T12:00:00Z') })
       await signInAsPremiumUser(page)
       await page.goto(url('/'))
       await page.waitForLoadState('networkidle')

@@ -5,8 +5,8 @@
   /** Off on the Premium page, where the plan cards already are */
   defineProps<{ compareLink?: boolean }>()
 
-  const { activePromotion, shouldShow, dismiss, checkoutUrl } = useActivePromotion()
-  const plans = usePremiumPlans()
+  const { activePromotion, shouldShow, dismiss, checkoutUrl, planPricing } = useActivePromotion()
+  const plans = usePremiumPlans(planPricing)
   const hydrated = useAuthHydrated()
   const localePath = useLocalePath()
   const { t, locale } = useI18n()

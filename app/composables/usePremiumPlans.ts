@@ -1,6 +1,8 @@
-/** The Premium plans with their prices and checkout links, shared by the plan cards and the sale banner */
-export default function usePremiumPlans() {
-  const { planPricing } = useActivePromotion()
+/**
+ * The Premium plans with their prices and checkout links, shared by the plan cards and the sale banner.
+ * Takes the caller's `planPricing`, so that prices and the caller's sale state change together.
+ */
+export default function usePremiumPlans(planPricing: ReturnType<typeof useActivePromotion>['planPricing']) {
   const { t, locale } = useI18n()
 
   return computed(() => {

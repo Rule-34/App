@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { drawBannerVersion } from '../../app/composables/useBannerVersion'
 import { getActivePromotion, getSaleEnd } from '../../app/composables/useActivePromotion'
 import { promotions } from '../../config/promotions'
@@ -56,10 +56,12 @@ describe('seasonal promotion calendar', () => {
   })
 
   it('splits fresh browsers about evenly between the banner versions', () => {
-    const newShare =
-      Array.from({ length: 1000 }, drawBannerVersion).filter((version) => version === 'new').length / 1000
+    // Evenly spread random numbers, so the result does not depend on luck
+    let draw = 0
+    const random = vi.spyOn(Math, 'random').mockImplementation(() => draw++ / 1000)
+    const versions = Array.from({ length: 1000 }, drawBannerVersion)
+    random.mockRestore()
 
-    expect(newShare).toBeGreaterThan(0.45)
-    expect(newShare).toBeLessThan(0.55)
+    expect(versions.filter((version) => version === 'new')).toHaveLength(500)
   })
 })

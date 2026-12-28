@@ -14,7 +14,7 @@
   } from '@headlessui/vue'
   import { project } from '~~/config/project'
 
-  const { activePromotion, shouldShow, checkoutUrl } = useActivePromotion()
+  const { activePromotion, shouldShow, checkoutUrl, planPricing } = useActivePromotion()
   const { t } = useI18n()
   const localePath = useLocalePath()
   const customerCount = 2363
@@ -44,7 +44,7 @@
     { text: t('pages.premium.landingPage.testimonial4Text'), from: t('pages.premium.landingPage.testimonial4From') }
   ])
 
-  const paymentIntervals = usePremiumPlans()
+  const paymentIntervals = usePremiumPlans(planPricing)
 
   const faqs = computed(() => [
     { question: t('pages.premium.landingPage.faq1Question'), answer: t('pages.premium.landingPage.faq1Answer') },
