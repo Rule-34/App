@@ -9,8 +9,7 @@
     TrashIcon,
     TagIcon
   } from '@heroicons/vue/24/solid'
-  import type { Platform } from '~/types/enums/Platform'
-  import { PLATFORM_URLS, resolvePurchasePlatform } from '~/types/enums/Platform'
+  import { Platform, PLATFORM_URLS, resolvePurchasePlatform } from '~/types/enums/Platform'
   import { project } from '~~/config/project'
 
   const { $pocketBase } = useNuxtApp()
@@ -19,7 +18,7 @@
   const { t } = useI18n()
   const { toast } = useLazyToast()
 
-  const { email, license, isPremium, billingSource, emailStatus } = useUserData()
+  const { email, license, isPremium, isLifetime, billingSource, emailStatus } = useUserData()
   const { deleteCloudData, deleteAccount } = usePremiumCloudSync()
   const { forgetSignIn } = usePremiumSignInStorage()
 
@@ -41,6 +40,7 @@
   })
 
   const isInitialLogin = computed(() => Boolean(route.query.initialLogin))
+  const showLifetimeOffer = computed(() => isPremium.value && !isLifetime.value && !isInitialLogin.value)
 
   const links = computed(() => [
     {
@@ -74,6 +74,7 @@
   const platformOfPurchase = computed<Platform | undefined>(() =>
     resolvePurchasePlatform(billingSource.value, license.value)
   )
+  const canAutoCancelPlan = computed(() => platformOfPurchase.value === Platform.SHOP2)
   const cancellationSupportEmailHref = computed(() => {
     const subject = t('pages.premium.dashboard.cancellationSupportEmailSubject')
     const body = t('pages.premium.dashboard.cancellationSupportEmailBody', {
@@ -335,6 +336,13 @@
         {{ $t('pages.premium.dashboard.subscribeNow') }}
       </NuxtLink>
     </div>
+
+    <!-- Lifetime Upgrade Offer -->
+    <PremiumLifetimeOfferCard
+      v-if="showLifetimeOffer"
+      :can-auto-cancel-plan="canAutoCancelPlan"
+      :email="email"
+    />
 
     <!-- Premium Features -->
     <section class="mt-8">

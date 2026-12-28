@@ -218,7 +218,18 @@
         "cancellationSupportEmailSubject": "Help cancelling my Premium subscription",
         "cancellationSupportEmailBody": "Hi, I need help cancelling or managing my Premium subscription.\n\nAccount email: {email}\nLicense: {license}\nAccount ID: {id}",
         "emailUndeliverableTitle": "We can't deliver email to you",
-        "emailUndeliverableText": "Our emails to {email} don't arrive. Contact support to change your account email."
+        "emailUndeliverableText": "Our emails to {email} don't arrive. Contact support to change your account email.",
+        "lifetimeOffer": {
+          "headlineStart": "Pay once.",
+          "headlineEnd": "Premium forever.",
+          "price": "€{price}",
+          "oneTime": "one time",
+          "saleUntil": "{sale} price until {date}",
+          "benefitNoRenewals": "No more renewals",
+          "benefitSameAccount": "Same account, all your saved posts stay",
+          "cta": "Get Lifetime for {price}",
+          "autoCancelNote": "We end your current card plan for you."
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Tag collections",
@@ -502,12 +513,26 @@
     "blackFriday": {
       "title": "Black Friday Sale",
       "description": "Get Premium at half price!",
-      "cta": "Get Premium"
+      "cta": "Get Premium",
+      "name": "Black Friday"
     },
     "valentines": {
       "title": "Valentine's Day Special",
       "description": "Love is in the air! Get 30% off Premium",
-      "cta": "Get Premium"
+      "cta": "Get Premium",
+      "name": "Valentine’s Day"
+    },
+    "halloween": {
+      "name": "Halloween"
+    },
+    "christmas": {
+      "name": "Christmas"
+    },
+    "newYear": {
+      "name": "New Year"
+    },
+    "pride": {
+      "name": "Pride"
     }
   },
   "time": {

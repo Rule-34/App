@@ -218,7 +218,18 @@
         "cancellationSupportEmailSubject": "Premium aboneliğimi iptal etme yardımı",
         "cancellationSupportEmailBody": "Merhaba, Premium aboneliğimi iptal etmek veya yönetmek için yardıma ihtiyacım var.\n\nHesap e-postası: {email}\nLisans: {license}\nHesap kimliği: {id}",
         "emailUndeliverableTitle": "Size e-posta gönderemiyoruz",
-        "emailUndeliverableText": "{email} adresine gönderdiğimiz e-postalar ulaşmıyor. Hesap e-postanızı değiştirmek için destek ekibiyle iletişime geçin."
+        "emailUndeliverableText": "{email} adresine gönderdiğimiz e-postalar ulaşmıyor. Hesap e-postanızı değiştirmek için destek ekibiyle iletişime geçin.",
+        "lifetimeOffer": {
+          "headlineStart": "Bir kez öde.",
+          "headlineEnd": "Sonsuza dek Premium.",
+          "price": "{price} €",
+          "oneTime": "tek seferlik",
+          "saleUntil": "{date} tarihine kadar {sale} fiyatı",
+          "benefitNoRenewals": "Artık yenileme yok",
+          "benefitSameAccount": "Aynı hesap, tüm kayıtlı yayınların kalır",
+          "cta": "{price} karşılığında Ömür Boyu al",
+          "autoCancelNote": "Mevcut kart planını senin için sonlandırıyoruz."
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Koleksiyonları etiketleyin",
@@ -502,12 +513,26 @@
     "blackFriday": {
       "title": "Kara Cuma İndirimi",
       "description": "Premium'u yarı fiyatına alın!",
-      "cta": "Premium'u Alın"
+      "cta": "Premium'u Alın",
+      "name": "Kara Cuma"
     },
     "valentines": {
       "title": "Sevgililer Günü Özel",
       "description": "Havada aşk var! Premium'da %30 indirimden yararlanın",
-      "cta": "Premium'u Alın"
+      "cta": "Premium'u Alın",
+      "name": "Sevgililer Günü"
+    },
+    "halloween": {
+      "name": "Cadılar Bayramı"
+    },
+    "christmas": {
+      "name": "Noel"
+    },
+    "newYear": {
+      "name": "Yeni Yıl"
+    },
+    "pride": {
+      "name": "Pride"
     }
   },
   "time": {

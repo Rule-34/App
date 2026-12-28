@@ -218,7 +218,18 @@
         "cancellationSupportEmailSubject": "Ayuda para cancelar mi suscripción Premium",
         "cancellationSupportEmailBody": "Hola, necesito ayuda para cancelar o gestionar mi suscripción Premium.\n\nCorreo de la cuenta: {email}\nLicencia: {license}\nID de la cuenta: {id}",
         "emailUndeliverableTitle": "No podemos enviarte correos",
-        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta."
+        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta.",
+        "lifetimeOffer": {
+          "headlineStart": "Paga una vez.",
+          "headlineEnd": "Premium para siempre.",
+          "price": "€{price}",
+          "oneTime": "pago único",
+          "saleUntil": "Precio de {sale} hasta el {date}",
+          "benefitNoRenewals": "Sin más renovaciones",
+          "benefitSameAccount": "Misma cuenta, se conservan tus publicaciones guardadas",
+          "cta": "Obtener de por vida por {price}",
+          "autoCancelNote": "Cancelamos tu plan actual con tarjeta por ti."
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Colecciones de etiquetas",
@@ -502,12 +513,26 @@
     "blackFriday": {
       "title": "Oferta del Black Friday",
       "description": "¡Obtén Premium a mitad de precio!",
-      "cta": "Obtener Premium"
+      "cta": "Obtener Premium",
+      "name": "Black Friday"
     },
     "valentines": {
       "title": "Especial de San Valentín",
       "description": "¡El amor está en el aire! Obtén un 30% de descuento en Premium",
-      "cta": "Obtener Premium"
+      "cta": "Obtener Premium",
+      "name": "San Valentín"
+    },
+    "halloween": {
+      "name": "Halloween"
+    },
+    "christmas": {
+      "name": "Navidad"
+    },
+    "newYear": {
+      "name": "Año Nuevo"
+    },
+    "pride": {
+      "name": "Pride"
     }
   },
   "time": {

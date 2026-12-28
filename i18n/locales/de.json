@@ -218,7 +218,18 @@
         "cancellationSupportEmailSubject": "Hilfe beim Kündigen meines Premium-Abos",
         "cancellationSupportEmailBody": "Hallo, ich brauche Hilfe beim Kündigen oder Verwalten meines Premium-Abos.\n\nKonto-E-Mail: {email}\nLizenz: {license}\nKonto-ID: {id}",
         "emailUndeliverableTitle": "Wir können dir keine E-Mails zustellen",
-        "emailUndeliverableText": "Unsere E-Mails an {email} kommen nicht an. Kontaktiere den Support, um die E-Mail deines Kontos zu ändern."
+        "emailUndeliverableText": "Unsere E-Mails an {email} kommen nicht an. Kontaktiere den Support, um die E-Mail deines Kontos zu ändern.",
+        "lifetimeOffer": {
+          "headlineStart": "Einmal zahlen.",
+          "headlineEnd": "Premium für immer.",
+          "price": "{price} €",
+          "oneTime": "einmalig",
+          "saleUntil": "{sale}-Preis bis {date}",
+          "benefitNoRenewals": "Keine Verlängerungen mehr",
+          "benefitSameAccount": "Gleiches Konto, alle gespeicherten Beiträge bleiben",
+          "cta": "Lebenslang für {price} holen",
+          "autoCancelNote": "Wir beenden dein aktuelles Karten-Abo für dich."
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Tag-Sammlungen",
@@ -502,12 +513,26 @@
     "blackFriday": {
       "title": "Black-Friday-Angebot",
       "description": "Hol dir Premium zum halben Preis!",
-      "cta": "Premium holen"
+      "cta": "Premium holen",
+      "name": "Black Friday"
     },
     "valentines": {
       "title": "Valentinstag-Special",
       "description": "Liebe liegt in der Luft! Hol dir 30 % Rabatt auf Premium",
-      "cta": "Premium holen"
+      "cta": "Premium holen",
+      "name": "Valentinstag"
+    },
+    "halloween": {
+      "name": "Halloween"
+    },
+    "christmas": {
+      "name": "Weihnachten"
+    },
+    "newYear": {
+      "name": "Neujahr"
+    },
+    "pride": {
+      "name": "Pride"
     }
   },
   "time": {

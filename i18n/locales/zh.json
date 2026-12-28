@@ -218,7 +218,18 @@
         "cancellationSupportEmailSubject": "帮助取消我的 Premium 订阅",
         "cancellationSupportEmailBody": "你好，我需要帮助取消或管理我的 Premium 订阅。\n\n账户邮箱：{email}\n许可证：{license}\n账户 ID：{id}",
         "emailUndeliverableTitle": "我们无法向您发送邮件",
-        "emailUndeliverableText": "我们发往 {email} 的邮件无法送达。请联系支持人员更改账户邮箱。"
+        "emailUndeliverableText": "我们发往 {email} 的邮件无法送达。请联系支持人员更改账户邮箱。",
+        "lifetimeOffer": {
+          "headlineStart": "一次付款，",
+          "headlineEnd": "终身 Premium。",
+          "price": "€{price}",
+          "oneTime": "一次性",
+          "saleUntil": "{sale}特价截至 {date}",
+          "benefitNoRenewals": "无需再次续费",
+          "benefitSameAccount": "沿用同一账号，已保存的帖子全部保留",
+          "cta": "以 {price} 获取终身版",
+          "autoCancelNote": "我们会为你取消当前的银行卡订阅。"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "标签集合",
@@ -502,12 +513,26 @@
     "blackFriday": {
       "title": "黑色星期五促销",
       "description": "以半价获得高级版！",
-      "cta": "获得高级版"
+      "cta": "获得高级版",
+      "name": "黑色星期五"
     },
     "valentines": {
       "title": "情人节特别优惠",
       "description": "爱就在空气中！享受高级版 30% 折扣",
-      "cta": "获得高级版"
+      "cta": "获得高级版",
+      "name": "情人节"
+    },
+    "halloween": {
+      "name": "万圣节"
+    },
+    "christmas": {
+      "name": "圣诞节"
+    },
+    "newYear": {
+      "name": "新年"
+    },
+    "pride": {
+      "name": "骄傲月"
     }
   },
   "time": {

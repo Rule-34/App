@@ -218,7 +218,18 @@
         "cancellationSupportEmailSubject": "Bantuan membatalkan langganan Premium saya",
         "cancellationSupportEmailBody": "Halo, saya perlu bantuan untuk membatalkan atau mengelola langganan Premium saya.\n\nEmail akun: {email}\nLisensi: {license}\nID akun: {id}",
         "emailUndeliverableTitle": "Kami tidak dapat mengirim email kepada Anda",
-        "emailUndeliverableText": "Email kami ke {email} tidak sampai. Hubungi dukungan untuk mengganti email akun Anda."
+        "emailUndeliverableText": "Email kami ke {email} tidak sampai. Hubungi dukungan untuk mengganti email akun Anda.",
+        "lifetimeOffer": {
+          "headlineStart": "Bayar sekali.",
+          "headlineEnd": "Premium selamanya.",
+          "price": "€{price}",
+          "oneTime": "sekali bayar",
+          "saleUntil": "Harga {sale} hingga {date}",
+          "benefitNoRenewals": "Tidak ada perpanjangan lagi",
+          "benefitSameAccount": "Akun sama, semua postingan tersimpan tetap ada",
+          "cta": "Dapatkan Seumur Hidup {price}",
+          "autoCancelNote": "Kami mengakhiri paket kartu Anda saat ini untuk Anda."
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Koleksi tanda",
@@ -502,12 +513,26 @@
     "blackFriday": {
       "title": "Penjualan Jumat Hitam",
       "description": "Dapatkan Premium dengan setengah harga!",
-      "cta": "Dapatkan Premium"
+      "cta": "Dapatkan Premium",
+      "name": "Black Friday"
     },
     "valentines": {
       "title": "Spesial Hari Valentine",
       "description": "Cinta ada di udara! Dapatkan diskon 30% Premium",
-      "cta": "Dapatkan Premium"
+      "cta": "Dapatkan Premium",
+      "name": "Hari Valentine"
+    },
+    "halloween": {
+      "name": "Halloween"
+    },
+    "christmas": {
+      "name": "Natal"
+    },
+    "newYear": {
+      "name": "Tahun Baru"
+    },
+    "pride": {
+      "name": "Pride"
     }
   },
   "time": {

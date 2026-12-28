@@ -13,6 +13,7 @@
     TransitionRoot
   } from '@headlessui/vue'
   import { project } from '~~/config/project'
+  import { LIFETIME_CARD_CHECKOUT_URL, LIFETIME_REGULAR_PRICE } from '~~/config/promotions'
 
   const { activePromotion, shouldShow, checkoutUrl, planPricing } = useActivePromotion()
   const { t, locale } = useI18n()
@@ -127,19 +128,19 @@
         key: 'lifetime',
         name: t('pages.premium.landingPage.planLifetimeName'),
         description: t('pages.premium.landingPage.oneTimePayment'),
-        ...planPricing(199.99, { listPrice: 699.99 }),
+        ...planPricing(LIFETIME_REGULAR_PRICE, { listPrice: 699.99 }),
         interval: 'once',
         links: [
           {
             name: 'SellApp',
-            url: 'https://refinedsoft.sell.app/product/premium-lifetime',
+            url: LIFETIME_CARD_CHECKOUT_URL,
             faviconDomain: 'https://sell.app',
             category: 'creditCard',
             cta: t('pages.premium.landingPage.payWithCreditCard')
           },
           {
             name: 'SellApp',
-            url: 'https://refinedsoft.sell.app/product/premium-lifetime?payment_method=XMR',
+            url: `${LIFETIME_CARD_CHECKOUT_URL}?payment_method=XMR`,
             faviconDomain: 'https://sell.app',
             category: 'crypto',
             cta: t('pages.premium.landingPage.payWithCrypto')

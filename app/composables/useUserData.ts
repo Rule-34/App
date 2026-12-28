@@ -1,3 +1,5 @@
+const LIFETIME_THRESHOLD_MS = 400 * 24 * 60 * 60 * 1000
+
 export default function () {
   const { $pocketBase } = useNuxtApp()
   const { subscription_expires_at, license, email, billing_source, email_status } = usePocketbase()
@@ -25,6 +27,15 @@ export default function () {
 
     /** For rendering: false until hydration has finished, so the first client render matches the anonymous SSR HTML. */
     isPremium: computed(() => hydrated.value && hasPremiumAccess.value),
+
+    /** True when the active subscription expires more than 400 days from now (Lifetime is stored as year 2999+). */
+    isLifetime: computed(() => {
+      if (!hydrated.value || !hasPremiumAccess.value || !subscription_expires_at.value) {
+        return false
+      }
+
+      return new Date(subscription_expires_at.value).getTime() - Date.now() > LIFETIME_THRESHOLD_MS
+    }),
 
     /** For markup that only free visitors get: added after mount, never in the shared SSR HTML (removing it would unmount un-hydrated nodes). */
     isFree: computed(() => hydrated.value && !hasPremiumAccess.value),

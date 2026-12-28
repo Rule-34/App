@@ -319,5 +319,27 @@ describe('Sentry client options', () => {
       expect(extra.href).toBe(link)
       expect(extra['%6Cicense']).toBe('SHOP2-ENC-FIELD')
     })
+
+    it('scrubs account email query params and fields from checkout URLs and replay data', () => {
+      const checkout =
+        'https://refinedsoft.sell.app/product/premium-lifetime?coupon=NEW-YEAR&email=member%2Btag%40example.test'
+      const event = {
+        extra: {
+          href: checkout,
+          email: 'member+tag@example.test',
+          encodedUrl: 'https://refinedsoft.sell.app/product/premium-lifetime?%65mail=member%2Btag%40example.test'
+        },
+        breadcrumbs: [{ category: 'ui.click', data: { href: checkout } }],
+        replayNode: { tagName: 'a', attributes: { href: checkout } }
+      }
+
+      const scrubbed = scrubDeep(event)
+      const serialized = JSON.stringify(scrubbed)
+
+      expect(serialized).not.toContain('member+tag@example.test')
+      expect(serialized).not.toContain('member%2Btag')
+      expect(serialized).toContain('coupon=NEW-YEAR')
+      expect(event.extra.href).toBe(checkout)
+    })
   })
 })

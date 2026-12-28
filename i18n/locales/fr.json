@@ -218,7 +218,18 @@
         "cancellationSupportEmailSubject": "Aide pour annuler mon abonnement Premium",
         "cancellationSupportEmailBody": "Bonjour, j'ai besoin d'aide pour annuler ou gérer mon abonnement Premium.\n\nE-mail du compte : {email}\nLicence : {license}\nID du compte : {id}",
         "emailUndeliverableTitle": "Nous ne pouvons pas t'envoyer d'e-mails",
-        "emailUndeliverableText": "Nos e-mails à {email} n'arrivent pas. Contacte le support pour changer l'e-mail de ton compte."
+        "emailUndeliverableText": "Nos e-mails à {email} n'arrivent pas. Contacte le support pour changer l'e-mail de ton compte.",
+        "lifetimeOffer": {
+          "headlineStart": "Payez une fois.",
+          "headlineEnd": "Premium à vie.",
+          "price": "{price} €",
+          "oneTime": "en une fois",
+          "saleUntil": "Tarif {sale} jusqu’au {date}",
+          "benefitNoRenewals": "Plus aucun renouvellement",
+          "benefitSameAccount": "Même compte, tous vos posts sauvegardés restent",
+          "cta": "Passer à vie pour {price}",
+          "autoCancelNote": "Nous mettons fin à votre abonnement par carte pour vous."
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Collections de tags",
@@ -502,12 +513,26 @@
     "blackFriday": {
       "title": "Promo Black Friday",
       "description": "Passe Premium à moitié prix !",
-      "cta": "Passer Premium"
+      "cta": "Passer Premium",
+      "name": "Black Friday"
     },
     "valentines": {
       "title": "Spécial Saint-Valentin",
       "description": "L'amour est dans l'air ! Obtiens 30% de réduction sur Premium",
-      "cta": "Passer Premium"
+      "cta": "Passer Premium",
+      "name": "Saint-Valentin"
+    },
+    "halloween": {
+      "name": "Halloween"
+    },
+    "christmas": {
+      "name": "Noël"
+    },
+    "newYear": {
+      "name": "Nouvel An"
+    },
+    "pride": {
+      "name": "Pride"
     }
   },
   "time": {

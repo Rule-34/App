@@ -4,6 +4,9 @@
  * Promotions automatically recur every year based on month/day ranges
  */
 
+export const LIFETIME_REGULAR_PRICE = 199.99
+export const LIFETIME_CARD_CHECKOUT_URL = 'https://refinedsoft.sell.app/product/premium-lifetime'
+
 /** Date without year (for recurring promotions) */
 export interface MonthDay {
   /** Month (1-12) */
@@ -15,6 +18,9 @@ export interface MonthDay {
 export interface Promotion {
   /** Base identifier for the promotion (year will be appended automatically) */
   baseId: string
+
+  /** Short localized name of the sale (e.g. "New Year", "Black Friday") */
+  name: string
 
   /** Promotion start date (month and day only) */
   startDate: MonthDay | ((year: number) => MonthDay)
@@ -72,6 +78,7 @@ function thanksgivingOffset(year: number, offset: number): MonthDay {
 export const promotions: Promotion[] = [
   {
     baseId: 'halloween',
+    name: 'promotions.halloween.name',
     startDate: { month: 10, day: 24 },
     endDate: { month: 11, day: 1 },
     title: 'pages.premium.landingPage.heroTitle',
@@ -83,6 +90,7 @@ export const promotions: Promotion[] = [
   },
   {
     baseId: 'black-friday',
+    name: 'promotions.blackFriday.name',
     // Monday before Thanksgiving through Cyber Monday
     startDate: (year) => thanksgivingOffset(year, -3),
     endDate: (year) => thanksgivingOffset(year, 4),
@@ -99,6 +107,7 @@ export const promotions: Promotion[] = [
   },
   {
     baseId: 'christmas',
+    name: 'promotions.christmas.name',
     startDate: { month: 12, day: 15 },
     endDate: { month: 12, day: 26 },
     title: 'pages.premium.landingPage.heroTitle',
@@ -110,6 +119,7 @@ export const promotions: Promotion[] = [
   },
   {
     baseId: 'new-year',
+    name: 'promotions.newYear.name',
     startDate: { month: 12, day: 27 },
     endDate: { month: 1, day: 3 },
     title: 'pages.premium.landingPage.heroTitle',
@@ -121,6 +131,7 @@ export const promotions: Promotion[] = [
   },
   {
     baseId: 'valentines',
+    name: 'promotions.valentines.name',
     startDate: { month: 2, day: 10 }, // February 10
     endDate: { month: 2, day: 15 }, // February 15
     title: 'promotions.valentines.title',
@@ -136,6 +147,7 @@ export const promotions: Promotion[] = [
   },
   {
     baseId: 'pride',
+    name: 'promotions.pride.name',
     startDate: { month: 6, day: 1 },
     endDate: { month: 6, day: 30 },
     title: 'pages.premium.landingPage.heroTitle',

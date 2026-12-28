@@ -218,7 +218,18 @@
         "cancellationSupportEmailSubject": "Ajuda para cancelar a minha subscrição Premium",
         "cancellationSupportEmailBody": "Olá, preciso de ajuda para cancelar ou gerir a minha subscrição Premium.\n\nEmail da conta: {email}\nLicença: {license}\nID da conta: {id}",
         "emailUndeliverableTitle": "Não conseguimos enviar e-mails para você",
-        "emailUndeliverableText": "Nossos e-mails para {email} não chegam. Fale com o suporte para alterar o e-mail da conta."
+        "emailUndeliverableText": "Nossos e-mails para {email} não chegam. Fale com o suporte para alterar o e-mail da conta.",
+        "lifetimeOffer": {
+          "headlineStart": "Pague uma vez.",
+          "headlineEnd": "Premium para sempre.",
+          "price": "€{price}",
+          "oneTime": "pagamento único",
+          "saleUntil": "Preço de {sale} até {date}",
+          "benefitNoRenewals": "Sem mais renovações",
+          "benefitSameAccount": "Mesma conta, todos os seus posts salvos continuam lá",
+          "cta": "Obter Vitalício por {price}",
+          "autoCancelNote": "Cancelamos seu plano atual no cartão para você."
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Coleções de tags",
@@ -502,12 +513,26 @@
     "blackFriday": {
       "title": "Promoção de Black Friday",
       "description": "Assine Premium pela metade do preço!",
-      "cta": "Assinar Premium"
+      "cta": "Assinar Premium",
+      "name": "Black Friday"
     },
     "valentines": {
       "title": "Especial de Dia dos Namorados",
       "description": "O amor está no ar! Ganhe 30% de desconto no Premium",
-      "cta": "Assinar Premium"
+      "cta": "Assinar Premium",
+      "name": "Dia dos Namorados"
+    },
+    "halloween": {
+      "name": "Halloween"
+    },
+    "christmas": {
+      "name": "Natal"
+    },
+    "newYear": {
+      "name": "Ano Novo"
+    },
+    "pride": {
+      "name": "Pride"
     }
   },
   "time": {
