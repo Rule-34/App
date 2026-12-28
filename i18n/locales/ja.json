@@ -330,7 +330,7 @@
       }
     },
     "home": {
-      "heroDescription": "お気に入りのキャラクター、ゲーム、アニメなどの最高のヘンタイを探そう！",
+      "heroDescription": "無料のRule 34ヘンタイ：複数サイトの動画・GIF・画像をまとめて検索。",
       "searchTitle": "検索",
       "historyTitle": "履歴",
       "historyText": "中断したところから再開",
@@ -343,11 +343,11 @@
       "noAi": "AIなし"
     },
     "newsletter": {
-      "title": "Premiumプレゼント",
-      "description": "毎月のプレゼント抽選に参加するためにニュースレターに登録してください！",
+      "title": "広告なしの1か月無料が当たる",
+      "description": "毎月1名様に当たります。メールアドレスを登録すると、毎月応募用リンクをお送りします。Premiumのセール時もメールでお知らせします。",
       "emailLabel": "メールアドレス",
       "placeholder": "メールを入力してください",
-      "notifyMe": "通知を受け取る",
+      "notifyMe": "登録する",
       "nameLabel": "お名前",
       "unsubscribeAnytime": "いつでも登録解除できます",
       "privacyText": "お客様のデータを大切にしています。",

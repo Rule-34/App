@@ -330,7 +330,7 @@
       }
     },
     "home": {
-      "heroDescription": "좋아하는 캐릭터, 게임, 애니메이션 등으로 구성된 최고의 헨타이를 찾아보세요!",
+      "heroDescription": "무료 Rule 34 헨타이: 여러 사이트의 동영상, GIF, 이미지를 한 번에 검색하세요.",
       "searchTitle": "검색",
       "historyTitle": "역사",
       "historyText": "중단한 부분부터 계속",
@@ -343,11 +343,11 @@
       "noAi": "AI 없음"
     },
     "newsletter": {
-      "title": "프리미엄 경품",
-      "description": "뉴스레터에 가입하여 월간 경품 행사에 참여하세요!",
+      "title": "광고 없는 1개월 무료에 당첨되세요",
+      "description": "매달 한 분이 당첨됩니다. 이메일을 남겨주시면 매달 응모 링크를 보내드립니다. 프리미엄 할인 소식도 이메일로 알려드립니다.",
       "emailLabel": "이메일 주소",
       "placeholder": "이메일을 입력하세요",
-      "notifyMe": "나에게 알림",
+      "notifyMe": "신청하기",
       "nameLabel": "당신의 이름",
       "unsubscribeAnytime": "언제든지 구독 취소",
       "privacyText": "우리는 귀하의 데이터에 관심이 있습니다.",
