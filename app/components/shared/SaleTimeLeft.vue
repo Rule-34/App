@@ -1,25 +1,31 @@
 <script lang="ts" setup>
   /** Time until the sale ends, counted in UTC days; a live timer on the last one */
-  const props = defineProps<{ endsAt: Date }>()
+  const props = defineProps<{ endsAt: Date; now: number }>()
 
   const { t } = useI18n()
   const { format, formatEnd } = useSaleFormat()
 
   const dayMs = 86_400_000
   const lastDayStart = computed(() => Math.floor(props.endsAt.getTime() / dayMs) * dayMs)
-  const now = useSaleClock((time) => (time < lastDayStart.value ? 60_000 : 1000))
-  const daysLeft = computed(() => Math.floor(props.endsAt.getTime() / dayMs) - Math.floor(now.value / dayMs))
+  const daysLeft = computed(() => Math.floor(props.endsAt.getTime() / dayMs) - Math.floor(props.now / dayMs))
   // The sale runs until the midnight that ends its last day, when the banner leaves
-  const secondsLeft = computed(() => Math.max(0, Math.floor((lastDayStart.value + dayMs - now.value) / 1000)))
+  const secondsLeft = computed(() => Math.max(0, Math.floor((lastDayStart.value + dayMs - props.now) / 1000)))
+
+  // Reserve each box's widest plural unit width (20 is plural in all 13 locales) so boxes never resize or re-wrap
+  const widestUnits = computed(() => [format(20, 'hour', 'long'), format(20, 'minute'), format(20, 'second')])
 
   const timer = computed(() => {
     const seconds = secondsLeft.value
-
-    return [
+    const values = [
       format(Math.floor(seconds / 3600), 'hour', 'long'),
       format(Math.floor(seconds / 60) % 60, 'minute'),
       format(seconds % 60, 'second')
     ]
+
+    return values.map((parts, index) => ({
+      parts,
+      widest: widestUnits.value[index]!
+    }))
   })
 </script>
 
@@ -56,21 +62,40 @@
 
     <span class="flex gap-1.5">
       <span
-        v-for="(parts, index) in timer"
+        v-for="(box, index) in timer"
         :key="index"
-        class="rounded-md bg-orange-900 px-1.5 py-1 text-xs whitespace-nowrap text-orange-100"
+        class="inline-grid rounded-md bg-orange-900 px-1.5 py-1 text-xs whitespace-nowrap text-orange-100"
       >
-        <template
-          v-for="part in parts"
-          :key="part.type"
+        <span
+          aria-hidden="true"
+          class="invisible col-start-1 row-start-1 select-none"
         >
-          <b
-            v-if="part.type === 'integer'"
-            class="inline-block min-w-[2ch] text-right text-base font-extrabold text-base-content-highlight tabular-nums"
-            >{{ part.value }}</b
+          <template
+            v-for="part in box.widest"
+            :key="part.type"
           >
-          <template v-else>{{ part.value }}</template>
-        </template>
+            <b
+              v-if="part.type === 'integer'"
+              class="inline-block min-w-[2ch] text-right text-base font-extrabold tabular-nums"
+              >{{ part.value }}</b
+            >
+            <template v-else>{{ part.value }}</template>
+          </template>
+        </span>
+
+        <span class="col-start-1 row-start-1">
+          <template
+            v-for="part in box.parts"
+            :key="part.type"
+          >
+            <b
+              v-if="part.type === 'integer'"
+              class="inline-block min-w-[2ch] text-right text-base font-extrabold text-base-content-highlight tabular-nums"
+              >{{ part.value }}</b
+            >
+            <template v-else>{{ part.value }}</template>
+          </template>
+        </span>
       </span>
     </span>
   </div>

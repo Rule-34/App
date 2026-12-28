@@ -110,9 +110,15 @@ export function useActivePromotion() {
    * 1. Current date (month/day) is within promotion range
    * Returns the first matching promotion with a year-specific ID or null
    */
-  const now = useSaleClock()
-  const utcDay = computed(() => Math.floor(now.value / 86_400_000))
-  const activePromotion = computed(() => getActivePromotion(new Date(utcDay.value * 86_400_000)))
+  const dayMs = 86_400_000
+  const now = useSaleClock((time) => {
+    const promo = getActivePromotion(new Date(time))
+    if (!promo) return 60_000
+    // Tick every second on the sale's last UTC day so banner expiry and timer stay in lockstep
+    return Math.floor(time / dayMs) === Math.floor(getSaleEnd(promo).getTime() / dayMs) ? 1000 : 60_000
+  })
+  const utcDay = computed(() => Math.floor(now.value / dayMs))
+  const activePromotion = computed(() => getActivePromotion(new Date(utcDay.value * dayMs)))
 
   /**
    * Session storage for dismissal state
@@ -212,6 +218,7 @@ export function useActivePromotion() {
     /** Function to dismiss the current promotion */
     dismiss,
     checkoutUrl,
-    planPricing
+    planPricing,
+    now: readonly(now)
   }
 }

@@ -376,6 +376,43 @@ describe('Premium plans during a promotion', async () => {
       await banner(page).waitFor({ state: 'detached', timeout: 2000 })
     }, 60000)
 
+    it('leaves at once when the clock jumps past the end after sleep on the last day', async () => {
+      const page = await createTrackedPage()
+      await openHome(page, '2027-01-03T20:00:00Z')
+      expect(await bannerText(page)).toContain('Last day')
+
+      await page.clock.setSystemTime(new Date('2027-01-04T06:00:00Z'))
+      await page.clock.runFor(2000)
+      await banner(page).waitFor({ state: 'detached', timeout: 2000 })
+    }, 60000)
+
+    it('keeps a constant height in Russian at 360 px when hour plural forms change', async () => {
+      const page = await createTrackedPage(undefined, { viewport: { width: 360, height: 844 } })
+      await page.clock.install({ time: new Date('2027-01-03T01:59:58Z') })
+      await page.goto(url('/ru'))
+      await banner(page).waitFor()
+
+      const measure = () =>
+        banner(page).evaluate((el) => {
+          const monthly = el.querySelector('a[data-plan="monthly"]')!
+          return {
+            height: el.offsetHeight,
+            monthlyTop: Math.round(monthly.getBoundingClientRect().top - el.getBoundingClientRect().top)
+          }
+        })
+
+      const samples: Array<{ height: number; monthlyTop: number }> = []
+      for (const time of ['2027-01-03T01:59:58Z', '2027-01-03T21:59:58Z']) {
+        await page.clock.setSystemTime(new Date(time))
+        for (let tick = 0; tick < 5; tick++) {
+          await page.clock.runFor(1000)
+          samples.push(await measure())
+        }
+      }
+
+      expect(new Set(samples.map((sample) => `${sample.height}:${sample.monthlyTop}`)).size).toBe(1)
+    }, 60000)
+
     it.each(['2026-12-10T12:00:00Z', '2027-01-04T00:00:30Z'])(
       'is absent outside a sale (%s)',
       async (date) => {

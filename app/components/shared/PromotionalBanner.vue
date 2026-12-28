@@ -5,7 +5,7 @@
   /** Off on the Premium page, where the plan cards already are */
   defineProps<{ compareLink?: boolean }>()
 
-  const { activePromotion, shouldShow, dismiss, checkoutUrl, planPricing } = useActivePromotion()
+  const { activePromotion, shouldShow, dismiss, checkoutUrl, planPricing, now } = useActivePromotion()
   const plans = usePremiumPlans(planPricing)
   const hydrated = useAuthHydrated()
   const localePath = useLocalePath()
@@ -88,6 +88,7 @@
 
       <SaleTimeLeft
         :ends-at="saleEnd"
+        :now="now"
         class="my-2.5"
       />
 

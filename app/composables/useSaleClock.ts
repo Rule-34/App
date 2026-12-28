@@ -1,15 +1,22 @@
-import { useIntervalFn } from '@vueuse/core'
+import { useEventListener, useIntervalFn } from '@vueuse/core'
 
 const dayMs = 86_400_000
 
-/** The time, refreshed every `interval` ms and right at UTC midnight, when sales start and end */
+/** The time, refreshed every `interval` ms, right at UTC midnight, and when the tab wakes up */
 export default function useSaleClock(interval: (now: number) => number = () => 60_000) {
   const now = ref(Date.now())
+  const refresh = () => {
+    now.value = Date.now()
+  }
 
-  useIntervalFn(
-    () => (now.value = Date.now()),
-    () => Math.min(interval(now.value), dayMs - (now.value % dayMs))
-  )
+  useIntervalFn(refresh, () => Math.min(interval(now.value), dayMs - (now.value % dayMs)))
+
+  if (import.meta.client) {
+    useEventListener(document, 'visibilitychange', () => {
+      if (document.visibilityState === 'visible') refresh()
+    })
+    useEventListener(window, 'focus', refresh)
+  }
 
   return now
 }
