@@ -3,6 +3,7 @@ import {
   BREAKER_COOLDOWN_MS,
   cleanMediaUrl,
   getCandidateSources,
+  getImageCandidatePlan,
   getMediaReferrerPolicy,
   isDomainDirectBlocked,
   recordDirectFailure,
@@ -272,6 +273,72 @@ describe('media-resilience', () => {
       expect(candidates.some((c) => c.includes('wp.com'))).toBe(false)
       expect(candidates[0]).toBe(queryImg)
       expect(candidates[1]).toContain('external-content.duckduckgo.com')
+    })
+  })
+
+  describe('getImageCandidatePlan', () => {
+    const imgUrl = 'https://static1.e621.net/data/sample/123.jpg'
+
+    it('returns an empty plan for empty or invalid URLs', () => {
+      expect(getImageCandidatePlan({ rawUrl: '', isPremium: false, useImgproxy: true })).toEqual({
+        candidates: [],
+        useImgproxyAtZero: false,
+        directCandidateIndex: -1
+      })
+
+      expect(getImageCandidatePlan({ rawUrl: 'javascript:alert(1)', isPremium: true, useImgproxy: true })).toEqual({
+        candidates: [],
+        useImgproxyAtZero: false,
+        directCandidateIndex: -1
+      })
+    })
+
+    it('puts direct right after imgproxy for free visitors before Photon and DuckDuckGo', () => {
+      const plan = getImageCandidatePlan({ rawUrl: imgUrl, isPremium: false, useImgproxy: true })
+
+      expect(plan.useImgproxyAtZero).toBe(true)
+      expect(plan.directCandidateIndex).toBe(1)
+      expect(plan.candidates).toEqual([imgUrl, imgUrl, toPhotonUrl(imgUrl), toDdgUrl(imgUrl)])
+    })
+
+    it('puts direct right after imgproxy for premium visitors and ends with the CORS proxy', () => {
+      const plan = getImageCandidatePlan({ rawUrl: imgUrl, isPremium: true, useImgproxy: true })
+
+      expect(plan.useImgproxyAtZero).toBe(true)
+      expect(plan.directCandidateIndex).toBe(1)
+      expect(plan.candidates).toHaveLength(5)
+      expect(plan.candidates[0]).toBe(imgUrl)
+      expect(plan.candidates[1]).toBe(imgUrl)
+      expect(plan.candidates[2]).toBe(toPhotonUrl(imgUrl))
+      expect(plan.candidates[3]).toBe(toDdgUrl(imgUrl))
+      expect(plan.candidates[4]).toContain('/api/cors-proxy/?')
+    })
+
+    it('starts at direct index 0 when useImgproxy is false', () => {
+      const plan = getImageCandidatePlan({ rawUrl: imgUrl, isPremium: false, useImgproxy: false })
+
+      expect(plan.useImgproxyAtZero).toBe(false)
+      expect(plan.directCandidateIndex).toBe(0)
+      expect(plan.candidates).toEqual([imgUrl, toPhotonUrl(imgUrl), toDdgUrl(imgUrl)])
+    })
+
+    it('bypasses imgproxy for root-relative assets and GIFs without duplicating candidate 0', () => {
+      const relativePlan = getImageCandidatePlan({
+        rawUrl: '/img/promo/HentaiPorn.jpg',
+        isPremium: true,
+        useImgproxy: true
+      })
+      expect(relativePlan).toEqual({
+        candidates: ['/img/promo/HentaiPorn.jpg'],
+        useImgproxyAtZero: false,
+        directCandidateIndex: 0
+      })
+
+      const gifUrl = 'https://static1.e621.net/data/sample/123.gif'
+      const gifPlan = getImageCandidatePlan({ rawUrl: gifUrl, isPremium: false, useImgproxy: true })
+      expect(gifPlan.useImgproxyAtZero).toBe(false)
+      expect(gifPlan.directCandidateIndex).toBe(0)
+      expect(gifPlan.candidates).toEqual([gifUrl, toPhotonUrl(gifUrl), toDdgUrl(gifUrl)])
     })
   })
 

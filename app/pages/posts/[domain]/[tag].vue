@@ -3,6 +3,7 @@
   import { generatePostsRoute, getSingleRouteParam } from '~/assets/js/RouterHelper'
   import { normalizeStringForTitle } from '~/assets/js/SeoHelper'
   import {
+    buildPostAltText,
     isRenderablePost,
     normalizePostPage,
     type IPostFile,
@@ -103,11 +104,7 @@
   }
 
   function getPostPreviewAlt(post: IRenderablePost): string {
-    const tags = [...post.tags.character, ...post.tags.copyright, ...post.tags.artist, ...post.tags.general].filter(
-      Boolean
-    )
-
-    return tags.length ? tags.slice(0, 5).join(', ') : t('media.postAlt', { id: post.id })
+    return buildPostAltText(post, t('media.postAlt', { id: post.id }))
   }
 
   function getPostAspectRatio(post: IRenderablePost): string {
@@ -134,28 +131,7 @@
     robots: () => (data.value?.data.length === 0 ? 'noindex, follow' : undefined)
   })
 
-  const firstPostsAsSchema = computed(() => {
-    return posts.value.slice(0, 8).map((post) => {
-      if (post.media_type === 'video') {
-        return defineVideo({
-          url: post.high_res_file.url,
-          thumbnailUrl: post.preview_file.url,
-          height: post.high_res_file.height,
-          width: post.high_res_file.width,
-          isFamilyFriendly: false
-        })
-      }
-
-      return defineImage({
-        url: post.high_res_file.url,
-        height: post.high_res_file.height,
-        width: post.high_res_file.width,
-        caption: [...post.tags.character, ...post.tags.copyright].join(', '),
-        author: post.tags.artist.length ? post.tags.artist.join(', ') : undefined,
-        isFamilyFriendly: false
-      })
-    })
-  })
+  const firstPostsAsSchema = computed(() => buildPostsSchemaNodes(posts.value))
 
   useSchemaOrg(() => [
     defineWebPage({
@@ -253,20 +229,18 @@
             class="block h-full rounded-md hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
           >
             <figure class="h-full overflow-hidden rounded-md border border-base-0/20">
-              <NuxtPicture
+              <ResilientImage
                 v-if="getPostPreviewFile(post).url"
                 :alt="getPostPreviewAlt(post)"
                 :decoding="isPriorityPost(index) ? undefined : 'async'"
                 :height="getPostPreviewFile(post).height ?? 600"
-                :img-attrs="{
-                  class: 'h-full w-full object-cover',
-                  style: `aspect-ratio: ${getPostAspectRatio(post)}`
-                }"
+                :img-style="`aspect-ratio: ${getPostAspectRatio(post)}`"
                 :loading="isPriorityPost(index) ? 'eager' : 'lazy'"
                 :preload="isPriorityPost(index) ? { fetchPriority: 'high' } : false"
-                :src="getPostPreviewFile(post).url ?? undefined"
+                :src="getPostPreviewFile(post).url"
                 :width="getPostPreviewFile(post).width ?? 400"
-                provider="imgproxy"
+                img-class="h-full w-full object-cover"
+                use-imgproxy
               />
 
               <div

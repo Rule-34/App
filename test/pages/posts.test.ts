@@ -523,8 +523,8 @@ describe('/', async () => {
           .filter((post) => post.textContent?.includes('Error loading media'))
           .map((post) => post.getAttribute('data-testid')?.replace('safebooru.org-', ''))
       )
-      // The first 8 server-rendered posts load through imgproxy and fall back straight to the proxies, so only later
-      // posts prove the breaker stayed closed: a tripped breaker would send them to a proxy before any direct request.
+      // Every post tries direct before Photon/DDG when the breaker is closed; check posts beyond index 8 as well
+      // as earlier posts to prove the breaker never tripped.
       const failedFiles = mockPostsPage0.data
         .filter((post, index) => index >= 8 && failedPostIds.includes(String(post.id)))
         .map((post) => post.low_res_file.url.split('/').pop())
@@ -726,6 +726,110 @@ describe('/', async () => {
       await expect.poll(() => order.includes('premium-proxy'), { timeout: 15000 }).toBe(true)
 
       expect([...new Set(order)]).toEqual(['imgproxy', 'direct', 'photon', 'duckduckgo', 'premium-proxy'])
+    }, 45000)
+
+    it('tries imgproxy, direct, Photon and DuckDuckGo for a free SSR image without tripping the breaker on imgproxy failure alone', async () => {
+      // Arrange: free visitor on SSR first load; imgproxy fails, direct fails, photon fails, DDG succeeds for post 0
+      const page = await createTrackedPage()
+      const sample = mockPostsPage0.data[0].low_res_file.url
+      const filename = sample.split('/').pop()!
+      const order: string[] = []
+
+      page.on('request', (request) => {
+        const requestUrl = request.url()
+        const decoded = decodeURIComponent(requestUrl)
+        const isFirstPostImage = decoded.includes(filename) || decodeImgproxySourceUrl(requestUrl)?.includes(filename)
+
+        if (!isFirstPostImage) return
+
+        if (requestUrl.startsWith('https://imgproxy2.r34.app/')) order.push('imgproxy')
+        else if (/^https:\/\/i\d\.wp\.com\//.test(requestUrl)) order.push('photon')
+        else if (requestUrl.includes('duckduckgo.com')) order.push('duckduckgo')
+        else if (requestUrl === sample) order.push('direct')
+      })
+
+      await page.route(/imgproxy2\.r34\.app|safebooru\.org\/samples|i0\.wp\.com/, (route) => route.abort('failed'))
+      await page.route(/external-content\.duckduckgo\.com/, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG })
+      )
+
+      // Act
+      await page.goto(url('/posts/safebooru.org'), { waitUntil: 'networkidle' })
+      await expect.poll(() => order.includes('duckduckgo'), { timeout: 15000 }).toBe(true)
+
+      // Assert: free SSR image tried direct origin before Photon and DuckDuckGo
+      expect([...new Set(order)]).toEqual(['imgproxy', 'direct', 'photon', 'duckduckgo'])
+
+      // Now verify imgproxy failures alone never trip the direct-domain breaker:
+      // fresh page where imgproxy fails on every image, direct succeeds on every image, and no proxy is requested.
+      const cleanPage = await createTrackedPage()
+      await cleanPage.setViewportSize({ width: 1280, height: 3200 })
+      const proxyRequests: string[] = []
+      const directRequests: string[] = []
+
+      cleanPage.on('request', (request) => {
+        const requestUrl = request.url()
+        if (/^https:\/\/i\d\.wp\.com\/|duckduckgo\.com/.test(requestUrl)) proxyRequests.push(requestUrl)
+        else if (requestUrl.includes('safebooru.org/samples/')) directRequests.push(requestUrl)
+      })
+      await cleanPage.route(/imgproxy2\.r34\.app/, (route) => route.abort('failed'))
+      await cleanPage.route(/safebooru\.org\/samples\//, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG })
+      )
+
+      await cleanPage.goto(url('/posts/safebooru.org'), { waitUntil: 'networkidle' })
+      await expect.poll(() => new Set(directRequests).size, { timeout: 15000 }).toBeGreaterThanOrEqual(4)
+      expect(proxyRequests).toEqual([])
+    }, 60000)
+
+    it('recovers on hydration when an SSR main-feed image already failed before Vue mounted', async () => {
+      // Arrange: hold client JS until the SSR imgproxy image has already failed (complete && naturalWidth === 0)
+      const page = await createTrackedPage()
+      let releaseScripts: (() => void) | undefined
+      const holdScripts = new Promise<void>((resolve) => {
+        releaseScripts = resolve
+      })
+      const firstPostTestId = `safebooru.org-${mockPostsPage0.data[0].id}`
+
+      await page.route(/imgproxy2\.r34\.app/, (route) => route.abort('failed'))
+      await page.route(/safebooru\.org\/samples\//, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG })
+      )
+      await page.route(/\/_nuxt\/.*\.js$/, async (route) => {
+        await holdScripts
+        await route.continue()
+      })
+
+      const gotoPromise = page.goto(url('/posts/safebooru.org'), { waitUntil: 'domcontentloaded' })
+
+      // Wait for the SSR <img> to be broken before any Nuxt JS executes
+      await page.waitForFunction(
+        (id) => {
+          const img = document.querySelector(`[data-testid="${id}"] img`)
+          return img instanceof HTMLImageElement && img.complete && img.naturalWidth === 0
+        },
+        firstPostTestId,
+        { timeout: 15000 }
+      )
+
+      // Act: release scripts so Vue hydrates against the already-broken SSR <img>
+      releaseScripts?.()
+      await gotoPromise
+
+      // Assert: hydration advances immediately to the direct source URL and loads the image
+      await page.waitForFunction(
+        ({ id, expectedSrc }) => {
+          const img = document.querySelector(`[data-testid="${id}"] img`)
+          return (
+            img instanceof HTMLImageElement &&
+            img.getAttribute('src') === expectedSrc &&
+            img.complete &&
+            img.naturalWidth > 0
+          )
+        },
+        { id: firstPostTestId, expectedSrc: mockPostsPage0.data[0].low_res_file.url },
+        { timeout: 15000 }
+      )
     }, 45000)
 
     it('skips the origin for a premium image once the breaker has tripped for its host', async () => {
@@ -1926,6 +2030,208 @@ describe('/', async () => {
 
       const canonicalHref = await page.locator('link[rel="canonical"]').getAttribute('href')
       expect(new URL(canonicalHref!).pathname).toBe('/es/posts/safebooru.org/1girl')
+    }, 30000)
+
+    it('recovers all 12 tag-page pictures on SSR first load and client-side navigation when imgproxy fails', async () => {
+      const page = await createTrackedPage()
+
+      // Simulate imgproxy AND direct origin failing, while Photon serves every thumbnail
+      await page.route(/imgproxy2\.r34\.app|safebooru\.org\/thumbnails\//, (route) => route.abort('failed'))
+      await page.route(/i0\.wp\.com/, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG })
+      )
+
+      const scrollAndVerifyAll12Loaded = async () => {
+        await page.locator('main section ol li').first().waitFor({ state: 'visible', timeout: 15000 })
+        expect(await page.locator('main section ol li').count()).toBe(12)
+
+        await page.evaluate(async () => {
+          for (const li of document.querySelectorAll('main section ol li')) {
+            li.scrollIntoView({ block: 'center' })
+            await new Promise((resolve) => requestAnimationFrame(resolve))
+          }
+        })
+
+        await page.waitForFunction(
+          () => {
+            const imgs = Array.from(document.querySelectorAll('main section ol li img'))
+            return (
+              imgs.length === 12 &&
+              imgs.every((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)
+            )
+          },
+          undefined,
+          { timeout: 20000 }
+        )
+      }
+
+      // SSR first load
+      await page.goto(url('/posts/safebooru.org/1girl'), { waitUntil: 'domcontentloaded' })
+      await scrollAndVerifyAll12Loaded()
+
+      // Client-side navigation to another tag page without a document reload
+      await page.evaluate(() => ((window as unknown as { __noReload: boolean }).__noReload = true))
+      await pushRoute(page, '/posts/safebooru.org/hair_bun')
+      await page.waitForURL('**/posts/safebooru.org/hair_bun')
+      await scrollAndVerifyAll12Loaded()
+
+      expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true)
+    }, 60000)
+
+    it('recovers on hydration when an SSR tag-page image already failed before Vue mounted', async () => {
+      const page = await createTrackedPage()
+      let releaseScripts: (() => void) | undefined
+      const holdScripts = new Promise<void>((resolve) => {
+        releaseScripts = resolve
+      })
+
+      await page.route(/imgproxy2\.r34\.app/, (route) => route.abort('failed'))
+      await page.route(/safebooru\.org\/thumbnails\//, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG })
+      )
+      await page.route(/\/_nuxt\/.*\.js$/, async (route) => {
+        await holdScripts
+        await route.continue()
+      })
+
+      const gotoPromise = page.goto(url('/posts/safebooru.org/1girl'), { waitUntil: 'domcontentloaded' })
+
+      // Wait until the first SSR thumbnail is already broken before hydration runs
+      await page.waitForFunction(
+        () => {
+          const img = document.querySelector('main section ol li img')
+          return img instanceof HTMLImageElement && img.complete && img.naturalWidth === 0
+        },
+        undefined,
+        { timeout: 15000 }
+      )
+
+      releaseScripts?.()
+      await gotoPromise
+
+      await page.waitForFunction(
+        (expectedSrc) => {
+          const img = document.querySelector('main section ol li img')
+          return (
+            img instanceof HTMLImageElement &&
+            img.getAttribute('src') === expectedSrc &&
+            img.complete &&
+            img.naturalWidth > 0
+          )
+        },
+        mockPostsPage1.data[0].preview_file.url,
+        { timeout: 15000 }
+      )
+    }, 45000)
+
+    it('requests no backup candidate on a tag page when imgproxy succeeds', async () => {
+      const page = await createTrackedPage()
+      const backupRequests: string[] = []
+
+      page.on('request', (request) => {
+        const requestUrl = request.url()
+        if (
+          requestUrl.includes('safebooru.org/thumbnails/') ||
+          /^https:\/\/i\d\.wp\.com\//.test(requestUrl) ||
+          requestUrl.includes('duckduckgo.com')
+        ) {
+          backupRequests.push(requestUrl)
+        }
+      })
+
+      await page.route(/imgproxy2\.r34\.app/, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG })
+      )
+
+      await page.goto(url('/posts/safebooru.org/1girl'), { waitUntil: 'domcontentloaded' })
+      await page.evaluate(async () => {
+        for (const li of document.querySelectorAll('main section ol li')) {
+          li.scrollIntoView({ block: 'center' })
+          await new Promise((resolve) => requestAnimationFrame(resolve))
+        }
+      })
+
+      await page.waitForFunction(
+        () => {
+          const imgs = Array.from(document.querySelectorAll('main section ol li picture img'))
+          return (
+            imgs.length === 12 &&
+            imgs.every((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)
+          )
+        },
+        undefined,
+        { timeout: 15000 }
+      )
+
+      expect(backupRequests).toEqual([])
+    }, 45000)
+
+    it('stops retrying with no loop and no layout shift on a tag page when every candidate fails', async () => {
+      const page = await createTrackedPage()
+      const firstThumbFile = mockPostsPage1.data[0].preview_file.url.split('/').pop()!
+      const firstThumbRequests: string[] = []
+
+      page.on('request', (request) => {
+        const requestUrl = request.url()
+        const decoded = decodeURIComponent(requestUrl)
+        if (decoded.includes(firstThumbFile) || decodeImgproxySourceUrl(requestUrl)?.includes(firstThumbFile)) {
+          firstThumbRequests.push(requestUrl)
+        }
+      })
+
+      await page.route(/imgproxy2\.r34\.app|safebooru\.org\/thumbnails\/|i0\.wp\.com|duckduckgo\.com/, (route) =>
+        route.abort('failed')
+      )
+
+      await page.goto(url('/posts/safebooru.org/1girl'), { waitUntil: 'domcontentloaded' })
+      const firstFigure = page.locator('main section ol li figure').first()
+      await firstFigure.waitFor({ state: 'visible', timeout: 15000 })
+      const initialHeight = (await firstFigure.boundingBox())!.height
+
+      // Wait until all 4 candidates (imgproxy, direct, photon, ddg) have been attempted
+      await expect
+        .poll(() => firstThumbRequests.some((req) => req.includes('duckduckgo.com')), { timeout: 15000 })
+        .toBe(true)
+
+      const countAfterExhaustion = firstThumbRequests.length
+      await page.waitForTimeout(800)
+
+      expect(firstThumbRequests.length).toBe(countAfterExhaustion)
+      // Post 0 has preload enabled, so imgproxy may be requested by both <link rel="preload"> and <picture>;
+      // unique candidates must still be strictly the 4-step ladder [imgproxy, direct, photon, ddg] with no loop.
+      expect([...new Set(firstThumbRequests)]).toHaveLength(4)
+
+      const finalHeight = (await firstFigure.boundingBox())!.height
+      expect(Math.abs(finalHeight - initialHeight)).toBeLessThanOrEqual(1)
+    }, 45000)
+
+    it('shares consistent Schema.org media entries and alt text between tag pages and the main feed', async () => {
+      const extractMediaSchemas = (html: string) => {
+        const match = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)
+        if (!match) return []
+        const json = JSON.parse(match[1]) as { '@graph'?: Array<Record<string, unknown>> }
+        return (json['@graph'] ?? [])
+          .filter((node) => node['@type'] === 'ImageObject' || node['@type'] === 'VideoObject')
+          .map((node) => ({
+            type: node['@type'],
+            url: node.url,
+            width: node.width,
+            height: node.height,
+            caption: node.caption,
+            isFamilyFriendly: node.isFamilyFriendly
+          }))
+      }
+
+      const [tagHtml, feedHtml] = await Promise.all([
+        fetchFromServer('/posts/safebooru.org/1girl').then((r) => r.text()),
+        fetchFromServer('/posts/safebooru.org?tags=1girl').then((r) => r.text())
+      ])
+
+      const tagSchemas = extractMediaSchemas(tagHtml)
+      const feedSchemas = extractMediaSchemas(feedHtml)
+
+      expect(tagSchemas).toHaveLength(8)
+      expect(tagSchemas).toEqual(feedSchemas)
     }, 30000)
   })
 

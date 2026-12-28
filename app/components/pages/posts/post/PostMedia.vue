@@ -63,11 +63,7 @@
       (hasPremiumAccess.value || ((wasCurrentPageSSR.value || props.premiumOnlyBooru) && props.postIndex < 8))
   )
 
-  // Index 0 renders through imgproxy for these posts. Premium then tries the origin itself (index 1) before the
-  // public CDNs and our proxy; free posts skip the origin, since imgproxy already fetched it.
-  const directCandidateIndex = computed(() => (isIndexZeroViaImgproxy.value ? (hasPremiumAccess.value ? 1 : -1) : 0))
-
-  const isDirectRequest = computed(() => srcCandidateIndex.value === directCandidateIndex.value)
+  const isDirectRequest = computed(() => srcCandidateIndex.value === 0)
 
   const domainHealthVersion = shallowRef(0)
 
@@ -124,16 +120,13 @@
     return isDomainDirectBlocked(rawPosterSrc.value, 'image')
   })
 
-  const srcCandidates = computed(() => {
-    const candidates = getCandidateSources({
+  const srcCandidates = computed(() =>
+    getCandidateSources({
       rawUrl: rawMediaSrc.value,
       mediaType: props.mediaType,
       isPremium: hasPremiumAccess.value
     })
-
-    // The imgproxy attempt and the direct attempt use the same source URL
-    return directCandidateIndex.value === 1 ? [candidates[0]!, ...candidates] : candidates
-  })
+  )
 
   const posterCandidates = computed(() =>
     getCandidateSources({
@@ -143,8 +136,7 @@
     })
   )
 
-  const getInitialSrcIndex = () =>
-    !isIndexZeroViaImgproxy.value && isDirectBlocked.value && srcCandidates.value.length > 1 ? 1 : 0
+  const getInitialSrcIndex = () => (isDirectBlocked.value && srcCandidates.value.length > 1 ? 1 : 0)
   const getInitialPosterIndex = () => (isPosterDirectBlocked.value && posterCandidates.value.length > 1 ? 1 : 0)
 
   const srcCandidateIndex = shallowRef(getInitialSrcIndex())
@@ -294,13 +286,8 @@
 
   const useIframePlayer = shallowRef(false)
 
-  /** Moves to the next candidate, skipping the origin when the breaker says it is blocked. */
   function advanceToNextCandidate() {
-    let next = srcCandidateIndex.value + 1
-
-    if (next === directCandidateIndex.value && isDirectBlocked.value) {
-      next += 1
-    }
+    const next = srcCandidateIndex.value + 1
 
     if (next >= srcCandidates.value.length) {
       return false
@@ -312,7 +299,7 @@
 
   // When the domain breaker trips while cards are mounted, pending direct requests move on to the first fallback
   watch(isDirectBlocked, (blocked) => {
-    if (blocked && !mediaHasLoaded.value && !hasError.value && isDirectRequest.value) {
+    if (!isImage.value && blocked && !mediaHasLoaded.value && !hasError.value && isDirectRequest.value) {
       if (advanceToNextCandidate() && isVideo.value) {
         reloadVideoPlayer(false)
       }
@@ -433,22 +420,13 @@
     // The video element can already be gone (error card, sandbox), so destroy before the element check
     destroyVideoPlayer()
 
-    let finalMediaElement = getResolvedMediaElement()
+    const finalMediaElement = getResolvedMediaElement()
 
     if (finalMediaElement == null) {
       return
     }
 
-    if (isImage.value || isAnimatedMedia.value) {
-      // If its a picture, get the img element
-      if (finalMediaElement instanceof HTMLPictureElement) {
-        finalMediaElement = finalMediaElement.querySelector('img')
-      }
-
-      if (!finalMediaElement) {
-        return
-      }
-
+    if (isAnimatedMedia.value) {
       // Cancel any pending media requests - https://stackoverflow.com/a/28060352
       finalMediaElement.removeAttribute('src')
     }
@@ -921,27 +899,17 @@
     }
   }
 
-  /**
-   * Fix: Handle SSR case where media has loaded but this script hasn't run yet
-   */
-  onMounted(() => {
-    // Only apply to regular images, not GIFs (we want GIFs to show the poster first)
-    if (!isImage.value) {
-      return
-    }
-
-    const mediaImageElement = getMediaImageElement()
-
-    if (!mediaImageElement) {
-      return
-    }
-
-    if (!mediaImageElement.complete) {
-      return
-    }
-
+  function onRegularImageLoad() {
     mediaHasLoaded.value = true
-  })
+  }
+
+  function onRegularImageError() {
+    if (hasError.value) {
+      return
+    }
+
+    error.value = new Error(t('errors.mediaLoadError'))
+  }
 
   function getResolvedMediaElement(): HTMLElement | null {
     const value = mediaElement.value
@@ -952,20 +920,6 @@
 
     if (value?.$el instanceof HTMLElement) {
       return value.$el
-    }
-
-    return null
-  }
-
-  function getMediaImageElement(): HTMLImageElement | null {
-    const element = getResolvedMediaElement()
-
-    if (element instanceof HTMLImageElement) {
-      return element
-    }
-
-    if (element instanceof HTMLPictureElement) {
-      return element.querySelector('img')
     }
 
     return null
@@ -1104,46 +1058,21 @@
         ]
       "
     >
-      <NuxtPicture
-        v-if="isIndexZeroViaImgproxy && srcCandidateIndex === 0"
-        ref="mediaElement"
+      <ResilientImage
         :alt="mediaAlt"
         :decoding="mediaDecoding"
+        :fetch-priority="mediaFetchPriority"
         :height="mediaSrcHeightAttribute"
-        :img-attrs="
-          {
-            class: 'h-auto w-full rounded-t-md',
-            style: mediaAspectRatio ? 'aspect-ratio: ' + mediaAspectRatio : undefined,
-            fetchpriority: mediaFetchPriority,
-            referrerpolicy: mediaReferrerPolicy
-          } as any
-        "
+        :img-style="mediaAspectRatio ? `aspect-ratio: ${mediaAspectRatio}` : undefined"
         :loading="mediaLoading"
         :preload="mediaPreload"
         :sizes="postImageSizes"
-        :src="localSrc"
+        :src="rawMediaSrc"
+        :use-imgproxy="isIndexZeroViaImgproxy"
         :width="mediaSrcWidthAttribute"
-        provider="imgproxy"
-        @error="onMediaError"
-        @load="onMediaLoad"
-      />
-
-      <NuxtImg
-        v-else
-        ref="mediaElement"
-        :alt="mediaAlt"
-        :decoding="mediaDecoding"
-        :fetchpriority="mediaFetchPriority"
-        :height="mediaSrcHeightAttribute"
-        :loading="mediaLoading"
-        :preload="mediaPreload"
-        :src="localSrc"
-        :style="mediaAspectRatio ? `aspect-ratio: ${mediaAspectRatio};` : undefined"
-        :width="mediaSrcWidthAttribute"
-        class="h-auto w-full rounded-t-md"
-        :referrerpolicy="mediaReferrerPolicy"
-        @error="onMediaError"
-        @load="onMediaLoad"
+        img-class="h-auto w-full rounded-t-md"
+        @error="onRegularImageError"
+        @load="onRegularImageLoad"
       />
     </div>
 

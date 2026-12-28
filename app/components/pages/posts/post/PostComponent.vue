@@ -1,7 +1,7 @@
 <script lang="ts" setup>
   import { ChevronDownIcon } from '@heroicons/vue/24/outline'
   import { generatePostTagLandingPath } from '~/assets/js/RouterHelper'
-  import type { IPost, IRenderablePost } from '~/assets/js/post.dto'
+  import { buildPostAltText, getPrioritizedPostTags, type IPost, type IRenderablePost } from '~/assets/js/post.dto'
   import Tag, { TagDTO } from '~/assets/js/tag.dto'
   import { premiumPromotionIndices } from '~/composables/usePremiumDialog'
   import { project } from '~~/config/project'
@@ -15,25 +15,6 @@
 
     showSearchBooru?: boolean
   }>()
-
-  /**
-   * Build a descriptive alt attribute for media from the post's tags.
-   * Prioritizes character > copyright > artist > general tags,
-   * limited to the first 5 tags for a concise but meaningful description.
-   * Falls back to "Post #id" if no tags are available.
-   */
-  function buildMediaAlt(post: IPost): string {
-    const allTags = [...post.tags.character, ...post.tags.copyright, ...post.tags.artist, ...post.tags.general].filter(
-      Boolean
-    )
-
-    const topTags = allTags.slice(0, 5)
-    if (!topTags.length) {
-      return t('media.postAlt', { id: post.id })
-    }
-
-    return topTags.join(', ')
-  }
 
   // TODO: Find a better way to bubble events up
   /**
@@ -134,14 +115,6 @@
     isTagCollectionPickerOpen.value = false
   }
 
-  function buildMediaDescriptionTags(post: IPost): string {
-    const allTags = [...post.tags.character, ...post.tags.copyright, ...post.tags.artist, ...post.tags.general].filter(
-      Boolean
-    )
-
-    return allTags.slice(0, 8).join(', ')
-  }
-
   const mediaFile = computed(() => {
     const data: {
       file: IPost['high_res_file']['url']
@@ -154,7 +127,7 @@
       width: null,
       height: null,
       posterFile: null,
-      alt: buildMediaAlt(props.post)
+      alt: buildPostAltText(props.post, t('media.postAlt', { id: props.post.id }))
     }
 
     const highRes = props.post.high_res_file
@@ -223,7 +196,7 @@
             domain: post.domain,
             score: post.score,
             rating: post.rating,
-            tags: buildMediaDescriptionTags(post)
+            tags: getPrioritizedPostTags(post, 8).join(', ')
           })
         }}
       </span>

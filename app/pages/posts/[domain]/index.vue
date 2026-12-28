@@ -918,30 +918,7 @@
     link: [{ rel: 'canonical', href: canonicalUrl.value, tagPriority: 'high' }]
   }))
 
-  const firstPostsPageAsSchema = computed(() => {
-    const firstPagePosts = (data.value?.pages[0]?.data ?? []).filter(isRenderablePost)
-
-    return firstPagePosts.slice(0, 8).map((post) => {
-      if (post.media_type === 'video') {
-        return defineVideo({
-          url: post.high_res_file.url,
-          thumbnailUrl: post.preview_file.url,
-          height: post.high_res_file.height,
-          width: post.high_res_file.width,
-          isFamilyFriendly: false
-        })
-      }
-
-      return defineImage({
-        url: post.high_res_file.url,
-        height: post.high_res_file.height,
-        width: post.high_res_file.width,
-        caption: [...post.tags.character, ...post.tags.copyright].join(', '),
-        author: post.tags.artist.length ? post.tags.artist.join(', ') : undefined,
-        isFamilyFriendly: false
-      })
-    })
-  })
+  const firstPostsPageAsSchema = computed(() => buildPostsSchemaNodes(data.value?.pages[0]?.data ?? []))
 
   useSchemaOrg(() => [
     defineWebPage({

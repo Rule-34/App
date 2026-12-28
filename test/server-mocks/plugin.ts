@@ -34,8 +34,18 @@ type NitroPlugin = (nitroApp: unknown) => unknown
 const defineNitroPluginSafe =
   typeof defineNitroPlugin === 'function' ? defineNitroPlugin : <T extends NitroPlugin>(plugin: T) => plugin
 
-function localizeMockPageLinks<T extends { links: Record<string, string | null> }>(page: T, requestUrl: URL): T {
+function localizeMockPageLinks<
+  T extends { data: unknown[]; meta?: { items_count?: number }; links: Record<string, string | null> }
+>(page: T, requestUrl: URL): T {
   const localizedPage = structuredClone(page)
+  const limitParam = Number.parseInt(requestUrl.searchParams.get('limit') ?? '', 10)
+
+  if (Number.isInteger(limitParam) && limitParam > 0 && limitParam < localizedPage.data.length) {
+    localizedPage.data = localizedPage.data.slice(0, limitParam)
+    if (localizedPage.meta) {
+      localizedPage.meta.items_count = localizedPage.data.length
+    }
+  }
 
   localizedPage.links = Object.fromEntries(
     Object.entries(localizedPage.links).map(([key, href]) => {
