@@ -62,9 +62,10 @@ function tags(html, name) {
 
 const prerendered = Object.keys(pageRouteRules).filter((path) => pageRouteRules[path].prerender)
 const pages = ['/', ...prerendered, '/posts/rule34.xxx', `/${prefixedLocaleCodes[0]}/premium`]
+// rule34.paheal.net has no posts for the default tag
 const tagPages = sites
   .filter(({ domain }) => !disabledBooruDomains.includes(domain))
-  .map(({ domain }) => `/posts/${domain}/breasts`)
+  .map(({ domain }) => `/posts/${domain}/${domain === 'rule34.paheal.net' ? 'Hatsune_Miku' : 'breasts'}`)
 
 const pictures = new Map() // address → the pages that name it
 const assets = new Map()
