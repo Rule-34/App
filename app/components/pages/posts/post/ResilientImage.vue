@@ -61,7 +61,7 @@
 
   function getInitialCandidateIndex(): number {
     const { candidates, useImgproxyAtZero } = candidatePlan.value
-    return !useImgproxyAtZero && isDirectBlocked.value && candidates.length > 1 ? 1 : 0
+    return !useImgproxyAtZero && isDomainDirectBlocked(rawSrc.value, 'image') && candidates.length > 1 ? 1 : 0
   }
 
   const candidateIndex = shallowRef(getInitialCandidateIndex())
@@ -97,7 +97,7 @@
     const { candidates, directCandidateIndex } = candidatePlan.value
     let next = candidateIndex.value + 1
 
-    if (next === directCandidateIndex && isDirectBlocked.value) {
+    if (next === directCandidateIndex && isDomainDirectBlocked(rawSrc.value, 'image')) {
       next += 1
     }
 
@@ -116,7 +116,7 @@
 
     hasFailedOnce.value = true
 
-    if (isDirectRequest.value && !isDirectBlocked.value) {
+    if (isDirectRequest.value && !isDomainDirectBlocked(rawSrc.value, 'image')) {
       pendingDirectFailure = true
     }
 
@@ -245,6 +245,7 @@
 <template>
   <NuxtPicture
     v-if="isUsingImgproxy"
+    :key="currentSrc"
     ref="mediaElement"
     :alt="alt"
     :decoding="decoding"
