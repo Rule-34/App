@@ -37,11 +37,19 @@ const yearlyHeadings = Object.fromEntries(
 ) as Record<LocaleCode, string>
 
 const sellApp = 'https://refinedsoft.sell.app/product'
-const ghostSignup =
-  'https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/signup/6881f5fb9c83c40001487e13'
-const ghostOffers = 'https://www.refinedsoft.com/#/portal/offers'
+const ghostShop = 'https://www.refinedsoft.com'
+const signup = '#/portal/signup/6881f5fb9c83c40001487e13'
 const cardOnlyPromoNote = 'Sale price applies to card payment only'
 const cryptoDiscountBadge = '20% OFF'
+
+// The Ghost shop reads the parameters only when they stand before the `#`
+const planCardQuery = (version: string) =>
+  `?utm_source=premium-page&utm_medium=plan-card&utm_campaign=PremiumLandingV2&utm_content=${version}`
+const signupLink = (version: string, plan: string) =>
+  `${ghostShop}/shop-premium-features-discord-role/${planCardQuery(version)}${signup}/${plan}`
+const offerLink = (version: string, offer: string) => `${ghostShop}/${planCardQuery(version)}#/portal/offers/${offer}`
+const bannerLink = (sale: string, offer: string) =>
+  `${ghostShop}/?utm_source=sale-banner&utm_medium=banner&utm_campaign=${sale}&utm_content=old#/portal/offers/${offer}`
 
 // The browser clock is faked and /premium is reached client-side, so the server's date does not matter
 async function openPremium(page: TrackedPage, date: string, variant: string) {
@@ -136,7 +144,7 @@ describe('Premium plans during a promotion', async () => {
     expect(month.links[0]).toBe(`${sellApp}/premium-30-days-access`)
   }, 60000)
 
-  describe.each(['original', 'OfferFirst'])('%s landing', (variant) => {
+  describe.each(['original', 'OfferFirst', 'VisualFirst'])('%s landing', (variant) => {
     it('shows the sale price, card-only note, and discounted checkout links', async () => {
       const page = await createTrackedPage()
       await openPremium(page, '2026-12-20T12:00:00Z', variant)
@@ -145,12 +153,12 @@ describe('Premium plans during a promotion', async () => {
       expect(monthly.text).toContain('Save 30%')
       expect(monthly.text).toContain('€7 €4.90')
       expect(monthly.links).toEqual([
-        `${ghostOffers}/6b0123ff08f0340001fabb13`,
+        offerLink(variant, '6b0123ff08f0340001fabb13'),
         `${sellApp}/premium-monthly-crypto?payment_method=XMR`
       ])
       expect(monthly.cryptoText).not.toContain(cryptoDiscountBadge)
       expect(monthly.cryptoText).toContain(cardOnlyPromoNote)
-      if (variant === 'OfferFirst') {
+      if (variant !== 'original') {
         expect(monthly.dialogText).toContain('€4.90')
       }
 
@@ -170,12 +178,12 @@ describe('Premium plans during a promotion', async () => {
       expect(yearly.text).toContain('41.99')
       expect(yearly.text).not.toContain('59.64')
       expect(yearly.links).toEqual([
-        `${ghostOffers}/6b0123ff08f0340001fabb15`,
+        offerLink(variant, '6b0123ff08f0340001fabb15'),
         `${sellApp}/premium-yearly-crypto?payment_method=XMR`
       ])
       expect(yearly.cryptoText).not.toContain(cryptoDiscountBadge)
       expect(yearly.cryptoText).toContain(cardOnlyPromoNote)
-      if (variant === 'OfferFirst') {
+      if (variant !== 'original') {
         expect(yearly.dialogText).toContain('€41.99')
         expect(yearly.dialogText).not.toContain('59.64')
       }
@@ -191,17 +199,65 @@ describe('Premium plans during a promotion', async () => {
       expect(lifetime.cryptoText).not.toContain(cardOnlyPromoNote)
     }, 60000)
 
-    it('keeps normal prices and plain links outside a promotion', async () => {
+    it('tags the sale banner links and counts each checkout click', async () => {
+      const page = await createTrackedPage()
+      await page
+        .context()
+        .route(/^https:\/\/(www\.refinedsoft\.com|refinedsoft\.sell\.app)\//, (route) =>
+          route.fulfill({ status: 200, contentType: 'text/html', body: '' })
+        )
+      await openPremium(page, '2026-12-20T12:00:00Z', variant)
+
+      const banner = page.locator('a[href*="/portal/offers/"]')
+      await banner.nth(1).waitFor()
+      expect(await banner.evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href')))).toEqual([
+        bannerLink('christmas-2026', '6b0123ff08f0340001fabb13'),
+        bannerLink('christmas-2026', '6b0123ff08f0340001fabb15')
+      ])
+
+      for (const plan of ['Monthly', 'Lifetime']) {
+        await page
+          .getByRole('heading', { name: plan, exact: true })
+          .locator('xpath=ancestor::*[.//button][1]')
+          .getByRole('button')
+          .click()
+        const dialog = page.getByRole('dialog')
+        await dialog.locator('a').nth(1).waitFor()
+
+        for (const link of await dialog.locator('a').all()) {
+          const [tab] = await Promise.all([page.waitForEvent('popup'), link.click()])
+          await tab.close()
+        }
+
+        await dialog.getByRole('button', { name: 'Close' }).click()
+        await dialog.waitFor({ state: 'hidden' })
+      }
+
+      const events = await page.evaluate(() => (window as unknown as { _paq: unknown[][] })._paq)
+      expect(events.filter((event) => event[2] === 'Checkout Click')).toEqual(
+        ['monthly:creditCard', 'monthly:crypto', 'lifetime:creditCard', 'lifetime:crypto'].map((click) => [
+          'trackEvent',
+          'Premium',
+          'Checkout Click',
+          `${variant}:${click}`
+        ])
+      )
+    }, 60000)
+
+    it('keeps normal prices and regular checkout links outside a promotion', async () => {
       const page = await createTrackedPage()
       await openPremium(page, '2026-12-10T12:00:00Z', variant)
 
       const monthly = await readPlan(page, 'Monthly')
       expect(monthly.text).toContain('Save 46%')
       expect(monthly.text).toContain('€12.99 €7')
-      expect(monthly.links).toEqual([`${ghostSignup}/monthly`, `${sellApp}/premium-monthly-crypto?payment_method=XMR`])
+      expect(monthly.links).toEqual([
+        signupLink(variant, 'monthly'),
+        `${sellApp}/premium-monthly-crypto?payment_method=XMR`
+      ])
       expect(monthly.cryptoText).toContain(cryptoDiscountBadge)
       expect(monthly.cryptoText).not.toContain(cardOnlyPromoNote)
-      if (variant === 'OfferFirst') {
+      if (variant !== 'original') {
         expect(monthly.dialogText).toContain('€7')
       }
 
@@ -219,10 +275,13 @@ describe('Premium plans during a promotion', async () => {
       expect(yearly.text).toContain('Save 62%')
       expect(yearly.text).toContain('€12.99 €4.97')
       expect(yearly.text).toContain('Billed as €59.64; Save 4 months')
-      expect(yearly.links).toEqual([`${ghostSignup}/yearly`, `${sellApp}/premium-yearly-crypto?payment_method=XMR`])
+      expect(yearly.links).toEqual([
+        signupLink(variant, 'yearly'),
+        `${sellApp}/premium-yearly-crypto?payment_method=XMR`
+      ])
       expect(yearly.cryptoText).toContain(cryptoDiscountBadge)
       expect(yearly.cryptoText).not.toContain(cardOnlyPromoNote)
-      if (variant === 'OfferFirst') {
+      if (variant !== 'original') {
         expect(yearly.dialogText).toContain('€59.64')
         expect(yearly.dialogText).toContain('Billed as €59.64; Save 4 months')
       }

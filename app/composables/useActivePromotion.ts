@@ -1,6 +1,8 @@
 import type { Promotion, MonthDay } from '~~/config/promotions'
+import type { PremiumLandingVariation } from './useExperiments'
 import { ghostOfferUrl, promotions } from '~~/config/promotions'
 import { useNow, useSessionStorage } from '@vueuse/core'
+import { withQuery } from 'ufo'
 
 /**
  * Promotion with dynamically generated year-specific ID
@@ -145,6 +147,40 @@ export function useActivePromotion() {
     return url.href
   }
 
+  /**
+   * Checkout link of a Premium page plan card. The Ghost shop stores the `utm_*` parameters on the paid subscription,
+   * so they name the page version that sold it. Links to other shops stay as they are.
+   */
+  function planCardUrl(
+    plan: string,
+    link: { url: string; category: string },
+    version: PremiumLandingVariation
+  ): string {
+    const url = checkoutUrl(plan, link)
+
+    if (new URL(url).hostname !== 'www.refinedsoft.com') return url
+
+    return withQuery(url, {
+      utm_source: 'premium-page',
+      utm_medium: 'plan-card',
+      utm_campaign: 'PremiumLandingV2',
+      utm_content: version
+    })
+  }
+
+  /** Sale banner link for a Ghost offer, tagged with the active sale id and banner version */
+  function bannerOfferUrl(
+    promotion: { readonly id: string; readonly offers: { readonly monthly: string; readonly yearly: string } },
+    plan: 'monthly' | 'yearly'
+  ): string {
+    return withQuery(ghostOfferUrl(promotion.offers[plan]), {
+      utm_source: 'sale-banner',
+      utm_medium: 'banner',
+      utm_campaign: promotion.id,
+      utm_content: 'old'
+    })
+  }
+
   /** Card prices of a plan, matching what the active promotion charges */
   function planPricing(
     regularPrice: number,
@@ -187,7 +223,8 @@ export function useActivePromotion() {
 
     /** Function to dismiss the current promotion */
     dismiss,
-    checkoutUrl,
+    planCardUrl,
+    bannerOfferUrl,
     planPricing
   }
 }
