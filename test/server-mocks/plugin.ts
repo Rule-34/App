@@ -75,10 +75,12 @@ function withAiGeneratedPosts(page: typeof mockPostsPage0, count: number) {
   return taggedPage
 }
 
-function withCategorizedFirstPostTags(
-  page: typeof mockPostsPage0,
-  tags: Partial<(typeof mockPostsPage0.data)[number]['tags']>
-) {
+type MockPostTags = (typeof mockPostsPage0.data)[number]['tags']
+
+function withCategorizedFirstPostTags<T extends { data: Array<{ tags: MockPostTags }> }>(
+  page: T,
+  tags: Partial<MockPostTags>
+): T {
   const taggedPage = structuredClone(page)
   const firstPost = taggedPage.data[0]
 
@@ -94,7 +96,7 @@ function withCategorizedFirstPostTags(
 
 const categorizedMockBoorus = new Set(['rule34.xxx', 'danbooru.donmai.us', 'e621.net'])
 
-const categorizedMockTags: Record<string, Partial<(typeof mockPostsPage0.data)[number]['tags']>> = {
+const categorizedMockTags: Record<string, Partial<MockPostTags>> = {
   hatsune_miku: {
     character: ['hatsune_miku'],
     copyright: ['vocaloid'],
@@ -130,7 +132,18 @@ function resolveMockPostsPage(requestUrl: URL) {
   const baseEndpoint = requestUrl.searchParams.get('baseEndpoint')
 
   if (tags && baseEndpoint && categorizedMockBoorus.has(baseEndpoint) && tags in categorizedMockTags) {
-    return withCategorizedFirstPostTags(mockPostsPage0, categorizedMockTags[tags]!)
+    const basePage =
+      pageID === '1'
+        ? {
+            ...mockPostsPage1,
+            links: {
+              ...mockPostsPage1.links,
+              next: null
+            }
+          }
+        : mockPostsPage0
+
+    return withCategorizedFirstPostTags(basePage, categorizedMockTags[tags]!)
   }
 
   if ((tags === 'ai_first_post_test' || tags === 'ai_whole_page_test') && pageID !== '1') {

@@ -392,7 +392,7 @@
     "nothingMoreToLoad": "Yüklenecek başka bir şey yok",
     "title": "Gönderiler",
     "browseAllTaggedPosts": "Tüm {tag} gönderilerine göz atın",
-    "chatWithTagAi": "{tag} yapay zeka ile sohbet edin",
+    "chatWithTagAi": "{tag} yapay zekası ile sohbet edin",
     "moreFromDomain": "{domain}'den daha fazlası",
     "seo": {
       "pageOf": "Sayfa {page} /",
