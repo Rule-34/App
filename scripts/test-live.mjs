@@ -14,10 +14,9 @@ const failures = []
 const fail = (page, expected, got) => failures.push(`${page}: expected ${expected}, got ${got}`)
 
 async function get(path, status = 200, retry = true) {
-  const url = new URL(path, base)
   let result
   try {
-    const response = await fetch(url, {
+    const response = await fetch(new URL(path, base), {
       headers,
       redirect: status === 301 ? 'manual' : 'follow',
       signal: AbortSignal.timeout(10_000)
@@ -26,14 +25,13 @@ async function get(path, status = 200, retry = true) {
     const isText = /text|xml/.test(type)
     if (!isText) await response.body?.cancel()
     result = {
-      url,
       status: response.status,
       type,
       headers: response.headers,
       body: isText ? await response.text() : ''
     }
   } catch (error) {
-    result = { url, status: error.cause?.code ?? error.name, type: 'nothing', body: '' }
+    result = { status: error.cause?.code ?? error.name, type: 'nothing', body: '' }
   }
   if (result.status === status || !retry) return result
   const retryAfter = Number(result.headers?.get('retry-after')) || 0
@@ -73,24 +71,24 @@ const note = (map, address, page) => map.set(address, [...(map.get(address) ?? [
 const statuses = []
 
 await each([...pages, ...tagPages], async (page) => {
-  const { url, status, body } = await get(page)
+  const { status, body } = await get(page)
   statuses.push(status)
   if (status !== 200) return fail(page, 'code 200', status)
 
   const head = body.split('</head>')[0]
   const ogImages = tags(head, 'meta').filter((meta) => meta.property === 'og:image')
-  for (const { content } of ogImages) note(pictures, new URL(content, url).href, `${page} (og:image)`)
+  for (const { content } of ogImages) note(pictures, content, `${page} (og:image)`)
 
-  const script = tags(body, 'script').find((tag) => tag.src && new URL(tag.src, url).origin === url.origin)?.src
+  const script = tags(body, 'script').find((tag) => tag.src && URL.parse(tag.src, base)?.origin === base.origin)?.src
   const style = tags(body, 'link').find((tag) => tag.rel === 'stylesheet')?.href
   for (const [kind, file] of Object.entries({ script, stylesheet: style }))
-    if (file) note(assets, new URL(file, url).href, page)
+    if (file) note(assets, file, page)
     else fail(page, `a ${kind} file`, 'none')
 
   if (tagPages.includes(page)) {
     const [picture] = tags(body.match(/<figure[\s\S]*?<\/figure>/)?.[0] ?? '', 'img')
     if (!picture?.src) return fail(page, 'posts with a picture in the HTML', 'none')
-    return note(pictures, new URL(picture.src, url).href, `${page} (first picture)`)
+    return note(pictures, picture.src, `${page} (first picture)`)
   }
 
   const canonicals = tags(head, 'link').filter((link) => link.rel === 'canonical')
@@ -130,7 +128,7 @@ if (sitemap.status !== 200 || !/<(urlset|sitemapindex)\b/.test(sitemap.body))
 const retired = `/${removedLocaleCodes[0]}/premium`
 const redirect = await get(retired, 301)
 const location = redirect.headers?.get('location')
-if (redirect.status !== 301 || !location || new URL(location, base).href !== new URL('/premium', base).href)
+if (redirect.status !== 301 || !location || URL.parse(location, base)?.href !== new URL('/premium', base).href)
   fail(retired, 'code 301 to /premium', `${redirect.status} ${location ?? ''}`)
 
 const unknown = await get('/posts/unknown.invalid', 404)
