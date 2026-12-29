@@ -1,8 +1,10 @@
 import type { Promotion, MonthDay } from '~~/config/promotions'
+import type { BannerVersion } from './useBannerVersion'
 import type { PremiumLandingVariation } from './useExperiments'
 import { ghostOfferUrl, promotions } from '~~/config/promotions'
-import { useNow, useSessionStorage } from '@vueuse/core'
+import { useStorage } from '@vueuse/core'
 import { withQuery } from 'ufo'
+import { getStorage } from './premiumSignIn'
 
 /**
  * Promotion with dynamically generated year-specific ID
@@ -63,6 +65,15 @@ export function getActivePromotion(now: Date): PromotionWithId | null {
   }
 }
 
+/** When the sale price really ends: the next day may start a promotion that is at least as good */
+export function getSaleEnd({ endsAt, discountPercent = 0 }: Pick<PromotionWithId, 'endsAt' | 'discountPercent'>): Date {
+  const next = getActivePromotion(new Date(endsAt.getTime() + 1000))
+
+  return next && (next.discountPercent ?? 0) >= discountPercent
+    ? getSaleEnd({ endsAt: next.endsAt, discountPercent })
+    : endsAt
+}
+
 /** Format a EUR price without trailing `.00` on whole amounts (e.g. 7 -> "7", 4.9 -> "4.90") */
 export function formatPrice(amount: number, locale?: string): string {
   const formatted = Number.isInteger(amount) ? String(amount) : amount.toFixed(2)
@@ -95,9 +106,15 @@ export function useActivePromotion() {
    * 1. Current date (month/day) is within promotion range
    * Returns the first matching promotion with a year-specific ID or null
    */
-  const now = useNow({ interval: 60_000 })
-  const utcDay = computed(() => Math.floor(now.value.getTime() / 86_400_000))
-  const activePromotion = computed(() => getActivePromotion(new Date(utcDay.value * 86_400_000)))
+  const dayMs = 86_400_000
+  const now = useSaleClock((time) => {
+    const promo = getActivePromotion(new Date(time))
+    if (!promo) return 60_000
+    // Tick every second on the sale's last UTC day so banner expiry and timer stay in lockstep
+    return Math.floor(time / dayMs) === Math.floor(getSaleEnd(promo).getTime() / dayMs) ? 1000 : 60_000
+  })
+  const utcDay = computed(() => Math.floor(now.value / dayMs))
+  const activePromotion = computed(() => getActivePromotion(new Date(utcDay.value * dayMs)))
 
   /**
    * Session storage for dismissal state
@@ -106,9 +123,16 @@ export function useActivePromotion() {
   const dismissalState = computed(() => {
     if (!activePromotion.value) return null
 
-    return useSessionStorage(`promotion-dismissed-${activePromotion.value.id}`, false, {
-      writeDefaults: false
-    })
+    const key = `promotion-dismissed-${activePromotion.value.id}`
+    const storage = getStorage('sessionStorage')
+    if (storage) {
+      return useStorage(key, false, storage, {
+        writeDefaults: false,
+        onError: () => {}
+      })
+    }
+
+    return import.meta.client ? useState(key, () => false) : ref(false)
   })
 
   /**
@@ -147,6 +171,14 @@ export function useActivePromotion() {
     return url.href
   }
 
+  function tagGhostUrl(
+    url: string,
+    utm: { utm_source: string; utm_medium: string; utm_campaign: string; utm_content: string }
+  ): string {
+    if (new URL(url).hostname !== 'www.refinedsoft.com') return url
+    return withQuery(url, utm)
+  }
+
   /**
    * Checkout link of a Premium page plan card. The Ghost shop stores the `utm_*` parameters on the paid subscription,
    * so they name the page version that sold it. Links to other shops stay as they are.
@@ -156,11 +188,7 @@ export function useActivePromotion() {
     link: { url: string; category: string },
     version: PremiumLandingVariation
   ): string {
-    const url = checkoutUrl(plan, link)
-
-    if (new URL(url).hostname !== 'www.refinedsoft.com') return url
-
-    return withQuery(url, {
+    return tagGhostUrl(checkoutUrl(plan, link), {
       utm_source: 'premium-page',
       utm_medium: 'plan-card',
       utm_campaign: 'PremiumLandingV2',
@@ -168,12 +196,26 @@ export function useActivePromotion() {
     })
   }
 
-  /** Sale banner link for a Ghost offer, tagged with the active sale id and banner version */
+  /** Sale banner checkout link: tags Ghost links with the active sale id and banner version, leaves other shops alone */
+  function bannerUrl(plan: string, link: { url: string; category: string }, version: BannerVersion): string {
+    const url = checkoutUrl(plan, link)
+    const promotion = activePromotion.value
+    if (!promotion) return url
+
+    return tagGhostUrl(url, {
+      utm_source: 'sale-banner',
+      utm_medium: 'banner',
+      utm_campaign: promotion.id,
+      utm_content: version
+    })
+  }
+
+  /** Previous sale banner link for a Ghost offer, tagged with the active sale id and `old` banner version */
   function bannerOfferUrl(
     promotion: { readonly id: string; readonly offers: { readonly monthly: string; readonly yearly: string } },
     plan: 'monthly' | 'yearly'
   ): string {
-    return withQuery(ghostOfferUrl(promotion.offers[plan]), {
+    return tagGhostUrl(ghostOfferUrl(promotion.offers[plan]), {
       utm_source: 'sale-banner',
       utm_medium: 'banner',
       utm_campaign: promotion.id,
@@ -224,7 +266,9 @@ export function useActivePromotion() {
     /** Function to dismiss the current promotion */
     dismiss,
     planCardUrl,
+    bannerUrl,
     bannerOfferUrl,
-    planPricing
+    planPricing,
+    now: readonly(now)
   }
 }

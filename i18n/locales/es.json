@@ -500,14 +500,38 @@
   "promotions": {
     "percentOff": "{percent}% de descuento",
     "blackFriday": {
-      "title": "Oferta del Black Friday",
-      "description": "¡Obtén Premium a mitad de precio!",
-      "cta": "Obtener Premium"
+      "title": "Oferta del Black Friday"
     },
     "valentines": {
-      "title": "Especial de San Valentín",
-      "description": "¡El amor está en el aire! Obtén un 30% de descuento en Premium",
-      "cta": "Obtener Premium"
+      "title": "Especial de San Valentín"
+    },
+    "banner": {
+      "everyPlan": "en todos los planes Premium",
+      "benefits": "Sin anuncios · Imágenes más rápidas · Guarda posts",
+      "daysLeft": "Queda {days} | Quedan {days}",
+      "endsOn": "termina el {date}, {time}",
+      "lastDay": "Último día",
+      "renews": "Se renueva, cancela cuando quieras",
+      "chargedToday": "{price} hoy, se renueva",
+      "doesNotRenew": "No se renueva",
+      "savePayOnce": "Ahorra {amount}, pago único",
+      "lowestPerMonth": "Más barato al mes",
+      "fullPriceAfter": "Después, precio normal",
+      "comparePlans": "Comparar planes",
+      "oldPrice": "Precio anterior",
+      "newPrice": "Precio nuevo"
+    },
+    "halloween": {
+      "title": "Oferta de Halloween"
+    },
+    "christmas": {
+      "title": "Oferta de Navidad"
+    },
+    "newYear": {
+      "title": "Oferta de Año Nuevo"
+    },
+    "pride": {
+      "title": "Oferta del Orgullo"
     }
   },
   "time": {

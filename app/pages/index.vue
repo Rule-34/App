@@ -803,6 +803,7 @@
         <section>
           <LazyPromotionalBanner
             v-if="shouldShow"
+            compare-link
             class="mt-4 mb-2"
           />
         </section>
