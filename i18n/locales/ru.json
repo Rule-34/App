@@ -500,14 +500,38 @@
   "promotions": {
     "percentOff": "СКИДКА {percent}%",
     "blackFriday": {
-      "title": "Чёрная пятница",
-      "description": "Получите Premium вдвое дешевле!",
-      "cta": "Получить Premium"
+      "title": "Чёрная пятница"
     },
     "valentines": {
-      "title": "День святого Валентина",
-      "description": "Любовь витает в воздухе! Скидка 30% на Premium",
-      "cta": "Получить Premium"
+      "title": "День святого Валентина"
+    },
+    "banner": {
+      "everyPlan": "на все Premium-планы",
+      "benefits": "Без рекламы · Быстрые картинки · Сохранение постов",
+      "daysLeft": "Ещё {days}",
+      "endsOn": "до {date}, {time}",
+      "lastDay": "Последний день",
+      "renews": "Продлевается, отмена в любой момент",
+      "chargedToday": "{price} сегодня, с продлением",
+      "doesNotRenew": "Не продлевается",
+      "savePayOnce": "Выгода {amount}, один платёж",
+      "lowestPerMonth": "Дешевле всего в месяц",
+      "fullPriceAfter": "Потом полная цена",
+      "comparePlans": "Сравнить планы",
+      "oldPrice": "Старая цена",
+      "newPrice": "Новая цена"
+    },
+    "halloween": {
+      "title": "Распродажа к Хэллоуину"
+    },
+    "christmas": {
+      "title": "Рождественская распродажа"
+    },
+    "newYear": {
+      "title": "Новогодняя распродажа"
+    },
+    "pride": {
+      "title": "Распродажа Pride"
     }
   },
   "time": {

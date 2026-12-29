@@ -500,14 +500,38 @@
   "promotions": {
     "percentOff": "{percent}% RABATT",
     "blackFriday": {
-      "title": "Black-Friday-Angebot",
-      "description": "Hol dir Premium zum halben Preis!",
-      "cta": "Premium holen"
+      "title": "Black-Friday-Angebot"
     },
     "valentines": {
-      "title": "Valentinstag-Special",
-      "description": "Liebe liegt in der Luft! Hol dir 30 % Rabatt auf Premium",
-      "cta": "Premium holen"
+      "title": "Valentinstag-Special"
+    },
+    "banner": {
+      "everyPlan": "auf alle Premium-Pläne",
+      "benefits": "Keine Werbung · Schnellere Bilder · Beiträge speichern",
+      "daysLeft": "Noch {days}",
+      "endsOn": "endet am {date}, {time}",
+      "lastDay": "Letzter Tag",
+      "renews": "Verlängert sich, jederzeit kündbar",
+      "chargedToday": "Heute {price}, verlängert sich",
+      "doesNotRenew": "Verlängert sich nicht",
+      "savePayOnce": "{amount} sparen, einmal zahlen",
+      "lowestPerMonth": "Bester Monatspreis",
+      "fullPriceAfter": "Danach voller Preis",
+      "comparePlans": "Pläne vergleichen",
+      "oldPrice": "Alter Preis",
+      "newPrice": "Neuer Preis"
+    },
+    "halloween": {
+      "title": "Halloween-Angebot"
+    },
+    "christmas": {
+      "title": "Weihnachtsangebot"
+    },
+    "newYear": {
+      "title": "Neujahrsangebot"
+    },
+    "pride": {
+      "title": "Pride-Angebot"
     }
   },
   "time": {
