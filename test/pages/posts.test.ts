@@ -2115,13 +2115,13 @@ describe('/', async () => {
       }
 
       // SSR first load
-      await page.goto(url('/posts/safebooru.org/1girl'), { waitUntil: 'domcontentloaded' })
+      await page.goto(url('/posts/safebooru.org/tag_12_a'), { waitUntil: 'domcontentloaded' })
       await scrollAndVerifyAll12Loaded()
 
       // Client-side navigation to another tag page without a document reload
       await page.evaluate(() => ((window as unknown as { __noReload: boolean }).__noReload = true))
-      await pushRoute(page, '/posts/safebooru.org/hair_bun')
-      await page.waitForURL('**/posts/safebooru.org/hair_bun')
+      await pushRoute(page, '/posts/safebooru.org/tag_12_b')
+      await page.waitForURL('**/posts/safebooru.org/tag_12_b')
       await scrollAndVerifyAll12Loaded()
 
       expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true)
@@ -2192,7 +2192,7 @@ describe('/', async () => {
         route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG })
       )
 
-      await page.goto(url('/posts/safebooru.org/1girl'), { waitUntil: 'domcontentloaded' })
+      await page.goto(url('/posts/safebooru.org/tag_12_a'), { waitUntil: 'domcontentloaded' })
       await page.evaluate(async () => {
         for (const li of document.querySelectorAll('main section ol li')) {
           li.scrollIntoView({ block: 'center' })
