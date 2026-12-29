@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { setup } from '@nuxt/test-utils'
+import { setup, url } from '@nuxt/test-utils'
 import { defaultSetupConfig, useTrackedPageFactory } from '../helper'
+import { signInAsPremiumUser } from '../pocketbase-mock'
 
 describe('App pages', async () => {
   await setup(defaultSetupConfig)
@@ -54,14 +55,15 @@ describe('App pages', async () => {
     })
 
     it('shows the first lazy toast after rendering the toaster', async () => {
-      const page = await createTrackedPage('/settings')
+      const page = await createTrackedPage()
+      await signInAsPremiumUser(page)
+      await page.goto(url('/settings'))
 
       await page.getByRole('button', { name: /Tag block list None/ }).click()
       await page.getByRole('option', { name: 'Custom' }).click()
+      await page.getByRole('button', { name: 'Export .txt' }).click()
 
-      await page
-        .getByText('You need to be a Premium member to use the custom blocklist')
-        .waitFor({ state: 'visible', timeout: 5000 })
+      await page.getByText('No blocked tags to export').waitFor({ state: 'visible', timeout: 5000 })
     }, 15000)
   })
 

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { setup, url } from '@nuxt/test-utils'
 import { mockPostsPage0 } from './posts.mock-data'
-import { defaultSetupConfig, pushRoute, seedLocalStorage, type TrackedPage, useTrackedPageFactory } from '../helper'
+import {
+  collectConsoleProblems,
+  defaultSetupConfig,
+  pushRoute,
+  seedLocalStorage,
+  type TrackedPage,
+  useTrackedPageFactory
+} from '../helper'
+import { signInAsPremiumUser } from '../pocketbase-mock'
 
 const firstPost = mockPostsPage0.data[0]
 const firstPostTestId = `safebooru.org-${firstPost.id}`
@@ -188,6 +196,87 @@ describe('Settings', async () => {
 
       await expect.poll(() => readImageSource(page, firstPostTestId), { timeout: 10000 }).toBe(gifUrl)
       expect(await page.getByTestId(firstPostTestId).first().getByRole('button', { name: 'Play' }).count()).toBe(0)
+    })
+  })
+
+  describe('Tag block list', () => {
+    const customBlocklistPromoPath = '/img/promo/premium/Tag Collections.jpg'
+
+    function tagBlockListButton(page: TrackedPage) {
+      return page.getByRole('button', { name: /Tag block list/ })
+    }
+
+    async function selectTagBlockListOption(page: TrackedPage, option: 'Default' | 'Custom' | 'None') {
+      await tagBlockListButton(page).click()
+      await page.getByRole('option', { name: option, exact: true }).click()
+    }
+
+    async function expectCustomBlocklistDialogAndClose(page: TrackedPage) {
+      const dialog = page.getByRole('dialog')
+      await dialog.locator('a[href="/premium#pricing"]').first().waitFor({ state: 'visible', timeout: 10000 })
+      await expect
+        .poll(async () => decodeURIComponent((await dialog.locator('img').first().getAttribute('src')) ?? ''), {
+          timeout: 10000
+        })
+        .toContain(customBlocklistPromoPath)
+      expect(await page.locator('[data-sonner-toast]').count()).toBe(0)
+      expect(await page.locator('textarea[name="customBlockList"]').count()).toBe(0)
+
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+      await dialog.waitFor({ state: 'detached', timeout: 10000 })
+    }
+
+    it('opens the Premium dialog on the custom blocklist slide for free users without changing selection', async () => {
+      const page = await createTrackedPage('/settings')
+      const problems = collectConsoleProblems(page)
+
+      await tagBlockListButton(page).waitFor({ state: 'visible' })
+      await expect.poll(() => tagBlockListButton(page).innerText()).toContain('None')
+
+      // Selecting Custom from None opens the Premium dialog at the custom blocklist slide with no error toast
+      await selectTagBlockListOption(page, 'Custom')
+      await expectCustomBlocklistDialogAndClose(page)
+
+      await expect.poll(() => tagBlockListButton(page).innerText()).toContain('None')
+      expect(await readStoredSetting(page, 'user-selectedList')).not.toBe('custom')
+      expect(await page.locator('textarea[name="customBlockList"]').count()).toBe(0)
+
+      // Free users can still switch to Default, and selecting Custom keeps Default active
+      await selectTagBlockListOption(page, 'Default')
+      await page.getByText('Tags blocked by default:').waitFor({ state: 'visible' })
+      await expect.poll(() => readStoredSetting(page, 'user-selectedList')).toBe('default')
+
+      await selectTagBlockListOption(page, 'Custom')
+      await expectCustomBlocklistDialogAndClose(page)
+
+      await expect.poll(() => tagBlockListButton(page).innerText()).toContain('Default')
+      expect(await readStoredSetting(page, 'user-selectedList')).toBe('default')
+      expect(await page.getByText('Tags blocked by default:').isVisible()).toBe(true)
+      expect(await page.locator('textarea[name="customBlockList"]').count()).toBe(0)
+
+      // Free users can switch back to None
+      await selectTagBlockListOption(page, 'None')
+      await expect.poll(() => readStoredSetting(page, 'user-selectedList')).toBe('none')
+      await expect.poll(() => page.getByText('Tags blocked by default:').count()).toBe(0)
+      expect(problems).toEqual([])
+    })
+
+    it('lets Premium users switch to Custom and edit the custom blocklist', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+
+      await signInAsPremiumUser(page)
+      await page.goto(url('/settings'))
+
+      await tagBlockListButton(page).waitFor({ state: 'visible' })
+      await selectTagBlockListOption(page, 'Custom')
+
+      await page.locator('textarea[name="customBlockList"]').waitFor({ state: 'visible', timeout: 10000 })
+      await expect.poll(() => tagBlockListButton(page).innerText()).toContain('Custom')
+      await expect.poll(() => readStoredSetting(page, 'user-selectedList')).toBe('custom')
+      expect(await page.getByRole('dialog').count()).toBe(0)
+      expect(await page.locator('[data-sonner-toast]').count()).toBe(0)
+      expect(problems).toEqual([])
     })
   })
 

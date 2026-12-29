@@ -4,6 +4,7 @@
   import { downloadBlob } from '~/assets/js/DownloadHelper'
   import { project } from '~~/config/project'
   import { locales as i18nLocales } from '~~/config/i18n'
+  import { premiumPromotionIndices } from '~/composables/usePremiumDialog'
 
   const { t, locale, setLocale } = useI18n()
   const { toast } = useLazyToast()
@@ -57,7 +58,7 @@
     () => blockListOptionsList.value.find((o) => o.value === selectedList.value)?.label ?? selectedList.value
   )
 
-  async function onSelectedListChange(label: string) {
+  function onSelectedListChange(label: string) {
     const option = blockListOptionsList.value.find((o) => o.label === label)
 
     if (!option) {
@@ -65,7 +66,10 @@
     }
 
     if (option.value === blockListOptions.Custom && !hasPremiumAccess.value) {
-      toast.error(t('toasts.premiumRequiredBlocklist'))
+      const { open: promptPremium, currentIndex } = usePremiumDialog()
+
+      currentIndex.value = premiumPromotionIndices.blocklist
+      promptPremium.value = true
       return
     }
 
