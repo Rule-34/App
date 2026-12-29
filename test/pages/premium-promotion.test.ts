@@ -224,9 +224,19 @@ describe('Premium plans during a promotion', async () => {
         const dialog = page.getByRole('dialog')
         await dialog.locator('a').nth(1).waitFor()
 
-        for (const link of await dialog.locator('a').all()) {
+        const links = await dialog.locator('a').all()
+        for (const link of links) {
           const [tab] = await Promise.all([page.waitForEvent('popup'), link.click()])
           await tab.close()
+        }
+
+        if (plan === 'Monthly') {
+          const [middleTab] = await Promise.all([
+            page.context().waitForEvent('page'),
+            links[0]!.click({ button: 'middle' })
+          ])
+          await middleTab.close()
+          await links[0]!.click({ button: 'right' })
         }
 
         await dialog.getByRole('button', { name: 'Close' }).click()
@@ -235,12 +245,9 @@ describe('Premium plans during a promotion', async () => {
 
       const events = await page.evaluate(() => (window as unknown as { _paq: unknown[][] })._paq)
       expect(events.filter((event) => event[2] === 'Checkout Click')).toEqual(
-        ['monthly:creditCard', 'monthly:crypto', 'lifetime:creditCard', 'lifetime:crypto'].map((click) => [
-          'trackEvent',
-          'Premium',
-          'Checkout Click',
-          `${variant}:${click}`
-        ])
+        ['monthly:creditCard', 'monthly:crypto', 'monthly:creditCard', 'lifetime:creditCard', 'lifetime:crypto'].map(
+          (click) => ['trackEvent', 'Premium', 'Checkout Click', `${variant}:${click}`]
+        )
       )
     }, 60000)
 

@@ -669,6 +669,7 @@
                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-center text-sm font-medium text-base-content-highlight ring-1 ring-base-0/20 hover:hover-text-util focus-visible:focus-outline-util"
                       rel="nofollow noopener noreferrer"
                       target="_blank"
+                      @auxclick.middle="onCheckoutClick(link.category)"
                       @click="onCheckoutClick(link.category)"
                     >
                       <img
