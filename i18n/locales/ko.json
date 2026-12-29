@@ -135,7 +135,10 @@
       "hentaiPorn": "헨타이 포르노",
       "hentaiPornText": "{name}의 자매 사이트에는 최고의 고품질 헨타이 이미지와 비디오가 있습니다.",
       "thePornDude": "ThePornDude",
-      "thePornDudeText": "The Porn Dude는 세계 최고의 포르노 사이트를 선정했습니다."
+      "thePornDudeText": "The Porn Dude는 세계 최고의 포르노 사이트를 선정했습니다.",
+      "sponsoredPartners": "스폰서 파트너",
+      "sponsoredLabel": "스폰서",
+      "crushonAiText": "무검열 애니메이션 및 오리지널 AI 캐릭터와 채팅"
     },
     "legal": {
       "title": "법적",
@@ -408,7 +411,9 @@
       "descriptionVarious": "다양한",
       "descriptionScoreOf": "{score} 점수로",
       "descriptionEnding": ". {name}의 무료 애니메이션 헨타이"
-    }
+    },
+    "searchMoreBoorusPremium": "더 많은 Booru 검색 (Premium)",
+    "chatWithTagAi": "{tag} AI와 채팅"
   },
   "filters": {
     "sort": "정렬",

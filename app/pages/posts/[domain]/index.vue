@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-  import { Bars3BottomRightIcon, EyeIcon, MagnifyingGlassIcon, StarIcon } from '@heroicons/vue/24/outline'
+  import { Bars3BottomRightIcon, EyeIcon, MagnifyingGlassIcon, SparklesIcon, StarIcon } from '@heroicons/vue/24/outline'
   import { ArrowPathIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/solid'
   import { useInfiniteQuery } from '@tanstack/vue-query'
   import type { QueryFunctionContext } from '@tanstack/vue-query'
@@ -18,6 +18,8 @@
   } from '~/assets/js/RouterHelper'
   import { additionalBoorusPromotion, premiumBooruPreviewLimit } from '~/assets/js/promotions'
   import { stripLocaleFromPath } from '~/composables/locale'
+  import { formatAiTagForDisplay, formatAiTagForQuery, useChatWithAiReferral } from '~/composables/useAdvertisements'
+  import { premiumPromotionIndices } from '~/composables/usePremiumDialog'
   import { useTagTitle } from '~/composables/useTagTitle'
   import type { Domain } from '~/assets/js/domain'
   import { isRenderablePost, normalizePostPage, type IPostPage, type IRenderablePost } from '~/assets/js/post.dto'
@@ -52,6 +54,8 @@
   const { selectedBlockList } = useBlockLists()
   const { addUrlToPageHistory } = usePageHistory()
   const { value: isSearchMenuActive, toggle: toggleSearchMenu } = useSearchMenu()
+  const { open: isPremiumDialogOpen, currentIndex: premiumDialogIndex } = usePremiumDialog()
+  const { buildReferralUrl: buildAiReferralUrl, trackClick: trackAiReferralClick } = useChatWithAiReferral()
 
   const { selectedDomainFromStorage } = useSelectedDomainFromStorage()
 
@@ -430,6 +434,35 @@
   function onRetryClick() {
     window.location.reload()
   }
+
+  function onNoResultsMoreBoorusClick() {
+    premiumDialogIndex.value = premiumPromotionIndices.additionalBoorus
+    isPremiumDialogOpen.value = true
+  }
+
+  const noResultsAiReferral = computed(() => {
+    const firstTag = selectedTags.value.find((tag) => {
+      const trimmed = tag.name.trim()
+      return trimmed.length > 0 && !trimmed.startsWith('-')
+    })
+
+    if (!firstTag) {
+      return null
+    }
+
+    const trimmedTag = firstTag.name.trim()
+    const displayTag = formatAiTagForDisplay(trimmedTag)
+    const href = buildAiReferralUrl(formatAiTagForQuery(trimmedTag), 'no_results')
+
+    if (!displayTag || !href) {
+      return null
+    }
+
+    return {
+      displayTag,
+      href
+    }
+  })
 
   /**
    * Data fetching
@@ -1118,7 +1151,42 @@
 
           <h3 class="text-lg leading-10 font-semibold">{{ t('posts.noResults') }}</h3>
 
-          <span class="w-full overflow-x-auto text-pretty">{{ t('posts.tryChangingTagsOrFilters') }}</span>
+          <p class="w-full overflow-x-auto text-pretty">{{ t('posts.tryChangingTagsOrFilters') }}</p>
+
+          <div
+            v-if="isFree"
+            class="mx-auto mt-6 flex max-w-md flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center"
+            data-testid="no-results-actions"
+          >
+            <button
+              class="inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-base-content-highlight ring-1 ring-base-0/20 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
+              data-testid="no-results-more-boorus"
+              type="button"
+              @click="onNoResultsMoreBoorusClick"
+            >
+              <MagnifyingGlassIcon
+                aria-hidden="true"
+                class="h-4 w-4 shrink-0"
+              />
+              <span>{{ t('posts.searchMoreBoorusPremium') }}</span>
+            </button>
+
+            <NuxtLink
+              v-if="noResultsAiReferral"
+              :href="noResultsAiReferral.href"
+              class="inline-flex max-w-full items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-base-content ring-1 ring-base-0/20 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util sm:max-w-xs"
+              data-testid="no-results-chat-ai"
+              rel="sponsored nofollow noopener"
+              target="_blank"
+              @click="trackAiReferralClick('no_results')"
+            >
+              <SparklesIcon
+                aria-hidden="true"
+                class="h-4 w-4 shrink-0"
+              />
+              <span class="truncate">{{ t('posts.chatWithTagAi', { tag: noResultsAiReferral.displayTag }) }}</span>
+            </NuxtLink>
+          </div>
         </div>
       </template>
 

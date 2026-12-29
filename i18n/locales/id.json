@@ -135,7 +135,10 @@
       "hentaiPorn": "Porno Hentai",
       "hentaiPornText": "Situs saudara {name}, memiliki gambar dan video hentai berkualitas tinggi terbaik",
       "thePornDude": "ThePornDude",
-      "thePornDudeText": "The Porn Dude mencantumkan situs-situs porno terbaik di dunia"
+      "thePornDudeText": "The Porn Dude mencantumkan situs-situs porno terbaik di dunia",
+      "sponsoredPartners": "Mitra Bersponsor",
+      "sponsoredLabel": "Bersponsor",
+      "crushonAiText": "Ngobrol dengan karakter AI anime dan orisinal tanpa sensor"
     },
     "legal": {
       "title": "Hukum",
@@ -408,7 +411,9 @@
       "descriptionVarious": "berbagai",
       "descriptionScoreOf": "dengan skor {score}",
       "descriptionEnding": ". Hentai anime gratis di sini di {name}"
-    }
+    },
+    "searchMoreBoorusPremium": "Cari di lebih banyak booru (Premium)",
+    "chatWithTagAi": "Ngobrol dengan AI {tag}"
   },
   "filters": {
     "sort": "Sortir",

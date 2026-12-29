@@ -135,7 +135,10 @@
       "hentaiPorn": "Hentai Porn",
       "hentaiPornText": "Sister site of {name}, has the best high-quality hentai images and videos",
       "thePornDude": "ThePornDude",
-      "thePornDudeText": "The Porn Dude lists the world's best porn sites"
+      "thePornDudeText": "The Porn Dude lists the world's best porn sites",
+      "sponsoredPartners": "Sponsored Partners",
+      "sponsoredLabel": "Sponsored",
+      "crushonAiText": "Chat with uncensored anime and original AI characters"
     },
     "legal": {
       "title": "Legal",
@@ -408,7 +411,9 @@
       "descriptionVarious": "various",
       "descriptionScoreOf": "with a score of {score}",
       "descriptionEnding": ". Free anime hentai here on {name}"
-    }
+    },
+    "searchMoreBoorusPremium": "Search more boorus (Premium)",
+    "chatWithTagAi": "Chat with {tag} AI"
   },
   "filters": {
     "sort": "Sort",

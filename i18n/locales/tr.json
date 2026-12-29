@@ -135,7 +135,10 @@
       "hentaiPorn": "Hentai Porno",
       "hentaiPornText": "{name} kardeş sitesi, en iyi yüksek kaliteli hentai resim ve videolarına sahip",
       "thePornDude": "ThePornDude",
-      "thePornDudeText": "Porn Dude dünyanın en iyi porno sitelerini listeliyor"
+      "thePornDudeText": "Porn Dude dünyanın en iyi porno sitelerini listeliyor",
+      "sponsoredPartners": "Sponsorlu Ortaklar",
+      "sponsoredLabel": "Sponsorlu",
+      "crushonAiText": "Sansürsüz anime ve özgün yapay zeka karakterleriyle sohbet edin"
     },
     "legal": {
       "title": "Yasal",
@@ -408,7 +411,9 @@
       "descriptionVarious": "çeşitli",
       "descriptionScoreOf": "{score} puanıyla",
       "descriptionEnding": ". Ücretsiz anime hentai burada {name}'da"
-    }
+    },
+    "searchMoreBoorusPremium": "Daha fazla booru ara (Premium)",
+    "chatWithTagAi": "{tag} yapay zeka ile sohbet et"
   },
   "filters": {
     "sort": "Sırala",

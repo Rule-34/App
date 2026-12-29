@@ -1,4 +1,6 @@
 import randomWeightedChoice from 'random-weighted-choice'
+import { withQuery } from 'ufo'
+import { useCountryBucket, type CountryBucket } from './useCountryBucket'
 
 /**
  * Sum of all weights must be 1.0
@@ -248,36 +250,207 @@ export default function () {
   })
 }
 
+export type AffiliatePlacement = 'post_menu' | 'tag_page' | 'no_results' | 'other_sites'
+
+export interface AiReferralPartner {
+  readonly key: string
+  readonly name: string
+  readonly urlTemplate: string
+  readonly payoutVerified: boolean
+  readonly weights: Readonly<Record<CountryBucket, number>>
+  readonly subidParam?: string
+}
+
+export interface SponsoredPartner {
+  readonly key: string
+  readonly name: string
+  readonly descriptionKey: string
+  readonly linkText: string
+  readonly href: string
+  readonly payoutVerified: boolean
+  readonly subidParam?: string
+}
+
+export const aiReferralPartners: readonly AiReferralPartner[] = [
+  /**
+   * CrushOn AI
+   * Verified USDT TRC20 payout; ready to add a Tier-1 crypto/wire partner in one config entry later.
+   */
+  {
+    key: 'crushon',
+    name: 'CrushOn AI',
+    urlTemplate: 'https://crushon.ai/search?s={query}&ref=zdnmmzy&mist=1',
+    payoutVerified: true,
+    weights: { tier1: 1, row: 1 },
+    subidParam: 'subid'
+  },
+  /**
+   * SpicyChat
+   * PayPal-only payout; excluded from live routing until verified crypto/bank-wire payouts are supported.
+   */
+  {
+    key: 'spicychat',
+    name: 'SpicyChat',
+    urlTemplate:
+      'https://spicychat.ai/?public_characters_alias%2Fsort%2Fnum_messages_24h%3Adesc[query]={query}&ref=ode2nzn',
+    payoutVerified: false,
+    weights: { tier1: 0, row: 0 },
+    subidParam: 'subid'
+  }
+] as const
+
+export const sponsoredPartners: readonly SponsoredPartner[] = [
+  {
+    key: 'crushon',
+    name: 'CrushOn AI',
+    descriptionKey: 'pages.otherSites.crushonAiText',
+    linkText: 'crushon.ai',
+    href: 'https://crushon.ai/?ref=zdnmmzy&mist=1',
+    payoutVerified: true,
+    subidParam: 'subid'
+  }
+] as const
+
+type MatomoWindow = Window & { _paq?: unknown[][] }
+
+export function getEligibleAiReferralPartners(
+  bucket: CountryBucket,
+  partners: readonly AiReferralPartner[] = aiReferralPartners
+): AiReferralPartner[] {
+  return partners.filter((partner) => {
+    const weight = partner.weights[bucket]
+    return partner.payoutVerified === true && Number.isFinite(weight) && weight > 0
+  })
+}
+
+export function selectAiReferralPartner(
+  bucket: CountryBucket,
+  partners: readonly AiReferralPartner[] = aiReferralPartners
+): AiReferralPartner | null {
+  const eligible = getEligibleAiReferralPartners(bucket, partners)
+
+  if (eligible.length === 0) {
+    return null
+  }
+
+  if (eligible.length === 1) {
+    return eligible[0]!
+  }
+
+  const selectedKey = randomWeightedChoice(
+    eligible.map((partner) => ({
+      id: partner.key,
+      weight: partner.weights[bucket]
+    }))
+  )
+
+  return eligible.find((partner) => partner.key === selectedKey) ?? eligible[0]!
+}
+
+export function getActiveSponsoredPartners(
+  partners: readonly SponsoredPartner[] = sponsoredPartners
+): SponsoredPartner[] {
+  return partners.filter((partner) => partner.payoutVerified === true)
+}
+
+export function formatAiTagForQuery(tag: string): string {
+  return tag.replaceAll('_', ' ')
+}
+
+export function formatAiTagForDisplay(tag: string): string {
+  const normalized = formatAiTagForQuery(tag)
+
+  return normalized
+    .split(/(\W+)/)
+    .map((segment) => {
+      if (!segment || /\W+/.test(segment)) {
+        return segment
+      }
+
+      const lower = segment.toLowerCase()
+      return lower.charAt(0).toUpperCase() + lower.slice(1)
+    })
+    .join('')
+}
+
+export function appendAffiliateSubid(url: string, placement: AffiliatePlacement, subidParam?: string): string {
+  if (!subidParam) {
+    return url
+  }
+
+  return withQuery(url, { [subidParam]: placement })
+}
+
+export function buildAiReferralUrl(
+  partner: Pick<AiReferralPartner, 'urlTemplate' | 'subidParam'>,
+  query: string,
+  placement: AffiliatePlacement
+): string {
+  const urlWithQuery = partner.urlTemplate.replace('{query}', encodeURIComponent(query))
+  return appendAffiliateSubid(urlWithQuery, placement, partner.subidParam)
+}
+
+export function buildAffiliateClickEvent(
+  partnerKey: string,
+  placement: AffiliatePlacement,
+  countryBucket: CountryBucket
+): ['trackEvent', 'Affiliate', 'Click', string] {
+  return ['trackEvent', 'Affiliate', 'Click', `${partnerKey}:${placement}:${countryBucket}`]
+}
+
+export function trackAffiliateClick(
+  partnerKey: string,
+  placement: AffiliatePlacement,
+  countryBucket: CountryBucket
+): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  const matomoWindow = window as MatomoWindow
+  ;(matomoWindow._paq ||= []).push(buildAffiliateClickEvent(partnerKey, placement, countryBucket))
+}
+
 export function useChatWithAiReferral() {
-  const chatWithAiReferralTemplate = useState<string>('chat-with-ai-referral', () => '')
+  const countryBucket = useCountryBucket()
+  const selectedPartnerKey = useState<string | null>(
+    'chat-with-ai-referral-partner',
+    () => selectAiReferralPartner(countryBucket.value)?.key ?? null
+  )
 
-  const chatWithAiReferrals = [
-    /**
-     * CrushOn
-     * Pros:
-     * Cons:
-     */
-    {
-      id: 'https://crushon.ai/search?s={query}&ref=zdnmmzy&mist=1',
-      weight: 0.3
-    },
-    /**
-     * SpicyChat
-     * Pros: More revenue ()
-     * Cons:
-     */
-    {
-      id: 'https://spicychat.ai/?public_characters_alias%2Fsort%2Fnum_messages_24h%3Adesc[query]={query}&ref=ode2nzn',
-      weight: 0.7
+  const partner = computed<AiReferralPartner | null>(() => {
+    const eligible = getEligibleAiReferralPartners(countryBucket.value)
+
+    if (selectedPartnerKey.value) {
+      const matched = eligible.find((entry) => entry.key === selectedPartnerKey.value)
+      if (matched) {
+        return matched
+      }
     }
-  ]
 
-  if (!chatWithAiReferralTemplate.value) {
-    const selectedReferral = randomWeightedChoice(chatWithAiReferrals)
-    chatWithAiReferralTemplate.value = selectedReferral
+    return eligible[0] ?? null
+  })
+
+  function buildReferralUrl(query: string, placement: AffiliatePlacement): string | null {
+    if (!partner.value) {
+      return null
+    }
+
+    return buildAiReferralUrl(partner.value, query, placement)
+  }
+
+  function trackClick(placement: AffiliatePlacement): void {
+    if (!partner.value) {
+      return
+    }
+
+    trackAffiliateClick(partner.value.key, placement, countryBucket.value)
   }
 
   return {
-    chatWithAiReferralTemplate
+    countryBucket,
+    partner,
+    buildReferralUrl,
+    trackClick
   }
 }

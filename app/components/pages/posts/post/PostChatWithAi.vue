@@ -1,7 +1,7 @@
 <script lang="ts" setup>
   import { SparklesIcon } from '@heroicons/vue/24/outline'
   import { flip, offset, shift, useFloating } from '@floating-ui/vue'
-  import { useChatWithAiReferral } from '~/composables/useAdvertisements'
+  import { formatAiTagForDisplay, formatAiTagForQuery, useChatWithAiReferral } from '~/composables/useAdvertisements'
   import useAppStatistics from '~/composables/useAppStatistics'
   import type { IPost, PostMediaType } from '~/assets/js/post.dto'
 
@@ -11,7 +11,7 @@
     mediaUrl: string | null
   }>()
 
-  const { chatWithAiReferralTemplate } = useChatWithAiReferral()
+  const { partner, buildReferralUrl, trackClick } = useChatWithAiReferral()
   const { tutorialChatWithAi } = useAppStatistics()
   const { t } = useI18n()
 
@@ -39,29 +39,8 @@
     return Array.from(new Set(tagCandidates.value)).filter((tag) => typeof tag === 'string' && tag.trim().length > 0)
   })
 
-  function formatTagForQuery(tag: string) {
-    return tag.replaceAll('_', ' ')
-  }
-
-  function formatTagForDisplay(tag: string) {
-    const normalized = formatTagForQuery(tag)
-
-    return normalized
-      .split(/(\W+)/)
-      .map((segment) => {
-        if (!segment || /\W+/.test(segment)) {
-          return segment
-        }
-
-        const lower = segment.toLowerCase()
-        return lower.charAt(0).toUpperCase() + lower.slice(1)
-      })
-      .join('')
-  }
-
-  function buildReferralUrl(tag: string) {
-    const query = formatTagForQuery(tag)
-    return chatWithAiReferralTemplate.value.replace('{query}', encodeURIComponent(query))
+  function buildTagReferralUrl(tag: string) {
+    return buildReferralUrl(formatAiTagForQuery(tag), 'post_menu')
   }
 
   const nud3Url = computed(() => {
@@ -146,7 +125,10 @@
             </HeadlessMenuItem>
           </div>
 
-          <div class="py-1">
+          <div
+            v-if="partner"
+            class="py-1"
+          >
             <div class="px-4 py-2 text-sm font-medium text-base-content-highlight">
               {{ t('common.chatWithCharacters') }}
             </div>
@@ -159,13 +141,14 @@
               >
                 <NuxtLink
                   :class="[active ? 'bg-base-0/20 text-base-content-highlight' : 'text-base-content']"
-                  :href="buildReferralUrl(tag)"
+                  :href="buildTagReferralUrl(tag) ?? undefined"
                   class="group flex w-full items-center px-4 py-2 text-sm"
-                  rel="nofollow noopener"
+                  rel="sponsored nofollow noopener"
                   target="_blank"
+                  @click="trackClick('post_menu')"
                 >
                   <span class="truncate">
-                    {{ formatTagForDisplay(tag) }}
+                    {{ formatAiTagForDisplay(tag) }}
                   </span>
                 </NuxtLink>
               </HeadlessMenuItem>

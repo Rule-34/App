@@ -135,7 +135,10 @@
       "hentaiPorn": "Hentai Porn",
       "hentaiPornText": "Site frère de {name}, avec les meilleures images et vidéos hentai en haute qualité",
       "thePornDude": "ThePornDude",
-      "thePornDudeText": "The Porn Dude référence les meilleurs sites porno du monde"
+      "thePornDudeText": "The Porn Dude référence les meilleurs sites porno du monde",
+      "sponsoredPartners": "Partenaires sponsorisés",
+      "sponsoredLabel": "Sponsorisé",
+      "crushonAiText": "Discutez avec des personnages IA originaux et d'anime sans censure"
     },
     "legal": {
       "title": "Mentions légales",
@@ -408,7 +411,9 @@
       "descriptionVarious": "divers",
       "descriptionScoreOf": "avec un score de {score}",
       "descriptionEnding": ". Anime hentai gratuit ici sur {name}"
-    }
+    },
+    "searchMoreBoorusPremium": "Rechercher sur plus de boorus (Premium)",
+    "chatWithTagAi": "Discuter avec l'IA {tag}"
   },
   "filters": {
     "sort": "Trier",

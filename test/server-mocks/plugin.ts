@@ -87,7 +87,7 @@ function resolveMockPostsPage(requestUrl: URL) {
     return withAiGeneratedPosts(mockPostsPage0, mockPostsPage0.data.length)
   }
 
-  if (tags === 'empty_test') {
+  if (tags === 'empty_test' || requestUrl.searchParams.get('score') === 'empty_no_tags_test') {
     return mockPostsPageWithoutResults
   }
 

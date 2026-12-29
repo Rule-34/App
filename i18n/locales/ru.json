@@ -135,7 +135,10 @@
       "hentaiPorn": "Hentai Porn",
       "hentaiPornText": "Сайт-партнёр {name}, лучшие хентай изображения и видео в высоком качестве",
       "thePornDude": "ThePornDude",
-      "thePornDudeText": "The Porn Dude — каталог лучших порно-сайтов"
+      "thePornDudeText": "The Porn Dude — каталог лучших порно-сайтов",
+      "sponsoredPartners": "Спонсорские партнёры",
+      "sponsoredLabel": "Реклама",
+      "crushonAiText": "Общайтесь с аниме и оригинальными ИИ-персонажами без цензуры"
     },
     "legal": {
       "title": "Правовая информация",
@@ -408,7 +411,9 @@
       "descriptionVarious": "различные",
       "descriptionScoreOf": "с оценкой {score}",
       "descriptionEnding": ". Бесплатный аниме-хентай на {name}"
-    }
+    },
+    "searchMoreBoorusPremium": "Искать на других боору (Premium)",
+    "chatWithTagAi": "Чат с ИИ: {tag}"
   },
   "filters": {
     "sort": "Сортировка",
