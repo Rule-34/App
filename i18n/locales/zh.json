@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "DMCA 版权侵权通知",
       "dmcaDescription": "了解如何向 {name} 提交 DMCA 版权侵权通知"
     },
+    "advertise": {
+      "title": "广告合作",
+      "description": "{name} 的直接赞助与广告位投放",
+      "audienceTitle": "受众数据",
+      "audienceVisits": "月访问量 500 万+",
+      "audienceMobile": "约 90% 移动端流量",
+      "audienceTierOne": "约 41% Tier-1 国家",
+      "placementsTitle": "支持的广告位",
+      "placementInFeedCard": "信息流卡片（In-Feed Card）",
+      "placementHomepageFeaturedCard": "首页推荐卡片",
+      "placementAiCharacterMenuHybrid": "AI 角色菜单混合位",
+      "placementSidebarLink": "侧边栏链接",
+      "placementSocialBlog": "社交媒体 / 博客赞助",
+      "termsTitle": "付款与素材要求",
+      "termsPayment": "仅支持预付加密货币（USDT TRC20 / BTC）或直接银行电汇（不支持 PayPal）",
+      "termsCreative": "仅接受干净素材（不支持贴片广告、滑动弹窗或标签页劫持）",
+      "inquiryTitle": "合作咨询",
+      "inquiryText": "请在邮件中说明目标广告位、投放地区（GEO）、落地页 URL 以及拟定月预算"
+    },
     "premium": {
       "tagCollections": "标签集合",
       "additionalBoorus": "附加 Boorus",

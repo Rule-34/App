@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "Avviso DMCA di violazione del copyright",
       "dmcaDescription": "Scopri come inviare una notifica DMCA di violazione del copyright a {name}"
     },
+    "advertise": {
+      "title": "Pubblicità",
+      "description": "Sponsorizzazioni dirette e spazi pubblicitari su {name}",
+      "audienceTitle": "Pubblico",
+      "audienceVisits": "5M+ visite mensili",
+      "audienceMobile": "~90% mobile",
+      "audienceTierOne": "~41% paesi Tier-1",
+      "placementsTitle": "Posizionamenti accettati",
+      "placementInFeedCard": "Scheda nel feed (In-Feed Card)",
+      "placementHomepageFeaturedCard": "Scheda in evidenza in homepage",
+      "placementAiCharacterMenuHybrid": "Menu ibrido personaggi IA",
+      "placementSidebarLink": "Link nella barra laterale",
+      "placementSocialBlog": "Sponsorizzazione social / blog",
+      "termsTitle": "Condizioni di pagamento e creatività",
+      "termsPayment": "Solo pagamento anticipato in crypto (USDT TRC20 / BTC) o bonifico bancario diretto (niente PayPal)",
+      "termsCreative": "Solo creatività pulite (niente pre-roll, slider o dirottamento di schede)",
+      "inquiryTitle": "Richieste",
+      "inquiryText": "Includi il posizionamento desiderato, le aree GEO target, l'URL di destinazione e il budget mensile proposto"
+    },
     "premium": {
       "tagCollections": "Collezioni di tag",
       "additionalBoorus": "Ulteriori Boorus",

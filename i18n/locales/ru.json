@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "Уведомление DMCA о нарушении авторских прав",
       "dmcaDescription": "Узнайте, как подать уведомление DMCA о нарушении авторских прав в {name}"
     },
+    "advertise": {
+      "title": "Реклама",
+      "description": "Прямое спонсорство и рекламные размещения на {name}",
+      "audienceTitle": "Аудитория",
+      "audienceVisits": "5M+ визитов в месяц",
+      "audienceMobile": "~90% мобильный трафик",
+      "audienceTierOne": "~41% страны Tier-1",
+      "placementsTitle": "Доступные форматы",
+      "placementInFeedCard": "Карточка в ленте (In-Feed Card)",
+      "placementHomepageFeaturedCard": "Рекомендуемая карточка на главной",
+      "placementAiCharacterMenuHybrid": "Гибридное меню ИИ-персонажей",
+      "placementSidebarLink": "Ссылка в боковом меню",
+      "placementSocialBlog": "Спонсорство в соцсетях / блоге",
+      "termsTitle": "Условия оплаты и креативов",
+      "termsPayment": "Только предоплата в криптовалюте (USDT TRC20 / BTC) или прямой банковский перевод (без PayPal)",
+      "termsCreative": "Только чистые креативы (без прероллов, слайдеров и перехвата вкладок)",
+      "inquiryTitle": "Запросы",
+      "inquiryText": "Укажите желаемый формат, целевые ГЕО, целевой URL и предлагаемый месячный бюджет"
+    },
     "premium": {
       "tagCollections": "Коллекции тегов",
       "additionalBoorus": "Дополнительные Booru",

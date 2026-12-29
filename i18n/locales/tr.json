@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "DMCA Telif Hakkı İhlali Bildirimi",
       "dmcaDescription": "Telif hakkı ihlaline ilişkin DMCA bildirimini {name} adresine nasıl göndereceğinizi öğrenin"
     },
+    "advertise": {
+      "title": "Reklam",
+      "description": "{name} üzerinde doğrudan sponsorluklar ve reklam yerleşimleri",
+      "audienceTitle": "Kitle",
+      "audienceVisits": "Aylık 5M+ ziyaret",
+      "audienceMobile": "~%90 mobil",
+      "audienceTierOne": "~%41 Tier-1 ülkeler",
+      "placementsTitle": "Kabul edilen yerleşimler",
+      "placementInFeedCard": "Akış İçi Kart (In-Feed Card)",
+      "placementHomepageFeaturedCard": "Ana Sayfa Öne Çıkan Kart",
+      "placementAiCharacterMenuHybrid": "Yapay Zeka Karakter Menüsü Hibrit",
+      "placementSidebarLink": "Kenar Çubuğu Bağlantısı",
+      "placementSocialBlog": "Sosyal Medya / Blog sponsorluğu",
+      "termsTitle": "Ödeme ve kreatif şartları",
+      "termsPayment": "Yalnızca peşin kripto (USDT TRC20 / BTC) veya doğrudan banka havalesi (PayPal yok)",
+      "termsCreative": "Yalnızca temiz kreatifler (pre-roll, slider veya sekme ele geçirme yok)",
+      "inquiryTitle": "Başvurular",
+      "inquiryText": "İstediğiniz yerleşimi, hedef GEO bölgelerini, hedef URL'yi ve önerdiğiniz aylık bütçeyi ekleyin"
+    },
     "premium": {
       "tagCollections": "Etiket Koleksiyonları",
       "additionalBoorus": "Ek Boorus",

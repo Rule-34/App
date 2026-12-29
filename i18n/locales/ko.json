@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "DMCA 저작권 침해 통지",
       "dmcaDescription": "{name}에 저작권 침해에 대한 DMCA 통지를 제출하는 방법에 대해 알아보세요."
     },
+    "advertise": {
+      "title": "광고 문의",
+      "description": "{name} 직접 스폰서십 및 광고 게재",
+      "audienceTitle": "오디언스",
+      "audienceVisits": "월간 방문 500만+회",
+      "audienceMobile": "모바일 약 90%",
+      "audienceTierOne": "Tier-1 국가 약 41%",
+      "placementsTitle": "가능한 광고 위치",
+      "placementInFeedCard": "인피드 카드",
+      "placementHomepageFeaturedCard": "홈페이지 추천 카드",
+      "placementAiCharacterMenuHybrid": "AI 캐릭터 메뉴 하이브리드",
+      "placementSidebarLink": "사이드바 링크",
+      "placementSocialBlog": "소셜 / 블로그 스폰서십",
+      "termsTitle": "결제 및 소재 조건",
+      "termsPayment": "선불 암호화폐(USDT TRC20 / BTC) 또는 직접 은행 송금만 가능 (PayPal 불가)",
+      "termsCreative": "클린 소재만 허용 (프리롤, 슬라이더, 탭 하이재킹 불가)",
+      "inquiryTitle": "문의",
+      "inquiryText": "원하는 광고 위치, 타겟 GEO, 랜딩 URL, 제안 월 예산을 함께 보내주세요"
+    },
     "premium": {
       "tagCollections": "태그 컬렉션",
       "additionalBoorus": "추가 Boorus",
