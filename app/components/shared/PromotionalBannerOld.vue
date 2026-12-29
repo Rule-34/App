@@ -2,9 +2,8 @@
   // The banner as it was before the New Year 2026/27 split test, see `useBannerVersion`
   import { ArrowTopRightOnSquareIcon, XMarkIcon } from '@heroicons/vue/20/solid'
   import { useNow } from '@vueuse/core'
-  import { ghostOfferUrl } from '~~/config/promotions'
 
-  const { activePromotion, shouldShow, dismiss } = useActivePromotion()
+  const { activePromotion, shouldShow, dismiss, bannerOfferUrl } = useActivePromotion()
   const localePath = useLocalePath()
   const { t } = useI18n()
   const banner = useTemplateRef('banner')
@@ -123,7 +122,7 @@
       <div class="space-y-2.5">
         <!-- Monthly offer -->
         <a
-          :href="ghostOfferUrl(activePromotion.offers.monthly)"
+          :href="bannerOfferUrl(activePromotion, 'monthly')"
           class="group flex w-full items-center justify-between rounded-lg p-3 text-center ring-1 ring-base-0/20 transition-colors hover:hover-bg-util focus-visible:focus-outline-util"
           rel="nofollow noopener noreferrer"
           target="_blank"
@@ -143,7 +142,7 @@
 
         <!-- Yearly offer -->
         <a
-          :href="ghostOfferUrl(activePromotion.offers.yearly)"
+          :href="bannerOfferUrl(activePromotion, 'yearly')"
           class="group flex w-full items-center justify-between rounded-lg p-3 text-center ring-1 ring-base-0/20 transition-colors hover:hover-bg-util focus-visible:focus-outline-util"
           rel="nofollow noopener noreferrer"
           target="_blank"

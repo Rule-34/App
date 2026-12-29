@@ -5,7 +5,7 @@
   /** Off on the Premium page, where the plan cards already are */
   defineProps<{ compareLink?: boolean }>()
 
-  const { activePromotion, shouldShow, dismiss, checkoutUrl, planPricing, now } = useActivePromotion()
+  const { activePromotion, shouldShow, dismiss, bannerUrl, planPricing, now } = useActivePromotion()
   const plans = usePremiumPlans(planPricing)
   const hydrated = useAuthHydrated()
   const localePath = useLocalePath()
@@ -21,9 +21,10 @@
 
       return {
         ...plan,
-        href: checkoutUrl(
+        href: bannerUrl(
           key,
-          plan.links.find((link) => link.category === 'creditCard')!
+          plan.links.find((link) => link.category === 'creditCard')!,
+          'new'
         ),
         note: {
           monthly: () => t('promotions.banner.renews'),

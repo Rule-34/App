@@ -14,9 +14,9 @@
   } from '@headlessui/vue'
   import { project } from '~~/config/project'
 
-  defineProps<{ variant: 'OfferFirst' | 'VisualFirst' }>()
+  const { variant } = defineProps<{ variant: 'OfferFirst' | 'VisualFirst' }>()
 
-  const { activePromotion, shouldShow, checkoutUrl, planPricing } = useActivePromotion()
+  const { activePromotion, shouldShow, planCardUrl, planPricing } = useActivePromotion()
   const { t } = useI18n()
   const localePath = useLocalePath()
   const customerCount = 2363
@@ -73,7 +73,7 @@
       (selectedPaymentInterval.value.key === 'monthly' || selectedPaymentInterval.value.key === 'yearly')
   )
 
-  type MatomoWindow = Window & { _paq?: { push: (event: unknown[]) => void } }
+  type MatomoWindow = Window & { _paq?: unknown[][] }
 
   const isPaymentDialogOpen = ref(false)
 
@@ -82,6 +82,11 @@
 
     isPaymentDialogOpen.value = true
     ;(window as MatomoWindow)._paq?.push(['trackEvent', 'Premium', 'Plan Click', interval.key])
+  }
+
+  function onCheckoutClick(category: string) {
+    const name = `${variant}:${selectedPaymentInterval.value.key}:${category}`
+    ;((window as MatomoWindow)._paq ??= []).push(['trackEvent', 'Premium', 'Checkout Click', name])
   }
 
   // Payment methods categorization
@@ -523,10 +528,12 @@
                           ? 'bg-primary-700/10 ring-primary-700/70 hover:bg-primary-700/20'
                           : 'hover:hover-bg-util'
                       "
-                      :href="checkoutUrl(selectedPaymentInterval.key, link)"
+                      :href="planCardUrl(selectedPaymentInterval.key, link, variant)"
                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-center text-sm font-medium text-base-content-highlight ring-1 ring-base-0/20 hover:hover-text-util focus-visible:focus-outline-util"
                       rel="nofollow noopener noreferrer"
                       target="_blank"
+                      @auxclick.middle="onCheckoutClick(link.category)"
+                      @click="onCheckoutClick(link.category)"
                     >
                       <img
                         :alt="`${link.name} favicon`"
