@@ -11,7 +11,6 @@ import {
   useTrackedPageFactory
 } from '../helper'
 import { expiredSession, premiumSession, signInAsExpiredUser, signInAsPremiumUser } from '../pocketbase-mock'
-import { popunderProviders, pushAdProviders } from '../../app/composables/useAdvertisements'
 import { premiumBooruPreviewLimit as previewPostLimit } from '../../app/assets/js/promotions'
 import { defaultPostsPerPage } from '../../app/composables/useUserSettings'
 import { project } from '../../config/project'
@@ -145,18 +144,12 @@ describe('Server rendering does not depend on the visitor', async () => {
 
   describe('sidebar and account states', () => {
     const savedPostsPath = `/premium/saved-posts/${project.urls.production.hostname}`
-    const externalAdHosts = new Set(
-      [...popunderProviders, ...pushAdProviders]
-        .map(({ id }) => {
-          const normalized = id.replaceAll('\\/', '/')
-          return URL.parse(normalized.startsWith('//') ? `https:${normalized}` : normalized)?.hostname
-        })
-        .filter((hostname): hostname is string => Boolean(hostname))
-    )
 
-    async function stubExternalAdScripts(page: Awaited<ReturnType<typeof createTrackedPage>>) {
+    async function stubThirdPartyScripts(page: Awaited<ReturnType<typeof createTrackedPage>>) {
       await page.route(
-        (requestUrl) => externalAdHosts.has(requestUrl.hostname),
+        (requestUrl) =>
+          requestUrl.pathname === '/js/popunder2.js' ||
+          !['127.0.0.1', 'localhost', 'pocketbase.r34.app'].includes(requestUrl.hostname),
         (route) =>
           route.fulfill({
             status: 200,
@@ -170,7 +163,7 @@ describe('Server rendering does not depend on the visitor', async () => {
     it('shows Premium and Sign in for a signed-out visitor', async () => {
       const page = await createTrackedPage()
       const problems = collectConsoleProblems(page)
-      await stubExternalAdScripts(page)
+      await stubThirdPartyScripts(page)
 
       await page.goto(url('/'), { waitUntil: 'networkidle' })
       await page.getByRole('button', { name: 'Open main menu' }).click()
@@ -191,6 +184,7 @@ describe('Server rendering does not depend on the visitor', async () => {
     it('shows Premium (dashboard) and Saved posts for an active Premium member and hides the expired banner', async () => {
       const page = await createTrackedPage()
       const problems = collectConsoleProblems(page)
+      await stubThirdPartyScripts(page)
       await signInAsPremiumUser(page, 'cookie')
 
       await page.goto(url('/'), { waitUntil: 'networkidle' })
@@ -230,7 +224,7 @@ describe('Server rendering does not depend on the visitor', async () => {
     it('shows Premium, Saved posts, and Account for a signed-in former member and opens the expired Account page and sub-pages', async () => {
       const page = await createTrackedPage()
       const problems = collectConsoleProblems(page)
-      await stubExternalAdScripts(page)
+      await stubThirdPartyScripts(page)
       await signInAsExpiredUser(page, 'cookie')
 
       await page.goto(url('/'), { waitUntil: 'networkidle' })
@@ -269,6 +263,8 @@ describe('Server rendering does not depend on the visitor', async () => {
       await page.getByRole('link', { name: /Saved searches/i }).click()
       await page.waitForURL('**/premium/tag-collections')
       await page.getByRole('heading', { name: 'Saved searches', exact: true }).waitFor({ state: 'visible' })
+      await page.getByText('Animated (video or GIFs)', { exact: true }).waitFor({ state: 'visible' })
+      expect(await page.getByText(/pages\.premium\.tagCollectionsPage\./).count()).toBe(0)
 
       await page.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
       await page.getByRole('link', { name: /More hentai sites/i }).click()

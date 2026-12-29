@@ -1,17 +1,15 @@
 export default defineNuxtPlugin({
   name: 'premium-cloud-sync',
   dependsOn: ['pocketbase'],
-  setup() {
+  setup(nuxtApp) {
     const { $pocketBase } = useNuxtApp()
 
     if (!$pocketBase.authStore.isValid) {
       return
     }
 
-    const { initializeInBackground } = usePremiumCloudSync()
-
     onNuxtReady(() => {
-      void initializeInBackground()
+      void nuxtApp.runWithContext(() => usePremiumCloudSync().initializeInBackground())
     })
   }
 })
