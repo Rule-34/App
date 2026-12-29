@@ -31,7 +31,7 @@ describe('sidebarLinks', () => {
 
     const blogLink = sidebarLinks.find((link) => link.id === 'blog')
     expect(blogLink?.isExternal).toBe(true)
-    expect(blogLink?.href).toBe(`${project.urls.production.toString()}blog`)
+    expect(blogLink?.href).toBe(`${project.urls.production.toString()}insights/`)
   })
 
   it('marks internal routing links with isExternal false and valid relative paths', () => {
