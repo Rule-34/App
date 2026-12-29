@@ -22,7 +22,7 @@ const pendingOtpSerializer: Serializer<PendingOtp | null> = {
   write: JSON.stringify
 }
 
-function getStorage(kind: 'localStorage' | 'sessionStorage') {
+export function getStorage(kind: 'localStorage' | 'sessionStorage') {
   try {
     return import.meta.client ? window[kind] : undefined
   } catch {

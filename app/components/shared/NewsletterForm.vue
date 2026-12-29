@@ -71,11 +71,11 @@
   const token = ref('')
   const turnstileFailed = ref(false)
   let widget: Promise<string | undefined> | undefined
-  let waiters: (() => void)[] = []
+  let resolveWaiter: (() => void) | undefined
 
-  function notifyWaiters() {
-    for (const resolve of waiters) resolve()
-    waiters = []
+  function settleWaiter() {
+    resolveWaiter?.()
+    resolveWaiter = undefined
   }
 
   function waitForTurnstile(timeoutMs: number) {
@@ -84,16 +84,17 @@
     return new Promise<void>((resolve) => {
       const done = () => {
         clearTimeout(timer)
+        resolveWaiter = undefined
         resolve()
       }
       const timer = setTimeout(done, timeoutMs)
-      waiters.push(done)
+      resolveWaiter = done
     })
   }
 
   onUnmounted(() => {
     turnstileFailed.value = true
-    notifyWaiters()
+    settleWaiter()
   })
 
   async function loadTurnstile() {
@@ -114,14 +115,14 @@
           'response-field': false,
           callback: (value: string) => {
             token.value = value
-            notifyWaiters()
+            settleWaiter()
           },
           'expired-callback': () => {
             token.value = ''
           },
           'error-callback': () => {
             turnstileFailed.value = true
-            notifyWaiters()
+            settleWaiter()
           }
         })
       })
@@ -129,7 +130,7 @@
       .catch((error) => {
         console.warn('Turnstile is unavailable', error)
         turnstileFailed.value = true
-        notifyWaiters()
+        settleWaiter()
         return undefined
       })
   }
@@ -148,41 +149,6 @@
     if ((event.target as HTMLInputElement | null)?.type === 'email') void loadTurnstile()
   }
 
-  function submitForm(
-    form: HTMLFormElement,
-    emailInput: HTMLInputElement | null,
-    action: string,
-    fields: [string, string][],
-    target: string
-  ) {
-    if (form.isConnected) {
-      if (emailInput) emailInput.value = fields[0]?.[1] ?? ''
-      form.target = target
-      form.submit()
-      form.target = '_blank'
-      return
-    }
-
-    // If a modal unmounted the form during the Turnstile wait, submit a temporary connected form instead
-    const fallback = document.createElement('form')
-    fallback.method = 'post'
-    fallback.action = action
-    fallback.target = target
-    fallback.style.display = 'none'
-
-    for (const [name, value] of fields) {
-      const input = document.createElement('input')
-      input.type = 'hidden'
-      input.name = name
-      input.value = value
-      fallback.append(input)
-    }
-
-    document.body.append(fallback)
-    fallback.submit()
-    fallback.remove()
-  }
-
   let isWaiting = false
 
   async function onSubmit(event: SubmitEvent) {
@@ -193,9 +159,8 @@
       return
     }
 
-    const emailInput = form.elements.namedItem('email') as HTMLInputElement | null
-    const email = emailInput?.value ?? ''
-    signup.value = { email, sentAt: Date.now() }
+    const data = new FormData(form)
+    signup.value = { email: String(data.get('email') ?? ''), sentAt: Date.now() }
 
     if (!siteKey.value && (!needsRuntimeSiteKey || runtimeSiteKeyResolved)) return
 
@@ -208,14 +173,9 @@
     isWaiting = true
 
     const action = form.action
-    const fields: [string, string][] = [
-      ['email', email],
-      ['name', (form.elements.namedItem('name') as HTMLInputElement | null)?.value ?? ''],
-      ...(origin.value ? Object.entries(redirects.value) : [])
-    ]
 
     // A tab opened after the wait counts as a pop-up, so open it now, during the tap.
-    // Do not clear tab.opener before submit: WebKit refuses to target a disowned named window and opens a second tab.
+    // Clear opener only after submit() targets the named tab so WebKit does not open a second tab.
     const tabName = `newsletter-${Date.now()}`
     const tab = window.open('', tabName)
 
@@ -228,12 +188,27 @@
     if (key) {
       void loadTurnstile()
       await waitForTurnstile(deadline - Date.now())
-      await nextTick()
     }
 
-    if (token.value) fields.push(['cf-turnstile-response', token.value])
-    submitForm(form, emailInput, action, fields, tab ? tabName : '_self')
-    // Clear opener only after submit() has targeted the named tab so WebKit does not open a second tab
+    if (token.value) data.set('cf-turnstile-response', token.value)
+
+    const submission = document.createElement('form')
+    submission.method = 'post'
+    submission.action = action
+    submission.target = tab ? tabName : '_self'
+    submission.style.display = 'none'
+
+    for (const [name, value] of data) {
+      const input = document.createElement('input')
+      input.type = 'hidden'
+      input.name = name
+      input.value = String(value)
+      submission.append(input)
+    }
+
+    document.body.append(submission)
+    submission.submit()
+    submission.remove()
     if (tab) tab.opener = null
 
     isWaiting = false

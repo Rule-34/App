@@ -1,4 +1,5 @@
 import { useStorage, type Serializer } from '@vueuse/core'
+import { getStorage } from './premiumSignIn'
 
 export type NewsletterSignup = {
   email: string
@@ -20,14 +21,6 @@ const signupSerializer: Serializer<NewsletterSignup | null> = {
       : null
   },
   write: JSON.stringify
-}
-
-function getStorage(kind: 'localStorage') {
-  try {
-    return import.meta.client ? window[kind] : undefined
-  } catch {
-    return undefined
-  }
 }
 
 /** The last sign-up on this device. The address never leaves it, and is removed after one day. */
