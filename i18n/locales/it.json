@@ -392,6 +392,7 @@
     "nothingMoreToLoad": "Niente più da caricare",
     "title": "Messaggi",
     "browseAllTaggedPosts": "Sfoglia tutti i post di {tag}",
+    "chatWithTagAi": "Chatta con l'IA di {tag}",
     "moreFromDomain": "Altro da {domain}",
     "seo": {
       "pageOf": "Pagina {page} di",

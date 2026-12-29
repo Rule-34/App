@@ -392,6 +392,7 @@
     "nothingMoreToLoad": "Nothing more to load",
     "title": "Posts",
     "browseAllTaggedPosts": "Browse all {tag} posts",
+    "chatWithTagAi": "Chat with {tag} AI",
     "moreFromDomain": "More from {domain}",
     "seo": {
       "pageOf": "Page {page} of ",
