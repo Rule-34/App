@@ -2,7 +2,7 @@ import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { setup, url } from '@nuxt/test-utils'
 import { defaultSetupConfig, useTrackedPageFactory, type TrackedPage } from '../helper'
-import { createPocketBaseMockState, mockPocketBase } from '../pocketbase-mock'
+import { addPocketBaseAuthCookie, createPocketBaseMockState, mockPocketBase } from '../pocketbase-mock'
 
 process.env.NUXT_PUBLIC_SENTRY_DSN = 'https://key@sentry.invalid/1'
 
@@ -109,4 +109,75 @@ describe('Premium sign-in with Sentry Replay running', async () => {
     expect(envelopes.join('\n')).not.toContain('pastedid')
     expect(envelopes.join('\n')).not.toContain('445566')
   }, 60000)
+
+  it('records a dashboard visit with the Lifetime offer and an app error without the account email', async () => {
+    const page = await createTrackedPage()
+    const envelopes: string[] = []
+    const record = {
+      id: 'replay-member',
+      collectionName: 'users',
+      verified: true,
+      email: 'replay+member@example.test',
+      username: 'SHOP2-REPLAY-1',
+      subscription_expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
+      billing_source: 'stripe_llc'
+    }
+
+    await mockPocketBase(page, createPocketBaseMockState({ authRecord: record }))
+    await addPocketBaseAuthCookie(page, url('/'), record)
+    await page.route('https://matomo.akbal.dev/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+    )
+    await page.route('https://refinedsoft.sell.app/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Checkout</body></html>' })
+    )
+    await page.route('https://sentry.invalid/**', async (route) => {
+      envelopes.push(readEnvelope(route.request().postDataBuffer()!))
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+    })
+    await page.addInitScript(() => {
+      Math.random = () => 0.01
+    })
+
+    await page.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
+    const cta = page.getByTestId('lifetime-offer-cta')
+    await cta.waitFor({ state: 'visible' })
+    expect(await cta.getAttribute('href')).toContain('email=replay%2Bmember%40example.test')
+
+    // Interact so Sentry starts and Replay records the DOM snapshot, then click the CTA and trigger an app error
+    await page.locator('h1').click()
+    await expect.poll(() => flushReplay(page), { timeout: 20000 }).toBe(true)
+
+    const [popup] = await Promise.all([page.waitForEvent('popup'), cta.click()])
+    await popup.close()
+
+    await page.evaluate(() => {
+      const error = new Error('dashboard replay privacy test')
+      error.stack = ''
+      ;(
+        document.querySelector('#__nuxt') as unknown as {
+          __vue_app__: {
+            config: {
+              globalProperties: { $nuxt: { callHook: (name: string, ...args: unknown[]) => Promise<void> } }
+            }
+          }
+        }
+      ).__vue_app__.config.globalProperties.$nuxt.callHook('vue:error', error, null, 'render')
+    })
+
+    await expect
+      .poll(
+        async () => {
+          await flushReplay(page)
+          return envelopes.join('\n')
+        },
+        { timeout: 30000, interval: 1000 }
+      )
+      .toContain('"segment_id":')
+
+    const recorded = envelopes.join('\n')
+    expect(recorded).toContain('dashboard replay privacy test')
+    expect(recorded).toContain('/premium/dashboard')
+    expect(/replay(?:\+|%2B|%252B)member/i.test(recorded)).toBe(false)
+  }, 90000)
 })

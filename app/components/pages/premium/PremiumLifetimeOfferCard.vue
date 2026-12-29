@@ -64,12 +64,27 @@
     queue.push(['trackEvent', 'Premium', action, eventName.value])
   }
 
+  let isActive = true
+
+  onBeforeUnmount(() => {
+    isActive = false
+  })
+
   onMounted(() => {
-    trackMatomoEvent('Lifetime Offer View')
+    onNuxtReady(() => {
+      if (!isActive) return
+      trackMatomoEvent('Lifetime Offer View')
+    })
   })
 
   function onCheckoutClick() {
     trackMatomoEvent('Lifetime Offer Click')
+  }
+
+  function onCheckoutAuxClick(event: MouseEvent) {
+    if (event.button === 1) {
+      trackMatomoEvent('Lifetime Offer Click')
+    }
   }
 </script>
 
@@ -152,10 +167,11 @@
       <a
         :href="checkoutHref"
         class="matomo_ignore mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-700 px-4 py-3 text-center text-base font-bold text-base-0 transition-colors hover:bg-primary-600 focus-visible:focus-outline-util active:bg-primary-800 sm:w-auto sm:min-w-72 sm:px-5"
-        data-sentry-mask
+        data-sentry-block
         data-testid="lifetime-offer-cta"
         rel="nofollow noopener noreferrer"
         target="_blank"
+        @auxclick="onCheckoutAuxClick"
         @click="onCheckoutClick"
       >
         {{ t('pages.premium.dashboard.lifetimeOffer.cta', { price: currentPrice }) }}

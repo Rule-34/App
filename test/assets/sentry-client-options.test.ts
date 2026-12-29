@@ -320,7 +320,7 @@ describe('Sentry client options', () => {
       expect(extra['%6Cicense']).toBe('SHOP2-ENC-FIELD')
     })
 
-    it('scrubs account email query params and fields from checkout URLs and replay data', () => {
+    it('scrubs account email query params and fields from checkout URLs, events and breadcrumbs', () => {
       const checkout =
         'https://refinedsoft.sell.app/product/premium-lifetime?coupon=NEW-YEAR&email=member%2Btag%40example.test'
       const event = {
@@ -329,8 +329,7 @@ describe('Sentry client options', () => {
           email: 'member+tag@example.test',
           encodedUrl: 'https://refinedsoft.sell.app/product/premium-lifetime?%65mail=member%2Btag%40example.test'
         },
-        breadcrumbs: [{ category: 'ui.click', data: { href: checkout } }],
-        replayNode: { tagName: 'a', attributes: { href: checkout } }
+        breadcrumbs: [{ category: 'ui.click', data: { href: checkout } }]
       }
 
       const scrubbed = scrubDeep(event)

@@ -179,8 +179,9 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
         `${LIFETIME_CHECKOUT}?coupon=NEW-YEAR&email=member%2Bplus%40example.test`
       )
 
-      const viewEvents = await readMatomoEvents(page)
-      expect(viewEvents).toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
+      await expect
+        .poll(() => readMatomoEvents(page))
+        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
 
       // Activate CTA with keyboard (Enter) and verify new tab + Matomo click event without email
       const [popup] = await Promise.all([
@@ -190,9 +191,15 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       expect(popup.url()).toBe(`${LIFETIME_CHECKOUT}?coupon=NEW-YEAR&email=member%2Bplus%40example.test`)
       await popup.close()
 
+      // Middle-click counts as a click; right-click does not
+      const [middlePopup] = await Promise.all([page.context().waitForEvent('page'), cta.click({ button: 'middle' })])
+      await middlePopup.close()
+      await cta.click({ button: 'right' })
+
       const eventsAfterClick = await readMatomoEvents(page)
       expect(eventsAfterClick).toEqual([
         ['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026'],
+        ['trackEvent', 'Premium', 'Lifetime Offer Click', 'new-year-2026'],
         ['trackEvent', 'Premium', 'Lifetime Offer Click', 'new-year-2026']
       ])
       expect(JSON.stringify(eventsAfterClick)).not.toContain(email)
@@ -225,6 +232,10 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       const cta = page.getByTestId('lifetime-offer-cta')
       expect(await cta.innerText()).toBe('Get Lifetime for €199.99')
       expect(await cta.getAttribute('href')).toBe(`${LIFETIME_CHECKOUT}?email=member%2Bfull%40example.test`)
+
+      await expect
+        .poll(() => readMatomoEvents(page))
+        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'full-price']])
 
       const [popup] = await Promise.all([page.waitForEvent('popup'), cta.click()])
       await popup.close()
