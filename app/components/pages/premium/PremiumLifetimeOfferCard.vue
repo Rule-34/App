@@ -65,6 +65,13 @@
   }
 
   let isActive = true
+  let hasTrackedView = false
+
+  function trackViewOnce() {
+    if (hasTrackedView) return
+    hasTrackedView = true
+    trackMatomoEvent('Lifetime Offer View')
+  }
 
   onBeforeUnmount(() => {
     isActive = false
@@ -73,16 +80,18 @@
   onMounted(() => {
     onNuxtReady(() => {
       if (!isActive) return
-      trackMatomoEvent('Lifetime Offer View')
+      trackViewOnce()
     })
   })
 
   function onCheckoutClick() {
+    trackViewOnce()
     trackMatomoEvent('Lifetime Offer Click')
   }
 
   function onCheckoutAuxClick(event: MouseEvent) {
     if (event.button === 1) {
+      trackViewOnce()
       trackMatomoEvent('Lifetime Offer Click')
     }
   }

@@ -33,9 +33,11 @@ async function openDashboard(
   await page.route('https://matomo.akbal.dev/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
   )
-  await page.route('https://refinedsoft.sell.app/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Checkout</body></html>' })
-  )
+  await page
+    .context()
+    .route('https://refinedsoft.sell.app/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Checkout</body></html>' })
+    )
 
   await page.clock.install({ time: new Date(date) })
 

@@ -128,9 +128,11 @@ describe('Premium sign-in with Sentry Replay running', async () => {
     await page.route('https://matomo.akbal.dev/**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
     )
-    await page.route('https://refinedsoft.sell.app/**', (route) =>
-      route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Checkout</body></html>' })
-    )
+    await page
+      .context()
+      .route('https://refinedsoft.sell.app/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Checkout</body></html>' })
+      )
     await page.route('https://sentry.invalid/**', async (route) => {
       envelopes.push(readEnvelope(route.request().postDataBuffer()!))
       await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
@@ -178,6 +180,7 @@ describe('Premium sign-in with Sentry Replay running', async () => {
     const recorded = envelopes.join('\n')
     expect(recorded).toContain('dashboard replay privacy test')
     expect(recorded).toContain('/premium/dashboard')
+    expect(recorded).toContain('lifetime-offer-card')
     expect(/replay(?:\+|%2B|%252B)member/i.test(recorded)).toBe(false)
   }, 90000)
 })
