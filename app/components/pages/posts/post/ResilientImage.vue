@@ -51,11 +51,17 @@
     return isDomainDirectBlocked(rawSrc.value, 'image')
   })
 
+  // Snapshot the imgproxy prefix and premium tail eligibility per `rawSrc`:
+  // URL query changes (such as infinite scroll updating `?page=N`) can flip `props.useImgproxy` while a picture
+  // is mounted, which must not shift `candidateIndex` or replace an already-loaded or in-flight image.
+  const useImgproxyForSrc = shallowRef(Boolean(props.useImgproxy))
+  const hadPremiumForSrc = shallowRef(hasPremiumAccess.value)
+
   const candidatePlan = computed(() =>
     getImageCandidatePlan({
       rawUrl: rawSrc.value,
-      isPremium: hasPremiumAccess.value,
-      useImgproxy: Boolean(props.useImgproxy)
+      isPremium: hadPremiumForSrc.value || hasPremiumAccess.value,
+      useImgproxy: useImgproxyForSrc.value
     })
   )
 
@@ -180,6 +186,8 @@
   })
 
   watch(rawSrc, () => {
+    useImgproxyForSrc.value = Boolean(props.useImgproxy)
+    hadPremiumForSrc.value = hasPremiumAccess.value
     candidateIndex.value = getInitialCandidateIndex()
     hasLoaded.value = false
     hasExhausted.value = false
@@ -263,6 +271,7 @@
 
   <NuxtImg
     v-else-if="currentSrc"
+    :key="currentSrc"
     ref="mediaElement"
     :alt="alt"
     :class="imgClass"

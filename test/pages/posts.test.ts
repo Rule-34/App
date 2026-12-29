@@ -464,9 +464,11 @@ describe('/', async () => {
       // Assert
       const postWithWarning = page.getByTestId(`safebooru.org-${mockPostsPageWithOfflineMedia.data[0].id}`).first()
       await postWithWarning.waitFor({ state: 'visible' })
+      // Wait for client hydration so Vue's @error listener is attached before dispatching a synthetic error event
+      await postWithWarning.getByRole('button', { name: /tags/i }).waitFor({ state: 'visible' })
 
       await postWithWarning.locator('img').first().dispatchEvent('error')
-      await page.waitForFunction(() => document.body.textContent?.includes('Error loading media'))
+      await postWithWarning.getByText('Error loading media').waitFor({ state: 'visible', timeout: 15000 })
       expect(await postWithWarning.textContent()).toContain('Error loading media')
       // A failed image with no successful fallback is most likely a dead link, not a host block
       expect(await postWithWarning.textContent()).not.toContain('This host blocks direct access')
@@ -830,6 +832,53 @@ describe('/', async () => {
         { id: firstPostTestId, expectedSrc: mockPostsPage0.data[0].low_res_file.url },
         { timeout: 15000 }
       )
+    }, 45000)
+
+    it('keeps loaded feed pictures intact when the URL query changes after loading from a backup source', async () => {
+      // Arrange: free visitor on SSR first load; only Photon succeeds (imgproxy, direct, and DDG fail)
+      const page = await createTrackedPage()
+      await page.route(/imgproxy2\.r34\.app|safebooru\.org\/samples\/|duckduckgo\.com/, (route) =>
+        route.abort('failed')
+      )
+      await page.route(/i0\.wp\.com/, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG })
+      )
+
+      const firstPostTestId = `safebooru.org-${mockPostsPage0.data[0].id}`
+      await page.goto(url('/posts/safebooru.org'), { waitUntil: 'domcontentloaded' })
+      await page.waitForFunction(
+        (id) => {
+          const img = document.querySelector(`[data-testid="${id}"] img`)
+          return (
+            img instanceof HTMLImageElement &&
+            Boolean(img.getAttribute('src')?.includes('i0.wp.com')) &&
+            img.complete &&
+            img.naturalWidth > 0
+          )
+        },
+        firstPostTestId,
+        { timeout: 15000 }
+      )
+
+      // Act: simulate infinite scroll updating `?page=1`, which flips `wasCurrentPageSSR` from true to false
+      await pushRoute(page, '/posts/safebooru.org?page=1')
+      await page.waitForURL('**/posts/safebooru.org?page=1')
+      await page.waitForTimeout(800)
+
+      // Assert: the already-loaded picture stays loaded on Photon and never turns into an error card
+      const state = await page.evaluate((id) => {
+        const post = document.querySelector(`[data-testid="${id}"]`)
+        const img = post?.querySelector('img')
+        return {
+          hasErrorCard: post?.textContent?.includes('Error loading media') ?? false,
+          src: img?.getAttribute('src') ?? null,
+          loaded: img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0
+        }
+      }, firstPostTestId)
+
+      expect(state.hasErrorCard).toBe(false)
+      expect(state.src).toContain('i0.wp.com')
+      expect(state.loaded).toBe(true)
     }, 45000)
 
     it('skips the origin for a premium image once the breaker has tripped for its host', async () => {
