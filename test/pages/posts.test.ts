@@ -2043,6 +2043,7 @@ describe('/', async () => {
       await page.getByRole('heading', { level: 1 }).waitFor({ state: 'visible' })
 
       expect(await page.getByTestId('tag-landing-ai-chat').count()).toBe(0)
+      expect(await page.locator('main > div.flex > *').count()).toBe(2)
       expect(await page.locator('[data-testid^="sale-banner"]').count()).toBe(0)
       expect(await readNuxtError(page)).toBeNull()
       expect(problems.filter((problem) => !problem.includes('error setting cookie'))).toEqual([])

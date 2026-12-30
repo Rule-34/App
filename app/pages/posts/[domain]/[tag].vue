@@ -10,12 +10,7 @@
     type IRenderablePost
   } from '~/assets/js/post.dto'
   import Tag, { TagDTO } from '~/assets/js/tag.dto'
-  import {
-    buildTagLandingAiChatUrl,
-    classifyTagFromPosts,
-    getAiChatPartner,
-    isAiChatEligibleCategory
-  } from '~/assets/js/tag-landing-ai'
+  import { buildTagLandingAiChatUrl, isNamedTag } from '~/assets/js/tag-landing-ai'
   import { useChatWithAiReferral } from '~/composables/useAdvertisements'
   import { project } from '~~/config/project'
 
@@ -24,7 +19,7 @@
   const localePath = useLocalePath()
   const { t } = useI18n()
   const { booruList } = useBooruList()
-  const { isFree } = useUserData()
+  const { isFree, isPremium } = useUserData()
   const { shouldShow } = useActivePromotion()
   const { chatWithAiReferralTemplate } = import.meta.client
     ? useChatWithAiReferral()
@@ -104,15 +99,16 @@
     }))
   )
 
+  const isNamedTagPage = computed(() => isNamedTag(tagParam.value, posts.value))
   const aiChatHref = computed(() => {
-    if (!isFree.value) return null
-    if (!isAiChatEligibleCategory(classifyTagFromPosts(tagParam.value, posts.value))) return null
+    if (!isFree.value || !isNamedTagPage.value) return null
     return buildTagLandingAiChatUrl(chatWithAiReferralTemplate.value, formattedTag.value)
   })
 
   function trackAiChatClick() {
     if (!aiChatHref.value) return
-    const partner = getAiChatPartner(aiChatHref.value)
+    const partner = URL.parse(aiChatHref.value)?.hostname.split('.')[0]
+    if (!partner) return
     ;((window as MatomoWindow)._paq ||= []).push(['trackEvent', 'Affiliate', 'Click', `${partner}:tag_page`])
   }
 
@@ -233,17 +229,27 @@
         {{ t('posts.browseAllTaggedPosts', { tag: formattedTag }) }}
       </NuxtLink>
 
-      <a
-        v-if="aiChatHref"
-        :href="aiChatHref"
-        class="rounded-md px-2 py-1 text-sm ring-1 ring-base-0/20 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
-        data-testid="tag-landing-ai-chat"
-        rel="sponsored nofollow noopener"
-        target="_blank"
-        @click="trackAiChatClick"
-      >
-        {{ t('posts.chatWithTagAi', { tag: formattedTag }) }}
-      </a>
+      <template v-if="isNamedTagPage">
+        <a
+          v-if="aiChatHref"
+          :href="aiChatHref"
+          class="rounded-md px-2 py-1 text-sm ring-1 ring-base-0/20 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
+          data-testid="tag-landing-ai-chat"
+          rel="sponsored nofollow noopener"
+          target="_blank"
+          @click="trackAiChatClick"
+        >
+          {{ t('posts.chatWithTagAi', { tag: formattedTag }) }}
+        </a>
+
+        <span
+          v-else-if="!isPremium"
+          aria-hidden="true"
+          class="invisible rounded-md px-2 py-1 text-sm ring-1 ring-base-0/20 select-none"
+        >
+          {{ t('posts.chatWithTagAi', { tag: formattedTag }) }}
+        </span>
+      </template>
 
       <NuxtLink
         :to="localePath(`/posts/${selectedBooru.domain}`)"
