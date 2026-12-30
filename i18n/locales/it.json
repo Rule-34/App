@@ -224,7 +224,7 @@
           "headlineEnd": "Premium per sempre.",
           "price": "€ {price}",
           "oneTime": "una tantum",
-          "saleUntil": "Prezzo {sale} fino al {date}",
+          "saleUntil": "{sale} fino al {date}",
           "benefitNoRenewals": "Nessun altro rinnovo",
           "benefitSameAccount": "Stesso account, tutti i tuoi post salvati restano",
           "cta": "Ottieni A vita per {price}",
@@ -511,28 +511,38 @@
   "promotions": {
     "percentOff": "{percent}% DI SCONTO",
     "blackFriday": {
-      "title": "Saldi del Black Friday",
-      "description": "Ottieni Premium a metà prezzo!",
-      "cta": "Ottieni Premium",
-      "name": "Black Friday"
+      "title": "Saldi del Black Friday"
     },
     "valentines": {
-      "title": "Speciale San Valentino",
-      "description": "L'amore è nell'aria! Ottieni uno sconto del 30% su Premium",
-      "cta": "Ottieni Premium",
-      "name": "San Valentino"
+      "title": "Speciale San Valentino"
+    },
+    "banner": {
+      "everyPlan": "su tutti i piani Premium",
+      "benefits": "Niente pubblicità · Immagini più veloci · Salva i post",
+      "daysLeft": "Ancora {days}",
+      "endsOn": "fino al {date}, {time}",
+      "lastDay": "Ultimo giorno",
+      "renews": "Si rinnova, annulla quando vuoi",
+      "chargedToday": "{price} oggi, si rinnova",
+      "doesNotRenew": "Non si rinnova",
+      "savePayOnce": "Risparmi {amount}, paghi una volta",
+      "lowestPerMonth": "Il più basso al mese",
+      "fullPriceAfter": "Dopo, prezzo pieno",
+      "comparePlans": "Confronta i piani",
+      "oldPrice": "Prezzo precedente",
+      "newPrice": "Nuovo prezzo"
     },
     "halloween": {
-      "name": "Halloween"
+      "title": "Offerta di Halloween"
     },
     "christmas": {
-      "name": "Natale"
+      "title": "Offerta di Natale"
     },
     "newYear": {
-      "name": "Capodanno"
+      "title": "Offerta di Capodanno"
     },
     "pride": {
-      "name": "Pride"
+      "title": "Offerta Pride"
     }
   },
   "time": {

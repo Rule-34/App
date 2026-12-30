@@ -224,7 +224,7 @@
           "headlineEnd": "ずっとPremium。",
           "price": "€{price}",
           "oneTime": "買い切り",
-          "saleUntil": "{sale}価格（{date}まで）",
+          "saleUntil": "{sale}（{date}まで）",
           "benefitNoRenewals": "今後の自動更新なし",
           "benefitSameAccount": "同じアカウントのまま、保存済み投稿もそのまま",
           "cta": "{price}でライフタイムを入手",
@@ -511,28 +511,38 @@
   "promotions": {
     "percentOff": "{percent}%OFF",
     "blackFriday": {
-      "title": "ブラックフライデーセール",
-      "description": "Premiumを半額で入手しよう！",
-      "cta": "Premiumを取得",
-      "name": "ブラックフライデー"
+      "title": "ブラックフライデーセール"
     },
     "valentines": {
-      "title": "バレンタインデースペシャル",
-      "description": "愛が空に漂っています！Premiumが30%オフ",
-      "cta": "Premiumを取得",
-      "name": "バレンタイン"
+      "title": "バレンタインデースペシャル"
+    },
+    "banner": {
+      "everyPlan": "すべてのPremiumプランが対象",
+      "benefits": "広告なし · 画像が高速 · 投稿を保存",
+      "daysLeft": "残り{days}",
+      "endsOn": "{date} {time}まで",
+      "lastDay": "最終日",
+      "renews": "自動更新、いつでも解約可能",
+      "chargedToday": "本日{price}、自動更新",
+      "doesNotRenew": "自動更新なし",
+      "savePayOnce": "{amount}お得な買い切り",
+      "lowestPerMonth": "月あたり最安",
+      "fullPriceAfter": "終了後は通常価格",
+      "comparePlans": "プランを比較",
+      "oldPrice": "通常価格",
+      "newPrice": "セール価格"
     },
     "halloween": {
-      "name": "ハロウィン"
+      "title": "ハロウィンセール"
     },
     "christmas": {
-      "name": "クリスマス"
+      "title": "クリスマスセール"
     },
     "newYear": {
-      "name": "ニューイヤー"
+      "title": "新年セール"
     },
     "pride": {
-      "name": "プライド"
+      "title": "プライドセール"
     }
   },
   "time": {

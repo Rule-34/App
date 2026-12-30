@@ -13,12 +13,11 @@
     TransitionRoot
   } from '@headlessui/vue'
   import { project } from '~~/config/project'
-  import { LIFETIME_CARD_CHECKOUT_URL, LIFETIME_REGULAR_PRICE } from '~~/config/promotions'
 
-  defineProps<{ variant: 'OfferFirst' | 'VisualFirst' }>()
+  const { variant } = defineProps<{ variant: 'OfferFirst' | 'VisualFirst' }>()
 
-  const { activePromotion, shouldShow, checkoutUrl, planPricing } = useActivePromotion()
-  const { t, locale } = useI18n()
+  const { activePromotion, shouldShow, planCardUrl, planPricing } = useActivePromotion()
+  const { t } = useI18n()
   const localePath = useLocalePath()
   const customerCount = 2363
 
@@ -46,110 +45,7 @@
     { text: t('pages.premium.landingPage.testimonial4Text'), from: t('pages.premium.landingPage.testimonial4From') }
   ])
 
-  const paymentIntervals = computed(() => {
-    const yearlyPricing = planPricing(4.97, {
-      listPrice: 12.99,
-      checkoutPrice: 59.64,
-      yearlyListPrice: 59.99
-    })
-
-    return [
-      {
-        key: 'monthly',
-        name: t('pages.premium.landingPage.planMonthlyName'),
-        description: t('pages.premium.landingPage.planMonthlyDescription'),
-        ...planPricing(7, {
-          listPrice: 12.99
-        }),
-        interval: 'month',
-        links: [
-          {
-            name: 'Credit Card',
-            url: 'https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/signup/6881f5fb9c83c40001487e13/monthly',
-            category: 'creditCard',
-            cta: t('pages.premium.landingPage.subscribeWithCreditCard')
-          },
-          {
-            name: 'SellApp',
-            url: 'https://refinedsoft.sell.app/product/premium-monthly-crypto?payment_method=XMR',
-            faviconDomain: 'https://sell.app',
-            category: 'crypto',
-            cta: t('pages.premium.landingPage.subscribeWithCrypto')
-          }
-        ]
-      },
-      {
-        key: '30days',
-        name: t('pages.premium.landingPage.plan30DaysName'),
-        description: t('pages.premium.landingPage.oneTimePayment'),
-        ...planPricing(12.99),
-        interval: 'once',
-        links: [
-          {
-            name: 'SellApp',
-            url: 'https://refinedsoft.sell.app/product/premium-30-days-access',
-            faviconDomain: 'https://sell.app',
-            category: 'creditCard',
-            cta: t('pages.premium.landingPage.payWithCreditCard')
-          },
-          {
-            name: 'SellApp',
-            url: 'https://refinedsoft.sell.app/product/premium-30-days-access?payment_method=XMR',
-            faviconDomain: 'https://sell.app',
-            category: 'crypto',
-            cta: t('pages.premium.landingPage.payWithCrypto')
-          }
-        ]
-      },
-      {
-        key: 'yearly',
-        name: t('pages.premium.landingPage.planYearlyName'),
-        description: t('pages.premium.landingPage.planYearlyDescription', {
-          price: formatPrice(yearlyPricing.checkoutPrice, locale.value)
-        }),
-        ...yearlyPricing,
-        interval: 'month',
-        links: [
-          {
-            name: 'Credit Card',
-            url: 'https://www.refinedsoft.com/shop-premium-features-discord-role/#/portal/signup/6881f5fb9c83c40001487e13/yearly',
-            category: 'creditCard',
-            cta: t('pages.premium.landingPage.subscribeWithCreditCard')
-          },
-          {
-            name: 'SellApp',
-            url: 'https://refinedsoft.sell.app/product/premium-yearly-crypto?payment_method=XMR',
-            faviconDomain: 'https://sell.app',
-            category: 'crypto',
-            cta: t('pages.premium.landingPage.subscribeWithCrypto')
-          }
-        ]
-      },
-      {
-        key: 'lifetime',
-        name: t('pages.premium.landingPage.planLifetimeName'),
-        description: t('pages.premium.landingPage.oneTimePayment'),
-        ...planPricing(LIFETIME_REGULAR_PRICE, { listPrice: 699.99 }),
-        interval: 'once',
-        links: [
-          {
-            name: 'SellApp',
-            url: LIFETIME_CARD_CHECKOUT_URL,
-            faviconDomain: 'https://sell.app',
-            category: 'creditCard',
-            cta: t('pages.premium.landingPage.payWithCreditCard')
-          },
-          {
-            name: 'SellApp',
-            url: `${LIFETIME_CARD_CHECKOUT_URL}?payment_method=XMR`,
-            faviconDomain: 'https://sell.app',
-            category: 'crypto',
-            cta: t('pages.premium.landingPage.payWithCrypto')
-          }
-        ]
-      }
-    ]
-  })
+  const paymentIntervals = usePremiumPlans(planPricing)
 
   const previews = [1, 2, 3, 4].map((n) => `/img/featured/rule34.xxx/top-${n}.jpg`)
 
@@ -177,7 +73,7 @@
       (selectedPaymentInterval.value.key === 'monthly' || selectedPaymentInterval.value.key === 'yearly')
   )
 
-  type MatomoWindow = Window & { _paq?: { push: (event: unknown[]) => void } }
+  type MatomoWindow = Window & { _paq?: unknown[][] }
 
   const isPaymentDialogOpen = ref(false)
 
@@ -186,6 +82,11 @@
 
     isPaymentDialogOpen.value = true
     ;(window as MatomoWindow)._paq?.push(['trackEvent', 'Premium', 'Plan Click', interval.key])
+  }
+
+  function onCheckoutClick(category: string) {
+    const name = `${variant}:${selectedPaymentInterval.value.key}:${category}`
+    ;((window as MatomoWindow)._paq ??= []).push(['trackEvent', 'Premium', 'Checkout Click', name])
   }
 
   // Payment methods categorization
@@ -627,10 +528,12 @@
                           ? 'bg-primary-700/10 ring-primary-700/70 hover:bg-primary-700/20'
                           : 'hover:hover-bg-util'
                       "
-                      :href="checkoutUrl(selectedPaymentInterval.key, link)"
+                      :href="planCardUrl(selectedPaymentInterval.key, link, variant)"
                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-center text-sm font-medium text-base-content-highlight ring-1 ring-base-0/20 hover:hover-text-util focus-visible:focus-outline-util"
                       rel="nofollow noopener noreferrer"
                       target="_blank"
+                      @auxclick.middle="onCheckoutClick(link.category)"
+                      @click="onCheckoutClick(link.category)"
                     >
                       <img
                         :alt="`${link.name} favicon`"

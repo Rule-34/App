@@ -224,7 +224,7 @@
           "headlineEnd": "평생 Premium.",
           "price": "€{price}",
           "oneTime": "1회 결제",
-          "saleUntil": "{sale} 할인가 ({date}까지)",
+          "saleUntil": "{sale} ({date}까지)",
           "benefitNoRenewals": "더 이상 자동 갱신 없음",
           "benefitSameAccount": "같은 계정 유지, 저장된 게시물 모두 유지",
           "cta": "{price}로 평생 이용권 받기",
@@ -511,34 +511,44 @@
   "promotions": {
     "percentOff": "{percent}% 할인",
     "blackFriday": {
-      "title": "블랙 프라이데이 세일",
-      "description": "프리미엄을 반값에 만나보세요!",
-      "cta": "프리미엄 받기",
-      "name": "블랙 프라이데이"
+      "title": "블랙 프라이데이 세일"
     },
     "valentines": {
-      "title": "발렌타인데이 스페셜",
-      "description": "사랑은 공중에 있습니다! 프리미엄 30% 할인 받기",
-      "cta": "프리미엄 받기",
-      "name": "발렌타인데이"
+      "title": "발렌타인데이 스페셜"
+    },
+    "banner": {
+      "everyPlan": "모든 프리미엄 플랜 할인",
+      "benefits": "광고 없음 · 더 빠른 이미지 · 게시물 저장",
+      "daysLeft": "{days} 남음",
+      "endsOn": "{date} {time}까지",
+      "lastDay": "마지막 날",
+      "renews": "자동 갱신, 언제든지 해지",
+      "chargedToday": "오늘 {price}, 자동 갱신",
+      "doesNotRenew": "자동 갱신 없음",
+      "savePayOnce": "{amount} 절약, 한 번만 결제",
+      "lowestPerMonth": "월 최저가",
+      "fullPriceAfter": "이후에는 정상가",
+      "comparePlans": "플랜 비교",
+      "oldPrice": "기존 가격",
+      "newPrice": "할인 가격"
     },
     "halloween": {
-      "name": "할로윈"
+      "title": "핼러윈 세일"
     },
     "christmas": {
-      "name": "크리스마스"
+      "title": "크리스마스 세일"
     },
     "newYear": {
-      "name": "새해"
+      "title": "새해 세일"
     },
     "pride": {
-      "name": "프라이드"
+      "title": "프라이드 세일"
     }
   },
   "time": {
-    "days": "디",
+    "days": "일",
     "hours": "시간",
-    "minutes": "엠",
+    "minutes": "분",
     "seconds": "초"
   },
   "news": {

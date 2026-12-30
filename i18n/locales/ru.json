@@ -224,7 +224,7 @@
           "headlineEnd": "Premium навсегда.",
           "price": "€{price}",
           "oneTime": "единоразово",
-          "saleUntil": "{sale}: цена до {date}",
+          "saleUntil": "{sale} до {date}",
           "benefitNoRenewals": "Без дальнейших продлений",
           "benefitSameAccount": "Тот же аккаунт, все сохранённые публикации останутся",
           "cta": "Пожизненно за {price}",
@@ -511,28 +511,38 @@
   "promotions": {
     "percentOff": "СКИДКА {percent}%",
     "blackFriday": {
-      "title": "Чёрная пятница",
-      "description": "Получите Premium вдвое дешевле!",
-      "cta": "Получить Premium",
-      "name": "Чёрная пятница"
+      "title": "Чёрная пятница"
     },
     "valentines": {
-      "title": "День святого Валентина",
-      "description": "Любовь витает в воздухе! Скидка 30% на Premium",
-      "cta": "Получить Premium",
-      "name": "День святого Валентина"
+      "title": "День святого Валентина"
+    },
+    "banner": {
+      "everyPlan": "на все Premium-планы",
+      "benefits": "Без рекламы · Быстрые картинки · Сохранение постов",
+      "daysLeft": "Ещё {days}",
+      "endsOn": "до {date}, {time}",
+      "lastDay": "Последний день",
+      "renews": "Продлевается, отмена в любой момент",
+      "chargedToday": "{price} сегодня, с продлением",
+      "doesNotRenew": "Не продлевается",
+      "savePayOnce": "Выгода {amount}, один платёж",
+      "lowestPerMonth": "Дешевле всего в месяц",
+      "fullPriceAfter": "Потом полная цена",
+      "comparePlans": "Сравнить планы",
+      "oldPrice": "Старая цена",
+      "newPrice": "Новая цена"
     },
     "halloween": {
-      "name": "Хэллоуин"
+      "title": "Распродажа к Хэллоуину"
     },
     "christmas": {
-      "name": "Рождество"
+      "title": "Рождественская распродажа"
     },
     "newYear": {
-      "name": "Новый год"
+      "title": "Новогодняя распродажа"
     },
     "pride": {
-      "name": "Прайд"
+      "title": "Распродажа Pride"
     }
   },
   "time": {

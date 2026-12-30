@@ -149,7 +149,7 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
 
   describe('pricing, checkout link and Matomo events', () => {
     it('shows sale badge, struck-through regular price, sale date, coupon and encoded email during a sale', async () => {
-      const page = await createTrackedPage()
+      const page = await createTrackedPage(undefined, { timezoneId: 'UTC' })
       const email = 'member+plus@example.test'
 
       await openDashboard(page, {
@@ -168,7 +168,7 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       expect(await page.getByTestId('lifetime-offer-badge').innerText()).toBe('30% OFF')
       expect(await page.getByTestId('lifetime-offer-original-price').innerText()).toBe('€199.99')
       expect(await page.getByTestId('lifetime-offer-price').innerText()).toBe('€139.99')
-      expect(await page.getByTestId('lifetime-offer-sale-until').innerText()).toBe('New Year price until January 3')
+      expect(await page.getByTestId('lifetime-offer-sale-until').innerText()).toBe('New Year sale until 3 January')
       expect(cardText).not.toContain('699.99')
 
       const cta = page.getByTestId('lifetime-offer-cta')
@@ -206,6 +206,32 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       ])
       expect(JSON.stringify(eventsAfterClick)).not.toContain(email)
       expect(JSON.stringify(eventsAfterClick)).not.toContain('member%2Bplus')
+    }, 45000)
+
+    it('matches the sale banner end date when Christmas rolls into New Year on 20 December', async () => {
+      const page = await createTrackedPage(undefined, { timezoneId: 'UTC' })
+      const christmasDate = '2026-12-20T12:00:00Z'
+
+      await openDashboard(page, {
+        date: christmasDate,
+        user: {
+          email: 'member+xmas@example.test',
+          subscription_expires_at: new Date(Date.parse(christmasDate) + 30 * DAY_MS).toISOString(),
+          billing_source: 'stripe_llc'
+        }
+      })
+
+      await page.getByTestId('lifetime-offer-card').waitFor({ state: 'visible' })
+      expect(await page.getByTestId('lifetime-offer-badge').innerText()).toBe('30% OFF')
+      expect(await page.getByTestId('lifetime-offer-original-price').innerText()).toBe('€199.99')
+      expect(await page.getByTestId('lifetime-offer-price').innerText()).toBe('€139.99')
+      expect(await page.getByTestId('lifetime-offer-sale-until').innerText()).toBe('Christmas sale until 3 January')
+      expect(await page.getByTestId('lifetime-offer-cta').getAttribute('href')).toBe(
+        `${LIFETIME_CHECKOUT}?coupon=CHRISTMAS&email=member%2Bxmas%40example.test`
+      )
+      await expect
+        .poll(() => readMatomoEvents(page))
+        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'christmas-2026']])
     }, 45000)
 
     it('shows only normal price with no badge or struck-through price outside a sale', async () => {
@@ -289,12 +315,12 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
 
   describe('localization and responsive fit', () => {
     it.each([
-      ['de', '/de/premium/dashboard', 'Neujahr-Preis bis 3. Januar', '139,99 €'],
-      ['ru', '/ru/premium/dashboard', 'Новый год: цена до 3 января', '€139,99']
+      ['de', '/de/premium/dashboard', 'Neujahrsangebot bis 3. Januar', '139,99 €'],
+      ['ru', '/ru/premium/dashboard', 'Новогодняя распродажа до 3 января', '€139,99']
     ])(
       'renders localized copy without horizontal overflow at 320px for %s',
       async (_code, path, saleText, price) => {
-        const page = await createTrackedPage()
+        const page = await createTrackedPage(undefined, { timezoneId: 'UTC' })
 
         await openDashboard(page, {
           date: SALE_DATE,

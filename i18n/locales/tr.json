@@ -224,7 +224,7 @@
           "headlineEnd": "Sonsuza dek Premium.",
           "price": "{price} €",
           "oneTime": "tek seferlik",
-          "saleUntil": "{date} tarihine kadar {sale} fiyatı",
+          "saleUntil": "{date} tarihine kadar {sale}",
           "benefitNoRenewals": "Artık yenileme yok",
           "benefitSameAccount": "Aynı hesap, tüm kayıtlı yayınların kalır",
           "cta": "{price} karşılığında Ömür Boyu al",
@@ -509,30 +509,40 @@
     "changeFilter": "{label}'yi değiştir"
   },
   "promotions": {
-    "percentOff": "{percent}% KAPALI",
+    "percentOff": "%{percent} İNDİRİM",
     "blackFriday": {
-      "title": "Kara Cuma İndirimi",
-      "description": "Premium'u yarı fiyatına alın!",
-      "cta": "Premium'u Alın",
-      "name": "Kara Cuma"
+      "title": "Kara Cuma İndirimi"
     },
     "valentines": {
-      "title": "Sevgililer Günü Özel",
-      "description": "Havada aşk var! Premium'da %30 indirimden yararlanın",
-      "cta": "Premium'u Alın",
-      "name": "Sevgililer Günü"
+      "title": "Sevgililer Günü Özel"
+    },
+    "banner": {
+      "everyPlan": "tüm Premium planlarda",
+      "benefits": "Reklamsız · Daha hızlı görseller · Gönderi kaydetme",
+      "daysLeft": "Son {days}",
+      "endsOn": "bitiş: {date}, {time}",
+      "lastDay": "Son gün",
+      "renews": "Yenilenir, istediğin zaman iptal et",
+      "chargedToday": "Bugün {price}, yenilenir",
+      "doesNotRenew": "Yenilenmez",
+      "savePayOnce": "{amount} tasarruf, tek ödeme",
+      "lowestPerMonth": "Aylık en düşük",
+      "fullPriceAfter": "Sonrasında tam fiyat",
+      "comparePlans": "Planları karşılaştır",
+      "oldPrice": "Eski fiyat",
+      "newPrice": "Yeni fiyat"
     },
     "halloween": {
-      "name": "Cadılar Bayramı"
+      "title": "Cadılar Bayramı indirimi"
     },
     "christmas": {
-      "name": "Noel"
+      "title": "Noel indirimi"
     },
     "newYear": {
-      "name": "Yeni Yıl"
+      "title": "Yılbaşı indirimi"
     },
     "pride": {
-      "name": "Pride"
+      "title": "Onur Ayı indirimi"
     }
   },
   "time": {

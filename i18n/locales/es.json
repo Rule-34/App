@@ -224,7 +224,7 @@
           "headlineEnd": "Premium para siempre.",
           "price": "€{price}",
           "oneTime": "pago único",
-          "saleUntil": "Precio de {sale} hasta el {date}",
+          "saleUntil": "{sale} hasta el {date}",
           "benefitNoRenewals": "Sin más renovaciones",
           "benefitSameAccount": "Misma cuenta, se conservan tus publicaciones guardadas",
           "cta": "Obtener de por vida por {price}",
@@ -511,28 +511,38 @@
   "promotions": {
     "percentOff": "{percent}% de descuento",
     "blackFriday": {
-      "title": "Oferta del Black Friday",
-      "description": "¡Obtén Premium a mitad de precio!",
-      "cta": "Obtener Premium",
-      "name": "Black Friday"
+      "title": "Oferta del Black Friday"
     },
     "valentines": {
-      "title": "Especial de San Valentín",
-      "description": "¡El amor está en el aire! Obtén un 30% de descuento en Premium",
-      "cta": "Obtener Premium",
-      "name": "San Valentín"
+      "title": "Especial de San Valentín"
+    },
+    "banner": {
+      "everyPlan": "en todos los planes Premium",
+      "benefits": "Sin anuncios · Imágenes más rápidas · Guarda posts",
+      "daysLeft": "Queda {days} | Quedan {days}",
+      "endsOn": "termina el {date}, {time}",
+      "lastDay": "Último día",
+      "renews": "Se renueva, cancela cuando quieras",
+      "chargedToday": "{price} hoy, se renueva",
+      "doesNotRenew": "No se renueva",
+      "savePayOnce": "Ahorra {amount}, pago único",
+      "lowestPerMonth": "Más barato al mes",
+      "fullPriceAfter": "Después, precio normal",
+      "comparePlans": "Comparar planes",
+      "oldPrice": "Precio anterior",
+      "newPrice": "Precio nuevo"
     },
     "halloween": {
-      "name": "Halloween"
+      "title": "Oferta de Halloween"
     },
     "christmas": {
-      "name": "Navidad"
+      "title": "Oferta de Navidad"
     },
     "newYear": {
-      "name": "Año Nuevo"
+      "title": "Oferta de Año Nuevo"
     },
     "pride": {
-      "name": "Pride"
+      "title": "Oferta del Orgullo"
     }
   },
   "time": {

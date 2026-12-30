@@ -224,7 +224,7 @@
           "headlineEnd": "终身 Premium。",
           "price": "€{price}",
           "oneTime": "一次性",
-          "saleUntil": "{sale}特价截至 {date}",
+          "saleUntil": "{sale}截至 {date}",
           "benefitNoRenewals": "无需再次续费",
           "benefitSameAccount": "沿用同一账号，已保存的帖子全部保留",
           "cta": "以 {price} 获取终身版",
@@ -511,28 +511,38 @@
   "promotions": {
     "percentOff": "{percent}% 折扣",
     "blackFriday": {
-      "title": "黑色星期五促销",
-      "description": "以半价获得高级版！",
-      "cta": "获得高级版",
-      "name": "黑色星期五"
+      "title": "黑色星期五促销"
     },
     "valentines": {
-      "title": "情人节特别优惠",
-      "description": "爱就在空气中！享受高级版 30% 折扣",
-      "cta": "获得高级版",
-      "name": "情人节"
+      "title": "情人节特别优惠"
+    },
+    "banner": {
+      "everyPlan": "所有高级计划均享优惠",
+      "benefits": "无广告 · 图片加载更快 · 保存帖子",
+      "daysLeft": "还剩 {days}",
+      "endsOn": "{date} {time}结束",
+      "lastDay": "最后一天",
+      "renews": "自动续订，随时取消",
+      "chargedToday": "今天支付 {price}，自动续订",
+      "doesNotRenew": "不会自动续订",
+      "savePayOnce": "立省 {amount}，一次付清",
+      "lowestPerMonth": "月均价最低",
+      "fullPriceAfter": "之后恢复原价",
+      "comparePlans": "比较计划",
+      "oldPrice": "原价",
+      "newPrice": "现价"
     },
     "halloween": {
-      "name": "万圣节"
+      "title": "万圣节促销"
     },
     "christmas": {
-      "name": "圣诞节"
+      "title": "圣诞促销"
     },
     "newYear": {
-      "name": "新年"
+      "title": "新年促销"
     },
     "pride": {
-      "name": "骄傲月"
+      "title": "骄傲月促销"
     }
   },
   "time": {

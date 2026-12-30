@@ -224,7 +224,7 @@
           "headlineEnd": "Premium para sempre.",
           "price": "€{price}",
           "oneTime": "pagamento único",
-          "saleUntil": "Preço de {sale} até {date}",
+          "saleUntil": "{sale} até {date}",
           "benefitNoRenewals": "Sem mais renovações",
           "benefitSameAccount": "Mesma conta, todos os seus posts salvos continuam lá",
           "cta": "Obter Vitalício por {price}",
@@ -511,28 +511,38 @@
   "promotions": {
     "percentOff": "{percent}% OFF",
     "blackFriday": {
-      "title": "Promoção de Black Friday",
-      "description": "Assine Premium pela metade do preço!",
-      "cta": "Assinar Premium",
-      "name": "Black Friday"
+      "title": "Promoção de Black Friday"
     },
     "valentines": {
-      "title": "Especial de Dia dos Namorados",
-      "description": "O amor está no ar! Ganhe 30% de desconto no Premium",
-      "cta": "Assinar Premium",
-      "name": "Dia dos Namorados"
+      "title": "Especial de Dia dos Namorados"
+    },
+    "banner": {
+      "everyPlan": "em todos os planos Premium",
+      "benefits": "Sem anúncios · Imagens mais rápidas · Salve posts",
+      "daysLeft": "Falta {days} | Faltam {days}",
+      "endsOn": "termina em {date}, {time}",
+      "lastDay": "Último dia",
+      "renews": "Renova, cancele quando quiser",
+      "chargedToday": "{price} hoje, com renovação",
+      "doesNotRenew": "Não renova",
+      "savePayOnce": "Economize {amount}, pague uma vez",
+      "lowestPerMonth": "Menor preço por mês",
+      "fullPriceAfter": "Depois, preço cheio",
+      "comparePlans": "Comparar planos",
+      "oldPrice": "Preço antigo",
+      "newPrice": "Preço novo"
     },
     "halloween": {
-      "name": "Halloween"
+      "title": "Promoção de Halloween"
     },
     "christmas": {
-      "name": "Natal"
+      "title": "Promoção de Natal"
     },
     "newYear": {
-      "name": "Ano Novo"
+      "title": "Promoção de Ano Novo"
     },
     "pride": {
-      "name": "Pride"
+      "title": "Promoção do Orgulho"
     }
   },
   "time": {

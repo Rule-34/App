@@ -1,6 +1,6 @@
 <script lang="ts" setup>
   import { CheckIcon } from '@heroicons/vue/20/solid'
-  import { LIFETIME_CARD_CHECKOUT_URL, LIFETIME_REGULAR_PRICE } from '~~/config/promotions'
+  import { getSaleEnd } from '~/composables/useActivePromotion'
 
   const props = defineProps<{
     email: string | null
@@ -8,10 +8,13 @@
   }>()
 
   const { activePromotion, checkoutUrl, planPricing } = useActivePromotion()
+  const plans = usePremiumPlans(planPricing)
+  const { formatEnd } = useSaleFormat()
   const { t, locale } = useI18n()
 
   const activeSale = computed(() => (activePromotion.value?.discountPercent ? activePromotion.value : null))
-  const pricing = computed(() => planPricing(LIFETIME_REGULAR_PRICE))
+  const lifetimePlan = computed(() => plans.value.find((plan) => plan.key === 'lifetime')!)
+  const lifetimeCardLink = computed(() => lifetimePlan.value.links.find((link) => link.category === 'creditCard')!)
 
   function formatEur(amount: number) {
     return t('pages.premium.dashboard.lifetimeOffer.price', {
@@ -19,31 +22,24 @@
     })
   }
 
-  const currentPrice = computed(() => formatEur(pricing.value.price))
+  const currentPrice = computed(() => formatEur(lifetimePlan.value.price))
   const originalPrice = computed(() =>
-    pricing.value.originalPrice !== undefined ? formatEur(pricing.value.originalPrice) : null
+    activeSale.value && lifetimePlan.value.originalPrice !== undefined
+      ? formatEur(lifetimePlan.value.originalPrice)
+      : null
   )
 
   const saleUntilText = computed(() => {
     if (!activeSale.value) return null
 
-    const formattedDate = new Intl.DateTimeFormat(locale.value, {
-      day: 'numeric',
-      month: 'long',
-      timeZone: 'UTC'
-    }).format(activeSale.value.endsAt)
-
     return t('pages.premium.dashboard.lifetimeOffer.saleUntil', {
-      sale: t(activeSale.value.name),
-      date: formattedDate
+      sale: t(activeSale.value.title),
+      date: formatEnd(getSaleEnd(activeSale.value)).date
     })
   })
 
   const checkoutHref = computed(() => {
-    const base = checkoutUrl('lifetime', {
-      url: LIFETIME_CARD_CHECKOUT_URL,
-      category: 'creditCard'
-    })
+    const base = checkoutUrl('lifetime', lifetimeCardLink.value)
     const trimmedEmail = props.email?.trim()
     if (!trimmedEmail) return base
 

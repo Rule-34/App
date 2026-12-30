@@ -224,7 +224,7 @@
           "headlineEnd": "Premium mãi mãi.",
           "price": "€{price}",
           "oneTime": "một lần",
-          "saleUntil": "Giá {sale} đến hết {date}",
+          "saleUntil": "{sale} đến hết {date}",
           "benefitNoRenewals": "Không còn gia hạn nữa",
           "benefitSameAccount": "Cùng tài khoản, mọi bài đăng đã lưu đều giữ nguyên",
           "cta": "Mua Trọn đời với {price}",
@@ -509,30 +509,40 @@
     "changeFilter": "Thay đổi {label}"
   },
   "promotions": {
-    "percentOff": "{percent}% GIẢM GIÁ",
+    "percentOff": "GIẢM {percent}%",
     "blackFriday": {
-      "title": "Giảm giá Thứ Sáu Đen",
-      "description": "Nhận Premium với giá chỉ bằng một nửa!",
-      "cta": "Nhận phí bảo hiểm",
-      "name": "Thứ Sáu Đen"
+      "title": "Giảm giá Thứ Sáu Đen"
     },
     "valentines": {
-      "title": "Ngày lễ tình nhân đặc biệt",
-      "description": "Tình yêu ở trong không khí! Nhận 30% giảm giá cao cấp",
-      "cta": "Nhận phí bảo hiểm",
-      "name": "Lễ Tình Nhân"
+      "title": "Ngày lễ tình nhân đặc biệt"
+    },
+    "banner": {
+      "everyPlan": "cho mọi gói Premium",
+      "benefits": "Không quảng cáo · Ảnh tải nhanh hơn · Lưu bài viết",
+      "daysLeft": "Còn {days}",
+      "endsOn": "kết thúc {date}, {time}",
+      "lastDay": "Ngày cuối",
+      "renews": "Tự gia hạn, hủy bất cứ lúc nào",
+      "chargedToday": "{price} hôm nay, tự gia hạn",
+      "doesNotRenew": "Không tự gia hạn",
+      "savePayOnce": "Tiết kiệm {amount}, trả một lần",
+      "lowestPerMonth": "Rẻ nhất theo tháng",
+      "fullPriceAfter": "Sau đó là giá gốc",
+      "comparePlans": "So sánh các gói",
+      "oldPrice": "Giá cũ",
+      "newPrice": "Giá mới"
     },
     "halloween": {
-      "name": "Halloween"
+      "title": "Ưu đãi Halloween"
     },
     "christmas": {
-      "name": "Giáng Sinh"
+      "title": "Ưu đãi Giáng Sinh"
     },
     "newYear": {
-      "name": "Năm Mới"
+      "title": "Ưu đãi Năm Mới"
     },
     "pride": {
-      "name": "Pride"
+      "title": "Ưu đãi Pride"
     }
   },
   "time": {

@@ -224,7 +224,7 @@
           "headlineEnd": "Premium für immer.",
           "price": "{price} €",
           "oneTime": "einmalig",
-          "saleUntil": "{sale}-Preis bis {date}",
+          "saleUntil": "{sale} bis {date}",
           "benefitNoRenewals": "Keine Verlängerungen mehr",
           "benefitSameAccount": "Gleiches Konto, alle gespeicherten Beiträge bleiben",
           "cta": "Lebenslang für {price} holen",
@@ -511,28 +511,38 @@
   "promotions": {
     "percentOff": "{percent}% RABATT",
     "blackFriday": {
-      "title": "Black-Friday-Angebot",
-      "description": "Hol dir Premium zum halben Preis!",
-      "cta": "Premium holen",
-      "name": "Black Friday"
+      "title": "Black-Friday-Angebot"
     },
     "valentines": {
-      "title": "Valentinstag-Special",
-      "description": "Liebe liegt in der Luft! Hol dir 30 % Rabatt auf Premium",
-      "cta": "Premium holen",
-      "name": "Valentinstag"
+      "title": "Valentinstag-Special"
+    },
+    "banner": {
+      "everyPlan": "auf alle Premium-Pläne",
+      "benefits": "Keine Werbung · Schnellere Bilder · Beiträge speichern",
+      "daysLeft": "Noch {days}",
+      "endsOn": "endet am {date}, {time}",
+      "lastDay": "Letzter Tag",
+      "renews": "Verlängert sich, jederzeit kündbar",
+      "chargedToday": "Heute {price}, verlängert sich",
+      "doesNotRenew": "Verlängert sich nicht",
+      "savePayOnce": "{amount} sparen, einmal zahlen",
+      "lowestPerMonth": "Bester Monatspreis",
+      "fullPriceAfter": "Danach voller Preis",
+      "comparePlans": "Pläne vergleichen",
+      "oldPrice": "Alter Preis",
+      "newPrice": "Neuer Preis"
     },
     "halloween": {
-      "name": "Halloween"
+      "title": "Halloween-Angebot"
     },
     "christmas": {
-      "name": "Weihnachten"
+      "title": "Weihnachtsangebot"
     },
     "newYear": {
-      "name": "Neujahr"
+      "title": "Neujahrsangebot"
     },
     "pride": {
-      "name": "Pride"
+      "title": "Pride-Angebot"
     }
   },
   "time": {

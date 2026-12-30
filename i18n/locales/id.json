@@ -224,7 +224,7 @@
           "headlineEnd": "Premium selamanya.",
           "price": "€{price}",
           "oneTime": "sekali bayar",
-          "saleUntil": "Harga {sale} hingga {date}",
+          "saleUntil": "{sale} hingga {date}",
           "benefitNoRenewals": "Tidak ada perpanjangan lagi",
           "benefitSameAccount": "Akun sama, semua postingan tersimpan tetap ada",
           "cta": "Dapatkan Seumur Hidup {price}",
@@ -509,30 +509,40 @@
     "changeFilter": "Ubah {label}"
   },
   "promotions": {
-    "percentOff": "{percent} DISKON %.",
+    "percentOff": "DISKON {percent}%",
     "blackFriday": {
-      "title": "Penjualan Jumat Hitam",
-      "description": "Dapatkan Premium dengan setengah harga!",
-      "cta": "Dapatkan Premium",
-      "name": "Black Friday"
+      "title": "Penjualan Jumat Hitam"
     },
     "valentines": {
-      "title": "Spesial Hari Valentine",
-      "description": "Cinta ada di udara! Dapatkan diskon 30% Premium",
-      "cta": "Dapatkan Premium",
-      "name": "Hari Valentine"
+      "title": "Spesial Hari Valentine"
+    },
+    "banner": {
+      "everyPlan": "untuk semua paket Premium",
+      "benefits": "Tanpa iklan · Gambar lebih cepat · Simpan postingan",
+      "daysLeft": "Sisa {days}",
+      "endsOn": "berakhir {date}, {time}",
+      "lastDay": "Hari terakhir",
+      "renews": "Diperpanjang otomatis, bisa dibatalkan",
+      "chargedToday": "{price} hari ini, diperpanjang",
+      "doesNotRenew": "Tidak diperpanjang",
+      "savePayOnce": "Hemat {amount}, sekali bayar",
+      "lowestPerMonth": "Termurah per bulan",
+      "fullPriceAfter": "Setelah itu harga normal",
+      "comparePlans": "Bandingkan paket",
+      "oldPrice": "Harga lama",
+      "newPrice": "Harga baru"
     },
     "halloween": {
-      "name": "Halloween"
+      "title": "Promo Halloween"
     },
     "christmas": {
-      "name": "Natal"
+      "title": "Promo Natal"
     },
     "newYear": {
-      "name": "Tahun Baru"
+      "title": "Promo Tahun Baru"
     },
     "pride": {
-      "name": "Pride"
+      "title": "Promo Pride"
     }
   },
   "time": {
