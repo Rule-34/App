@@ -630,11 +630,12 @@
   }
 
   onMounted(() => {
-    updateParentOffset()
     // Let v-auto-animate finish its initial setTimeout(0) coordinate capture for SSR-rendered
     // rows before switching to the client virtualizer so cold-loaded posts never re-animate.
+    // Update parentOffsetRef in the same tick so SSR rows keep a zero scrollMargin until switch.
     clientVirtualizerReadyTimer = setTimeout(() => {
       clientVirtualizerReadyTimer = null
+      updateParentOffset()
       isClientVirtualizerReady.value = true
     }, 0)
   })
@@ -646,15 +647,14 @@
     }
   })
 
-  watch(
-    showPostsList,
-    (isVisible) => {
-      if (isVisible) {
-        updateParentOffset()
-      }
-    },
-    { flush: 'post' }
-  )
+  watch(showPostsList, async (isVisible) => {
+    if (!isVisible) {
+      return
+    }
+
+    await nextTick()
+    updateParentOffset()
+  })
 
   const rowVirtualizerOptions = computed(() => {
     return {

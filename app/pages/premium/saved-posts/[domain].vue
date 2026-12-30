@@ -476,15 +476,14 @@
 
   onMounted(updateParentOffset)
 
-  watch(
-    showPostsList,
-    (isVisible) => {
-      if (isVisible) {
-        updateParentOffset()
-      }
-    },
-    { flush: 'post' }
-  )
+  watch(showPostsList, async (isVisible) => {
+    if (!isVisible) {
+      return
+    }
+
+    await nextTick()
+    updateParentOffset()
+  })
 
   const rowVirtualizerOptions = computed(() => {
     return {
