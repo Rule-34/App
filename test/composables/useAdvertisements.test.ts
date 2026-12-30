@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { TIER1_COUNTRY_CODES, classifyCountryBucket } from '../../app/composables/useCountryBucket'
+import { TIER1_COUNTRY_CODES, classifyCountryBucket } from '../../config/country-bucket'
 import {
   aiReferralPartners,
   appendAffiliateSubid,
@@ -10,11 +10,9 @@ import {
   getActiveSponsoredPartners,
   getEligibleAiReferralPartners,
   selectAiReferralPartner,
-  sponsoredPartners,
   trackAffiliateClick,
   type AffiliatePlacement,
-  type AiReferralPartner,
-  type SponsoredPartner
+  type AiReferralPartner
 } from '../../app/composables/useAdvertisements'
 
 describe('country bucketing', () => {
@@ -212,22 +210,27 @@ describe('Matomo affiliate click tracking', () => {
 })
 
 describe('sponsored partners config', () => {
-  it('returns CrushOn AI as an active payout-verified partner and filters unverified entries', () => {
-    expect(getActiveSponsoredPartners(sponsoredPartners).map((partner) => partner.key)).toEqual(['crushon'])
+  it('returns CrushOn AI as an active payout-verified partner and disables both routing and card when payoutVerified is false', () => {
+    expect(getActiveSponsoredPartners(aiReferralPartners).map((partner) => partner.key)).toEqual(['crushon'])
 
-    const mixed: SponsoredPartner[] = [
-      ...sponsoredPartners,
+    const mixed: AiReferralPartner[] = [
+      ...aiReferralPartners,
       {
         key: 'unverified-partner',
         name: 'Unverified',
-        descriptionKey: 'pages.otherSites.crushonAiText',
-        linkText: 'unverified.example',
-        href: 'https://unverified.example',
+        urlTemplate: 'https://unverified.example/search?q={query}',
         payoutVerified: false,
-        subidParam: 'subid'
+        weights: { tier1: 1, row: 1 },
+        subidParam: 'subid',
+        sponsored: {
+          descriptionKey: 'pages.otherSites.crushonAiText',
+          linkText: 'unverified.example',
+          href: 'https://unverified.example'
+        }
       }
     ]
 
     expect(getActiveSponsoredPartners(mixed).map((partner) => partner.key)).toEqual(['crushon'])
+    expect(getEligibleAiReferralPartners('tier1', mixed).map((partner) => partner.key)).toEqual(['crushon'])
   })
 })

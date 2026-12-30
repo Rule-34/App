@@ -15,7 +15,7 @@
   const activeSponsoredPartners = getActiveSponsoredPartners()
 
   function buildSponsoredPartnerUrl(partner: SponsoredPartner) {
-    return appendAffiliateSubid(partner.href, 'other_sites', partner.subidParam)
+    return appendAffiliateSubid(partner.sponsored.href, 'other_sites', partner.subidParam)
   }
 
   function onSponsoredPartnerClick(partner: SponsoredPartner) {
@@ -101,14 +101,14 @@
           <ContentContainer
             :links="[
               {
-                text: partner.linkText,
+                text: partner.sponsored.linkText,
                 href: buildSponsoredPartnerUrl(partner),
                 target: '_blank',
                 rel: 'sponsored nofollow noopener',
                 onClick: () => onSponsoredPartnerClick(partner)
               }
             ]"
-            :text="t(partner.descriptionKey)"
+            :text="t(partner.sponsored.descriptionKey)"
             :title="partner.name"
             as="h3"
           />

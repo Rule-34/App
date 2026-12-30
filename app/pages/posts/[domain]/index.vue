@@ -451,15 +451,14 @@
     }
 
     const query = formatAiTagForQuery(firstTag.name)
-    const displayTag = formatAiTagForDisplay(firstTag.name)
     const href = buildAiReferralUrl(query, 'no_results')
 
-    if (!displayTag || !href) {
+    if (!href) {
       return null
     }
 
     return {
-      displayTag,
+      displayTag: formatAiTagForDisplay(firstTag.name),
       href
     }
   })

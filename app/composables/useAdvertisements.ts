@@ -1,6 +1,7 @@
 import randomWeightedChoice from 'random-weighted-choice'
 import { withQuery } from 'ufo'
-import { useCountryBucket, type CountryBucket } from './useCountryBucket'
+import type { CountryBucket } from '~~/config/country-bucket'
+import { useCountryBucket } from './useCountryBucket'
 
 /**
  * Sum of all weights must be 1.0
@@ -252,6 +253,12 @@ export default function () {
 
 export type AffiliatePlacement = 'post_menu' | 'tag_page' | 'no_results' | 'other_sites'
 
+export interface SponsoredCardConfig {
+  readonly descriptionKey: string
+  readonly linkText: string
+  readonly href: string
+}
+
 export interface AiReferralPartner {
   readonly key: string
   readonly name: string
@@ -259,22 +266,15 @@ export interface AiReferralPartner {
   readonly payoutVerified: boolean
   readonly weights: Readonly<Record<CountryBucket, number>>
   readonly subidParam?: string
+  readonly sponsored?: SponsoredCardConfig
 }
 
-export interface SponsoredPartner {
-  readonly key: string
-  readonly name: string
-  readonly descriptionKey: string
-  readonly linkText: string
-  readonly href: string
-  readonly payoutVerified: boolean
-  readonly subidParam?: string
-}
+export type SponsoredPartner = AiReferralPartner & { readonly sponsored: SponsoredCardConfig }
 
 export const aiReferralPartners: readonly AiReferralPartner[] = [
   /**
    * CrushOn AI
-   * Verified USDT TRC20 payout; ready to add a Tier-1 crypto/wire partner in one config entry later.
+   * Verified payout; ready to add a Tier-1 partner in one config entry later.
    */
   {
     key: 'crushon',
@@ -282,11 +282,16 @@ export const aiReferralPartners: readonly AiReferralPartner[] = [
     urlTemplate: 'https://crushon.ai/search?s={query}&ref=zdnmmzy&mist=1',
     payoutVerified: true,
     weights: { tier1: 1, row: 1 },
-    subidParam: 'subid'
+    subidParam: 'subid',
+    sponsored: {
+      descriptionKey: 'pages.otherSites.crushonAiText',
+      linkText: 'crushon.ai',
+      href: 'https://crushon.ai/?ref=zdnmmzy&mist=1'
+    }
   },
   /**
    * SpicyChat
-   * PayPal-only payout; excluded from live routing until verified crypto/bank-wire payouts are supported.
+   * PayPal-only payout; excluded from live routing until verified payout support is available.
    */
   {
     key: 'spicychat',
@@ -295,18 +300,6 @@ export const aiReferralPartners: readonly AiReferralPartner[] = [
       'https://spicychat.ai/?public_characters_alias%2Fsort%2Fnum_messages_24h%3Adesc[query]={query}&ref=ode2nzn',
     payoutVerified: false,
     weights: { tier1: 0, row: 0 },
-    subidParam: 'subid'
-  }
-] as const
-
-export const sponsoredPartners: readonly SponsoredPartner[] = [
-  {
-    key: 'crushon',
-    name: 'CrushOn AI',
-    descriptionKey: 'pages.otherSites.crushonAiText',
-    linkText: 'crushon.ai',
-    href: 'https://crushon.ai/?ref=zdnmmzy&mist=1',
-    payoutVerified: true,
     subidParam: 'subid'
   }
 ] as const
@@ -348,9 +341,11 @@ export function selectAiReferralPartner(
 }
 
 export function getActiveSponsoredPartners(
-  partners: readonly SponsoredPartner[] = sponsoredPartners
+  partners: readonly AiReferralPartner[] = aiReferralPartners
 ): SponsoredPartner[] {
-  return partners.filter((partner) => partner.payoutVerified === true)
+  return partners.filter(
+    (partner): partner is SponsoredPartner => partner.payoutVerified === true && Boolean(partner.sponsored)
+  )
 }
 
 export function formatAiTagForQuery(tag: string): string {
@@ -413,34 +408,14 @@ export function trackAffiliateClick(
 
 export function useChatWithAiReferral() {
   const countryBucket = useCountryBucket()
-  const selectedPartner = useState<{ bucket: CountryBucket; key: string | null }>(
-    'chat-with-ai-referral-partner',
-    () => ({
-      bucket: countryBucket.value,
-      key: selectAiReferralPartner(countryBucket.value)?.key ?? null
-    })
-  )
-
-  watch(countryBucket, (nextBucket) => {
-    if (selectedPartner.value.bucket !== nextBucket) {
-      selectedPartner.value = {
-        bucket: nextBucket,
-        key: selectAiReferralPartner(nextBucket)?.key ?? null
-      }
-    }
-  })
+  const selectedKeys = useState<Record<CountryBucket, string | null>>('chat-with-ai-referral-partner', () => ({
+    tier1: selectAiReferralPartner('tier1')?.key ?? null,
+    row: selectAiReferralPartner('row')?.key ?? null
+  }))
 
   const partner = computed<AiReferralPartner | null>(() => {
-    const eligible = getEligibleAiReferralPartners(countryBucket.value)
-
-    if (selectedPartner.value.key) {
-      const matched = eligible.find((entry) => entry.key === selectedPartner.value.key)
-      if (matched) {
-        return matched
-      }
-    }
-
-    return eligible[0] ?? null
+    const key = selectedKeys.value[countryBucket.value]
+    return key ? (aiReferralPartners.find((entry) => entry.key === key) ?? null) : null
   })
 
   function buildReferralUrl(query: string, placement: AffiliatePlacement): string | null {
