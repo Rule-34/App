@@ -229,27 +229,18 @@
         {{ t('posts.browseAllTaggedPosts', { tag: formattedTag }) }}
       </NuxtLink>
 
-      <template v-if="isNamedTagPage">
-        <a
-          v-if="aiChatHref"
-          :href="aiChatHref"
-          class="rounded-md px-2 py-1 text-sm ring-1 ring-base-0/20 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
-          data-testid="tag-landing-ai-chat"
-          rel="sponsored nofollow noopener"
-          target="_blank"
-          @click="trackAiChatClick"
-        >
-          {{ t('posts.chatWithTagAi', { tag: formattedTag }) }}
-        </a>
-
-        <span
-          v-else-if="!isPremium"
-          aria-hidden="true"
-          class="invisible rounded-md px-2 py-1 text-sm ring-1 ring-base-0/20 select-none"
-        >
-          {{ t('posts.chatWithTagAi', { tag: formattedTag }) }}
-        </span>
-      </template>
+      <a
+        v-if="isNamedTagPage && !isPremium"
+        :class="{ invisible: !aiChatHref }"
+        :href="aiChatHref ?? undefined"
+        class="rounded-md px-2 py-1 text-sm ring-1 ring-base-0/20 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
+        data-testid="tag-landing-ai-chat"
+        rel="sponsored nofollow noopener"
+        target="_blank"
+        @click="trackAiChatClick"
+      >
+        {{ t('posts.chatWithTagAi', { tag: formattedTag }) }}
+      </a>
 
       <NuxtLink
         :to="localePath(`/posts/${selectedBooru.domain}`)"
