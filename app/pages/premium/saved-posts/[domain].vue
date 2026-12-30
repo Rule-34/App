@@ -1,6 +1,8 @@
 <script lang="ts" setup>
   import { Bars3BottomRightIcon, EyeIcon, MagnifyingGlassIcon, PhotoIcon, StarIcon } from '@heroicons/vue/24/outline'
   import { ArrowPathIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/solid'
+  import type { AutoAnimateOptions } from '@formkit/auto-animate'
+  import { vAutoAnimate } from '@formkit/auto-animate/vue'
   import { useInfiniteQuery } from '@tanstack/vue-query'
   import type { QueryFunctionContext } from '@tanstack/vue-query'
   import { useWindowVirtualizer } from '@tanstack/vue-virtual'
@@ -463,12 +465,26 @@
     })
   })
 
+  const showPostsList = computed(() => !isPending.value && allRows.value.length > 0)
+
   const parentRef = ref<HTMLElement | null>(null)
   const parentOffsetRef = ref(0)
 
-  onMounted(() => {
+  function updateParentOffset() {
     parentOffsetRef.value = parentRef.value?.offsetTop ?? 0
-  })
+  }
+
+  onMounted(updateParentOffset)
+
+  watch(
+    showPostsList,
+    (isVisible) => {
+      if (isVisible) {
+        updateParentOffset()
+      }
+    },
+    { flush: 'post' }
+  )
 
   const rowVirtualizerOptions = computed(() => {
     return {
@@ -499,8 +515,20 @@
   const rowVirtualizer = useWindowVirtualizer(rowVirtualizerOptions)
 
   const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems())
+  const visibleVirtualRows = computed(() => (showPostsList.value ? virtualRows.value : []))
 
   const totalSize = computed(() => rowVirtualizer.value.getTotalSize())
+
+  const postsAutoAnimateOptions: Partial<AutoAnimateOptions> = {
+    duration: 200,
+    stagger: 55,
+    animations: { remain: false, remove: false },
+    onAnimationEnd: (el, action) => {
+      if (action === 'add' && el.isConnected) {
+        rowVirtualizer.value.measureElement(el)
+      }
+    }
+  }
 
   // Next page loader
   watchEffect(() => {
@@ -771,12 +799,10 @@
 
       <!-- Posts -->
       <div
-        v-else
+        v-show="showPostsList"
         ref="parentRef"
       >
         <!-- TODO: Previous pagination -->
-
-        <!-- TODO: Animate adding posts https://vuejs.org/guide/built-ins/transition-group.html#staggering-list-transitions -->
 
         <div
           :style="{
@@ -787,6 +813,7 @@
         >
           <!-- TODO: Fix SSR mismatches -->
           <ol
+            v-auto-animate="postsAutoAnimateOptions"
             :style="{
               position: 'absolute',
               top: 0,
@@ -794,10 +821,11 @@
               width: '100%',
               transform: virtualListTransform
             }"
+            data-testid="saved-posts-list"
             class="space-y-4"
           >
             <li
-              v-for="virtualRow in virtualRows"
+              v-for="virtualRow in visibleVirtualRows"
               :key="String(virtualRow.key)"
               :ref="measureElement"
               :data-index="virtualRow.index"

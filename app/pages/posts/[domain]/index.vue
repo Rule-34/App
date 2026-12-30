@@ -1,6 +1,8 @@
 <script lang="ts" setup>
   import { Bars3BottomRightIcon, EyeIcon, MagnifyingGlassIcon, StarIcon } from '@heroicons/vue/24/outline'
   import { ArrowPathIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/solid'
+  import type { AutoAnimateOptions } from '@formkit/auto-animate'
+  import { vAutoAnimate } from '@formkit/auto-animate/vue'
   import { useInfiniteQuery } from '@tanstack/vue-query'
   import type { QueryFunctionContext } from '@tanstack/vue-query'
   import { useWindowVirtualizer } from '@tanstack/vue-virtual'
@@ -609,15 +611,50 @@
     return `${selectedBooru.value.domain}-${trailingRowKind.value}`
   }
 
+  const showPostsList = computed(
+    () =>
+      !(isFree.value && isPremiumOnlyRequest.value) &&
+      !blockedSearchError.value &&
+      !isPending.value &&
+      allRows.value.length > 0
+  )
+
   const parentRef = ref<HTMLElement | null>(null)
   const parentOffsetRef = ref(0)
   const isClientVirtualizerReady = ref(false)
   const virtualItemEls = useTemplateRef<HTMLElement[]>('virtualItemEls')
+  let clientVirtualizerReadyTimer: ReturnType<typeof setTimeout> | null = null
+
+  function updateParentOffset() {
+    parentOffsetRef.value = parentRef.value?.offsetTop ?? 0
+  }
 
   onMounted(() => {
-    parentOffsetRef.value = parentRef.value?.offsetTop ?? 0
-    isClientVirtualizerReady.value = true
+    updateParentOffset()
+    // Let v-auto-animate finish its initial setTimeout(0) coordinate capture for SSR-rendered
+    // rows before switching to the client virtualizer so cold-loaded posts never re-animate.
+    clientVirtualizerReadyTimer = setTimeout(() => {
+      clientVirtualizerReadyTimer = null
+      isClientVirtualizerReady.value = true
+    }, 0)
   })
+
+  onBeforeUnmount(() => {
+    if (clientVirtualizerReadyTimer !== null) {
+      clearTimeout(clientVirtualizerReadyTimer)
+      clientVirtualizerReadyTimer = null
+    }
+  })
+
+  watch(
+    showPostsList,
+    (isVisible) => {
+      if (isVisible) {
+        updateParentOffset()
+      }
+    },
+    { flush: 'post' }
+  )
 
   const rowVirtualizerOptions = computed(() => {
     return {
@@ -722,6 +759,19 @@
       }
     })
   )
+
+  const visibleRenderRows = computed<RenderVirtualRow[]>(() => (showPostsList.value ? renderRows.value : []))
+
+  const postsAutoAnimateOptions: Partial<AutoAnimateOptions> = {
+    duration: 200,
+    stagger: 55,
+    animations: { remain: false, remove: false },
+    onAnimationEnd: (el, action) => {
+      if (action === 'add' && el.isConnected) {
+        rowVirtualizer.value.measureElement(el)
+      }
+    }
+  }
 
   function getPostRowKey(post: Pick<PostRow, 'domain' | 'id'>) {
     return `${post.domain}-${post.id}`
@@ -1124,12 +1174,10 @@
 
       <!-- Posts -->
       <div
-        v-else
+        v-show="showPostsList"
         ref="parentRef"
       >
         <!-- TODO: Previous pagination -->
-
-        <!-- TODO: Animate adding posts https://vuejs.org/guide/built-ins/transition-group.html#staggering-list-transitions -->
 
         <div
           :style="{
@@ -1139,6 +1187,7 @@
           }"
         >
           <ol
+            v-auto-animate="postsAutoAnimateOptions"
             :style="{
               position: 'absolute',
               top: 0,
@@ -1150,7 +1199,7 @@
             class="space-y-4"
           >
             <li
-              v-for="row in renderRows"
+              v-for="row in visibleRenderRows"
               :key="row.key"
               ref="virtualItemEls"
               :data-index="row.virtualRow.index"

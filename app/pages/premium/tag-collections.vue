@@ -213,7 +213,7 @@
     <section class="mx-2 mt-4 flex-auto">
       <ol
         ref="sortableElement"
-        v-auto-animate
+        v-auto-animate="{ stagger: 50, animations: { remain: false } }"
         class="space-y-4"
       >
         <li
