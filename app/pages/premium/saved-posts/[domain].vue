@@ -1,7 +1,6 @@
 <script lang="ts" setup>
   import { Bars3BottomRightIcon, EyeIcon, MagnifyingGlassIcon, PhotoIcon, StarIcon } from '@heroicons/vue/24/outline'
   import { ArrowPathIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/solid'
-  import type { AutoAnimateOptions } from '@formkit/auto-animate'
   import { vAutoAnimate } from '@formkit/auto-animate/vue'
   import { useInfiniteQuery } from '@tanstack/vue-query'
   import type { QueryFunctionContext } from '@tanstack/vue-query'
@@ -518,17 +517,6 @@
 
   const totalSize = computed(() => rowVirtualizer.value.getTotalSize())
 
-  const postsAutoAnimateOptions: Partial<AutoAnimateOptions> = {
-    duration: 200,
-    stagger: 55,
-    animations: { remain: false, remove: false },
-    onAnimationEnd: (el, action) => {
-      if (action === 'add' && el.isConnected) {
-        rowVirtualizer.value.measureElement(el)
-      }
-    }
-  }
-
   // Next page loader
   watchEffect(() => {
     // Only run on client
@@ -812,7 +800,7 @@
         >
           <!-- TODO: Fix SSR mismatches -->
           <ol
-            v-auto-animate="postsAutoAnimateOptions"
+            v-auto-animate="{ duration: 200, stagger: 55, animations: { remain: false, remove: false } }"
             :style="{
               position: 'absolute',
               top: 0,

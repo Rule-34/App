@@ -1,7 +1,6 @@
 <script lang="ts" setup>
   import { Bars3BottomRightIcon, EyeIcon, MagnifyingGlassIcon, StarIcon } from '@heroicons/vue/24/outline'
   import { ArrowPathIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/solid'
-  import type { AutoAnimateOptions } from '@formkit/auto-animate'
   import { vAutoAnimate } from '@formkit/auto-animate/vue'
   import { useInfiniteQuery } from '@tanstack/vue-query'
   import type { QueryFunctionContext } from '@tanstack/vue-query'
@@ -630,9 +629,9 @@
   }
 
   onMounted(() => {
-    // Let v-auto-animate finish its initial setTimeout(0) coordinate capture for SSR-rendered
-    // rows before switching to the client virtualizer so cold-loaded posts never re-animate.
-    // Update parentOffsetRef in the same tick so SSR rows keep a zero scrollMargin until switch.
+    // Defer the client virtualizer handoff by one tick so SSR-rendered rows do not re-animate
+    // on cold load. Update parentOffsetRef in the same tick so SSR rows keep a zero scrollMargin
+    // until the switch.
     clientVirtualizerReadyTimer = setTimeout(() => {
       clientVirtualizerReadyTimer = null
       updateParentOffset()
@@ -761,17 +760,6 @@
   )
 
   const visibleRenderRows = computed<RenderVirtualRow[]>(() => (showPostsList.value ? renderRows.value : []))
-
-  const postsAutoAnimateOptions: Partial<AutoAnimateOptions> = {
-    duration: 200,
-    stagger: 55,
-    animations: { remain: false, remove: false },
-    onAnimationEnd: (el, action) => {
-      if (action === 'add' && el.isConnected) {
-        rowVirtualizer.value.measureElement(el)
-      }
-    }
-  }
 
   function getPostRowKey(post: Pick<PostRow, 'domain' | 'id'>) {
     return `${post.domain}-${post.id}`
@@ -1187,7 +1175,7 @@
           }"
         >
           <ol
-            v-auto-animate="postsAutoAnimateOptions"
+            v-auto-animate="{ duration: 200, stagger: 55, animations: { remain: false, remove: false } }"
             :style="{
               position: 'absolute',
               top: 0,
