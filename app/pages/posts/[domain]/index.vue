@@ -443,16 +443,16 @@
   const noResultsAiReferral = computed(() => {
     const firstTag = selectedTags.value.find((tag) => {
       const trimmed = tag.name.trim()
-      return trimmed.length > 0 && !trimmed.startsWith('-')
+      return !trimmed.startsWith('-') && formatAiTagForQuery(trimmed).length > 0
     })
 
     if (!firstTag) {
       return null
     }
 
-    const trimmedTag = firstTag.name.trim()
-    const displayTag = formatAiTagForDisplay(trimmedTag)
-    const href = buildAiReferralUrl(formatAiTagForQuery(trimmedTag), 'no_results')
+    const query = formatAiTagForQuery(firstTag.name)
+    const displayTag = formatAiTagForDisplay(firstTag.name)
+    const href = buildAiReferralUrl(query, 'no_results')
 
     if (!displayTag || !href) {
       return null

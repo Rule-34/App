@@ -354,7 +354,7 @@ export function getActiveSponsoredPartners(
 }
 
 export function formatAiTagForQuery(tag: string): string {
-  return tag.replaceAll('_', ' ')
+  return tag.replaceAll('_', ' ').trim()
 }
 
 export function formatAiTagForDisplay(tag: string): string {
@@ -413,16 +413,28 @@ export function trackAffiliateClick(
 
 export function useChatWithAiReferral() {
   const countryBucket = useCountryBucket()
-  const selectedPartnerKey = useState<string | null>(
+  const selectedPartner = useState<{ bucket: CountryBucket; key: string | null }>(
     'chat-with-ai-referral-partner',
-    () => selectAiReferralPartner(countryBucket.value)?.key ?? null
+    () => ({
+      bucket: countryBucket.value,
+      key: selectAiReferralPartner(countryBucket.value)?.key ?? null
+    })
   )
+
+  watch(countryBucket, (nextBucket) => {
+    if (selectedPartner.value.bucket !== nextBucket) {
+      selectedPartner.value = {
+        bucket: nextBucket,
+        key: selectAiReferralPartner(nextBucket)?.key ?? null
+      }
+    }
+  })
 
   const partner = computed<AiReferralPartner | null>(() => {
     const eligible = getEligibleAiReferralPartners(countryBucket.value)
 
-    if (selectedPartnerKey.value) {
-      const matched = eligible.find((entry) => entry.key === selectedPartnerKey.value)
+    if (selectedPartner.value.key) {
+      const matched = eligible.find((entry) => entry.key === selectedPartner.value.key)
       if (matched) {
         return matched
       }

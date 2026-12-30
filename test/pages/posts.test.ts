@@ -2096,12 +2096,17 @@ describe('/', async () => {
       expect(problems).toEqual([])
     }, 45000)
 
-    it('omits the Chat with AI button in no-results when no search tag is selected', async () => {
+    it('omits the Chat with AI button in no-results when no search tag is selected or tag is blank underscores', async () => {
       const page = await createTrackedPage()
       const problems = collectConsoleProblems(page)
 
       await page.goto(url('/posts/safebooru.org?filter[score]=empty_no_tags_test'), { waitUntil: 'networkidle' })
+      await page.getByTestId('no-results-more-boorus').waitFor({ state: 'visible', timeout: 10000 })
+      expect(await page.getByTestId('no-results-chat-ai').count()).toBe(0)
 
+      await page.goto(url('/posts/safebooru.org?filter[score]=empty_no_tags_test&tags=___'), {
+        waitUntil: 'networkidle'
+      })
       await page.getByTestId('no-results-more-boorus').waitFor({ state: 'visible', timeout: 10000 })
       expect(await page.getByTestId('no-results-chat-ai').count()).toBe(0)
       expect(problems).toEqual([])

@@ -36,7 +36,9 @@
   })
 
   const normalizedTags = computed(() => {
-    return Array.from(new Set(tagCandidates.value)).filter((tag) => typeof tag === 'string' && tag.trim().length > 0)
+    return Array.from(new Set(tagCandidates.value)).filter(
+      (tag) => typeof tag === 'string' && formatAiTagForQuery(tag).length > 0
+    )
   })
 
   function buildTagReferralUrl(tag: string) {

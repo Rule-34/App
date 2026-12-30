@@ -113,6 +113,49 @@ describe('App pages', async () => {
       expect(problems).toEqual([])
     }, 30000)
 
+    it('resolves CF-IPCountry tier1 bucket on cold prerendered /other-sites and across prerendered entry pages', async () => {
+      const page = await createTrackedPage(undefined, { extraHTTPHeaders: { 'CF-IPCountry': 'US' } })
+      const problems = collectConsoleProblems(page)
+
+      await page.route('https://matomo.akbal.dev/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+      )
+      await page.context().route('https://crushon.ai/**', (route) => route.fulfill({ status: 200, body: 'ok' }))
+      await page.goto(url('/other-sites'), { waitUntil: 'networkidle' })
+
+      const partnerLink = page.getByTestId('sponsored-partners').getByRole('link', { name: 'crushon.ai' })
+      await partnerLink.waitFor({ state: 'visible', timeout: 10000 })
+
+      const popupPromise = page.waitForEvent('popup').catch(() => null)
+      await partnerLink.click()
+      const popup = await popupPromise
+      await popup?.close()
+
+      const matomoEvents = await page.evaluate(() => (window as unknown as { _paq?: unknown[][] })._paq ?? [])
+      expect(matomoEvents).toContainEqual(['trackEvent', 'Affiliate', 'Click', 'crushon:other_sites:tier1'])
+
+      // Also verify landing on another prerendered page (e.g. /legal) preserves tier1 on subsequent searches
+      const legalPage = await createTrackedPage(undefined, { extraHTTPHeaders: { 'CF-IPCountry': 'US' } })
+      await legalPage.route('https://matomo.akbal.dev/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+      )
+      await legalPage.context().route('https://crushon.ai/**', (route) => route.fulfill({ status: 200, body: 'ok' }))
+      await legalPage.goto(url('/legal'), { waitUntil: 'networkidle' })
+      await pushRoute(legalPage, '/posts/safebooru.org?tags=empty_test')
+
+      const chatLink = legalPage.getByTestId('no-results-chat-ai')
+      await chatLink.waitFor({ state: 'visible', timeout: 10000 })
+
+      const chatPopup = legalPage.waitForEvent('popup').catch(() => null)
+      await chatLink.click()
+      const opened = await chatPopup
+      await opened?.close()
+
+      const searchEvents = await legalPage.evaluate(() => (window as unknown as { _paq?: unknown[][] })._paq ?? [])
+      expect(searchEvents).toContainEqual(['trackEvent', 'Affiliate', 'Click', 'crushon:no_results:tier1'])
+      expect(problems).toEqual([])
+    }, 45000)
+
     it('preserves SSR CF-IPCountry tier1 bucket across navigation to /other-sites', async () => {
       const page = await createTrackedPage(undefined, { extraHTTPHeaders: { 'CF-IPCountry': 'US' } })
 

@@ -1,22 +1,41 @@
-export const TIER1_COUNTRY_CODES = ['US', 'GB', 'CA', 'AU', 'DE', 'NZ'] as const
+import { TIER1_COUNTRY_CODES, classifyCountryBucket, type CountryBucket } from '~~/config/country-bucket'
 
-const tier1CountryCodeSet: ReadonlySet<string> = new Set(TIER1_COUNTRY_CODES)
+export { TIER1_COUNTRY_CODES, classifyCountryBucket, type CountryBucket }
 
-export type CountryBucket = 'tier1' | 'row'
-
-export function classifyCountryBucket(countryCode?: string | null): CountryBucket {
-  const normalized = countryCode?.trim().toUpperCase()
-
-  return normalized && tier1CountryCodeSet.has(normalized) ? 'tier1' : 'row'
-}
+let pendingBucketRequest: Promise<void> | null = null
 
 export function useCountryBucket() {
-  return useState<CountryBucket>('country-bucket', () => {
-    if (import.meta.server) {
+  const isRuntimeServer = import.meta.server && !import.meta.prerender
+
+  const bucket = useState<CountryBucket>('country-bucket', () => {
+    if (isRuntimeServer) {
       const headers = useRequestHeaders(['cf-ipcountry'])
       return classifyCountryBucket(headers['cf-ipcountry'])
     }
 
     return 'row'
   })
+
+  const resolved = useState<boolean>('country-bucket-resolved', () => isRuntimeServer)
+
+  if (import.meta.client && !resolved.value && !pendingBucketRequest) {
+    pendingBucketRequest = new Promise<void>((resolve) => {
+      onNuxtReady(async () => {
+        try {
+          const response = await $fetch<{ bucket?: unknown }>('/api/country-bucket')
+          if (response.bucket === 'tier1' || response.bucket === 'row') {
+            bucket.value = response.bucket
+          }
+          resolved.value = true
+        } catch {
+          // Keep the default 'row' bucket if the first-party request fails.
+        } finally {
+          pendingBucketRequest = null
+          resolve()
+        }
+      })
+    })
+  }
+
+  return bucket
 }

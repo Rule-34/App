@@ -147,10 +147,13 @@ describe('SubID URL building and tag formatting', () => {
     )
   })
 
-  it('formats booru tags for query and display', () => {
+  it('formats booru tags for query and display and trims blank underscore-only tags', () => {
     expect(formatAiTagForQuery('hatsune_miku')).toBe('hatsune miku')
     expect(formatAiTagForDisplay('hatsune_miku')).toBe('Hatsune Miku')
     expect(formatAiTagForDisplay('2b_(nier:automata)')).toBe('2b (Nier:Automata)')
+    expect(formatAiTagForQuery('_')).toBe('')
+    expect(formatAiTagForQuery('___')).toBe('')
+    expect(formatAiTagForDisplay('___')).toBe('')
   })
 })
 
