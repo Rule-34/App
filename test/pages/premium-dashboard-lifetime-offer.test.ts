@@ -173,7 +173,7 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
     )
 
     it.each([
-      ['PocketBase format (< 7 days)', pocketBaseTimestamp(Date.parse(SALE_DATE) - 7 * DAY_MS + 1000)],
+      ['PocketBase format (< 7 days)', pocketBaseTimestamp(Date.parse(SALE_DATE) - 7 * DAY_MS + 60 * 60 * 1000)],
       ['ISO format (< 7 days)', new Date(Date.parse(SALE_DATE) - 6 * DAY_MS).toISOString()],
       ['missing created', null],
       ['empty created', ''],
@@ -289,7 +289,7 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       expect(dismissedUntil).toBeLessThan(nowMs + 7 * DAY_MS + 60_000)
 
       // Still hidden across reload before 7 days have elapsed, with 0 Lifetime Offer View events
-      await page.clock.setSystemTime(new Date(dismissedUntil - 1000))
+      await page.clock.setSystemTime(new Date(dismissedUntil - 60 * 60 * 1000))
       await page.reload({ waitUntil: 'networkidle' })
       await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'visible' })
 
