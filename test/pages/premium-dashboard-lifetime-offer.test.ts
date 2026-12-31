@@ -3,6 +3,7 @@ import { fetch, setup, url } from '@nuxt/test-utils'
 import {
   collectConsoleProblems,
   defaultSetupConfig,
+  pushRoute,
   seedLocalStorage,
   useTrackedPageFactory,
   type TrackedPage
@@ -177,7 +178,9 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       ['ISO format (< 7 days)', new Date(Date.parse(SALE_DATE) - 6 * DAY_MS).toISOString()],
       ['missing created', null],
       ['empty created', ''],
-      ['unparseable created', 'not-a-timestamp']
+      ['unparseable created', 'not-a-timestamp'],
+      ['zero string created', '0'],
+      ['impossible calendar date', '2026-02-30 12:00:00.000Z']
     ])(
       'hides the offer for %s',
       async (_label, created) => {
@@ -332,8 +335,51 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
 
       await page.getByTestId('lifetime-offer-dismiss').click()
       expect(await card.count()).toBe(0)
+
+      // In-memory dismissal survives SPA route navigation without re-showing or emitting a second view
+      const eventsBeforeTrip = await readMatomoEvents(page)
+      await pushRoute(page, '/premium')
+      await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'hidden' })
+      await pushRoute(page, '/premium/dashboard')
+      await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'visible' })
+
+      expect(await card.count()).toBe(0)
+      expect(await readMatomoEvents(page)).toEqual(eventsBeforeTrip)
       expect(problems).toEqual([])
     }, 45000)
+
+    it.each(['age', 'dismissal'] as const)(
+      'shows the offer on an open dashboard once the %s deadline passes',
+      async (mode) => {
+        const page = await createTrackedPage()
+        const problems = collectConsoleProblems(page)
+        const nowMs = Date.parse(SALE_DATE)
+        const deadline = nowMs + 60_000
+
+        await openDashboard(page, {
+          date: SALE_DATE,
+          storage: mode === 'dismissal' ? { [DISMISSED_UNTIL_KEY]: String(deadline) } : undefined,
+          user: {
+            created:
+              mode === 'age' ? new Date(deadline - 7 * DAY_MS).toISOString() : pocketBaseTimestamp(nowMs - 14 * DAY_MS),
+            subscription_expires_at: new Date(nowMs + 30 * DAY_MS).toISOString(),
+            billing_source: 'stripe_llc'
+          }
+        })
+
+        const card = page.getByTestId('lifetime-offer-card')
+        expect(await card.count()).toBe(0)
+        expect(await readMatomoEvents(page)).toEqual([])
+
+        await page.clock.runFor(65_000)
+        await card.waitFor({ state: 'visible' })
+        await expect
+          .poll(() => readMatomoEvents(page))
+          .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
+        expect(problems).toEqual([])
+      },
+      45000
+    )
   })
 
   describe('pricing, checkout link and Matomo events', () => {

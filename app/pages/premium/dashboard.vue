@@ -9,14 +9,16 @@
     TrashIcon,
     TagIcon
   } from '@heroicons/vue/24/solid'
-  import { useStorage, type Serializer } from '@vueuse/core'
+  import { useEventListener, useStorage, type Serializer } from '@vueuse/core'
   import { getStorage } from '~/composables/premiumSignIn'
   import { Platform, PLATFORM_URLS, resolvePurchasePlatform } from '~/types/enums/Platform'
   import { project } from '~~/config/project'
 
   const LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS = 7 * 24 * 60 * 60 * 1000
   const LIFETIME_OFFER_DISMISS_MS = 7 * 24 * 60 * 60 * 1000
+  const LIFETIME_OFFER_MAX_TIMEOUT_MS = 24 * 60 * 60 * 1000
   const LIFETIME_OFFER_DISMISSED_KEY = 'premium-lifetime-offer-dismissed-until'
+  const TIMESTAMP_RE = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](\d{2}):(\d{2}))$/
 
   const dismissedUntilSerializer: Serializer<number | null> = {
     read(raw) {
@@ -31,8 +33,35 @@
   function parseTimestamp(value: string | null | undefined): number | null {
     if (!value) return null
 
-    const normalized = value.trim().replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/, '$1T$2')
-    const parsed = Date.parse(normalized)
+    const trimmed = value.trim()
+    const match = TIMESTAMP_RE.exec(trimmed)
+    if (!match) return null
+
+    const year = Number(match[1])
+    const month = Number(match[2])
+    const day = Number(match[3])
+    const hour = Number(match[4])
+    const minute = Number(match[5])
+    const second = Number(match[6])
+
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) {
+      return null
+    }
+
+    if (match[7] !== undefined && (Number(match[7]) > 23 || Number(match[8]) > 59)) {
+      return null
+    }
+
+    const calendarDate = new Date(Date.UTC(year, month - 1, day))
+    if (
+      calendarDate.getUTCFullYear() !== year ||
+      calendarDate.getUTCMonth() !== month - 1 ||
+      calendarDate.getUTCDate() !== day
+    ) {
+      return null
+    }
+
+    const parsed = Date.parse(trimmed.replace(' ', 'T'))
     return Number.isFinite(parsed) ? parsed : null
   }
 
@@ -63,23 +92,33 @@
     return `https://discord.com/oauth2/authorize?${params.toString()}`
   })
 
+  const dismissedUntilMemory = useState<number | null>(LIFETIME_OFFER_DISMISSED_KEY, () => null)
   const storage = getStorage('localStorage')
-  const lifetimeOfferDismissedUntil = storage
+  const storedDismissedUntil = storage
     ? useStorage<number | null>(LIFETIME_OFFER_DISMISSED_KEY, null, storage, {
         writeDefaults: false,
         flush: 'sync',
         serializer: dismissedUntilSerializer,
         onError: () => {}
       })
-    : ref<number | null>(null)
+    : null
 
-  const isInitialLogin = computed(() => Boolean(route.query.initialLogin))
-  const isAccountOldEnough = computed(() => {
-    const createdAt = parseTimestamp(created.value)
-    return createdAt !== null && Date.now() - createdAt >= LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS
+  const lifetimeOfferDismissedUntil = computed(() => {
+    const stored = storedDismissedUntil?.value ?? null
+    const memory = dismissedUntilMemory.value
+    if (stored === null) return memory
+    if (memory === null) return stored
+    return Math.max(stored, memory)
   })
+
+  const now = ref(Date.now())
+  const isInitialLogin = computed(() => Boolean(route.query.initialLogin))
+  const createdAt = computed(() => parseTimestamp(created.value))
+  const isAccountOldEnough = computed(
+    () => createdAt.value !== null && now.value - createdAt.value >= LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS
+  )
   const isLifetimeOfferDismissed = computed(
-    () => lifetimeOfferDismissedUntil.value !== null && Date.now() < lifetimeOfferDismissedUntil.value
+    () => lifetimeOfferDismissedUntil.value !== null && now.value < lifetimeOfferDismissedUntil.value
   )
   const showLifetimeOffer = computed(
     () =>
@@ -90,8 +129,47 @@
       !isLifetimeOfferDismissed.value
   )
 
+  const nextLifetimeOfferDeadline = computed(() => {
+    if (!isPremium.value || isLifetime.value || isInitialLogin.value || createdAt.value === null) {
+      return null
+    }
+
+    const deadline = Math.max(
+      createdAt.value + LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS,
+      lifetimeOfferDismissedUntil.value ?? 0
+    )
+    return deadline > now.value ? deadline : null
+  })
+
+  if (import.meta.client) {
+    const refreshNow = () => {
+      now.value = Date.now()
+    }
+
+    useEventListener(document, 'visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshNow()
+    })
+    useEventListener(window, 'focus', refreshNow)
+
+    watchEffect((onCleanup) => {
+      const deadline = nextLifetimeOfferDeadline.value
+      const current = now.value
+      if (deadline === null) return
+
+      const delay = Math.min(Math.max(deadline - current, 1), LIFETIME_OFFER_MAX_TIMEOUT_MS)
+      const timer = setTimeout(refreshNow, delay)
+      onCleanup(() => clearTimeout(timer))
+    })
+  }
+
   function dismissLifetimeOffer() {
-    lifetimeOfferDismissedUntil.value = Date.now() + LIFETIME_OFFER_DISMISS_MS
+    const current = Date.now()
+    now.value = current
+    const until = current + LIFETIME_OFFER_DISMISS_MS
+    dismissedUntilMemory.value = until
+    if (storedDismissedUntil) {
+      storedDismissedUntil.value = until
+    }
   }
 
   const links = computed(() => [
