@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import imgproxyProvider from '../../app/assets/js/nuxt-image/imgproxy.provider'
+import { project } from '../../config/project'
 
 function decodeImgproxySource(url: string) {
   const parsedUrl = URL.parse(url)
@@ -19,45 +20,57 @@ function decodeImgproxySource(url: string) {
 }
 
 describe('imgproxy provider', () => {
-  const providerOptions = {
-    baseUrl: 'https://imgproxy2.r34.app',
-    internalProxyUrl: 'http://nginx-proxy/proxy?url=',
-    mediaProxyUrls: ['https://cors-proxy2.rule34.workers.dev/', 'https://cors-proxy.refinedsoftware00.workers.dev/'],
+  const defaultProviderOptions = {
+    ...project.imgproxy,
     modifiers: {
       format: 'webp',
       width: 320
     }
   }
 
-  it('routes Gelbooru media through the configured outbound media proxies before imgproxy fetches it', () => {
-    const sourceUrl = 'https://img2.gelbooru.com/images/fb/59/fb593a551b9f89548b9a4b47f4c3bac4.png'
+  const rollbackProviderOptions = {
+    ...defaultProviderOptions,
+    mediaProxyUrls: ['https://proxy-one.example.test/', 'https://proxy-two.example.test/']
+  }
 
-    const image = imgproxyProvider().getImage(sourceUrl, providerOptions)
+  it('routes Gelbooru media through internalProxyUrl by default with project.imgproxy config', () => {
+    const sourceUrl = 'https://img4.gelbooru.com/images/fb/59/fb593a551b9f89548b9a4b47f4c3bac4.png'
 
-    expect(decodeImgproxySource(image.url)).toBe(
-      'https://cors-proxy2.rule34.workers.dev/?q=https%3A%2F%2Fimg2.gelbooru.com%2Fimages%2Ffb%2F59%2Ffb593a551b9f89548b9a4b47f4c3bac4.png'
-    )
+    const image = imgproxyProvider().getImage(sourceUrl, defaultProviderOptions)
+    const decodedSource = decodeImgproxySource(image.url)
+
+    expect(project.imgproxy.mediaProxyUrls).toEqual([])
+    expect(decodedSource).toBe(`${project.imgproxy.internalProxyUrl}${sourceUrl}`)
+    expect(decodedSource).not.toContain('workers.dev')
   })
 
-  it('keeps non-Gelbooru media on the internal nginx proxy', () => {
+  it('keeps non-Gelbooru media on internalProxyUrl', () => {
     const sourceUrl = 'https://api-cdn.rule34.xxx/images/1234/example.png'
 
-    const image = imgproxyProvider().getImage(sourceUrl, providerOptions)
+    const defaultImage = imgproxyProvider().getImage(sourceUrl, defaultProviderOptions)
+    const rollbackImage = imgproxyProvider().getImage(sourceUrl, rollbackProviderOptions)
 
-    expect(decodeImgproxySource(image.url)).toBe(
-      'http://nginx-proxy/proxy?url=https://api-cdn.rule34.xxx/images/1234/example.png'
-    )
+    expect(decodeImgproxySource(defaultImage.url)).toBe(`${project.imgproxy.internalProxyUrl}${sourceUrl}`)
+    expect(decodeImgproxySource(rollbackImage.url)).toBe(`${project.imgproxy.internalProxyUrl}${sourceUrl}`)
   })
 
-  it('chooses the same outbound media proxy for the same source URL', () => {
-    const sourceUrl = 'https://img2.gelbooru.com/images/aa/bb/example.png'
+  it('deterministically routes Gelbooru media through mediaProxyUrls when explicitly configured for rollback', () => {
+    const firstSourceUrl = 'https://img2.gelbooru.com/images/fb/59/fb593a551b9f89548b9a4b47f4c3bac4.png'
+    const secondSourceUrl = 'https://img2.gelbooru.com/images/aa/bb/example.png'
 
-    const firstImage = imgproxyProvider().getImage(sourceUrl, providerOptions)
-    const secondImage = imgproxyProvider().getImage(sourceUrl, providerOptions)
+    const firstImage = imgproxyProvider().getImage(firstSourceUrl, rollbackProviderOptions)
+    const firstImageRepeat = imgproxyProvider().getImage(firstSourceUrl, rollbackProviderOptions)
+    const secondImage = imgproxyProvider().getImage(secondSourceUrl, rollbackProviderOptions)
+    const secondImageRepeat = imgproxyProvider().getImage(secondSourceUrl, rollbackProviderOptions)
 
-    expect(decodeImgproxySource(secondImage.url)).toBe(decodeImgproxySource(firstImage.url))
     expect(decodeImgproxySource(firstImage.url)).toBe(
-      'https://cors-proxy.refinedsoftware00.workers.dev/?q=https%3A%2F%2Fimg2.gelbooru.com%2Fimages%2Faa%2Fbb%2Fexample.png'
+      'https://proxy-one.example.test/?q=https%3A%2F%2Fimg2.gelbooru.com%2Fimages%2Ffb%2F59%2Ffb593a551b9f89548b9a4b47f4c3bac4.png'
     )
+    expect(decodeImgproxySource(firstImageRepeat.url)).toBe(decodeImgproxySource(firstImage.url))
+
+    expect(decodeImgproxySource(secondImage.url)).toBe(
+      'https://proxy-two.example.test/?q=https%3A%2F%2Fimg2.gelbooru.com%2Fimages%2Faa%2Fbb%2Fexample.png'
+    )
+    expect(decodeImgproxySource(secondImageRepeat.url)).toBe(decodeImgproxySource(secondImage.url))
   })
 })
