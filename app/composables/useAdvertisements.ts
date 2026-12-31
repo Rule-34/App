@@ -31,7 +31,7 @@ export const popunderProviders = [
     key: 'hilltop',
     label: 'HilltopAds',
     id: 'https://yellowishgather.com/c.D/9v6/bW2/5aleSRW/Qj9SNojrA/zWMxTuk_zvNoiJ0S2kMgDBMux_OXTCMU3Z',
-    weight: 0.65
+    weight: 0.72
   },
   /**
    * Clickadu
@@ -42,7 +42,7 @@ export const popunderProviders = [
     key: 'clickadu',
     label: 'Clickadu',
     id: '/js/popunder2.js?v=10',
-    weight: 0.1
+    weight: 0.03
   },
   /**
    * AdMaven
