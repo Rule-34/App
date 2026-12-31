@@ -6,6 +6,7 @@ export default function () {
   const subscription_expires_at = useState<string | null>('pocketbase-subscription_expires_at', () => null)
   const billing_source = useState<string | null>('pocketbase-billing_source', () => null)
   const email_status = useState<string | null>('pocketbase-email_status', () => null)
+  const created = useState<string | null>('pocketbase-created', () => null)
 
   const authModel = $pocketBase.authStore.model
 
@@ -16,6 +17,7 @@ export default function () {
     subscription_expires_at.value = authModel.subscription_expires_at
     billing_source.value = authModel.billing_source || null
     email_status.value = authModel.email_status || null
+    created.value = typeof authModel.created === 'string' && authModel.created ? authModel.created : null
   }
 
   return {
@@ -23,6 +25,7 @@ export default function () {
     license,
     subscription_expires_at,
     billing_source,
-    email_status
+    email_status,
+    created
   }
 }

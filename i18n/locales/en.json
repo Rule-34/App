@@ -228,7 +228,8 @@
           "benefitNoRenewals": "No more renewals",
           "benefitSameAccount": "Same account, all your saved posts stay",
           "cta": "Get Lifetime for {price}",
-          "autoCancelNote": "We end your current card plan for you."
+          "autoCancelNote": "We end your current card plan for you.",
+          "dismiss": "Dismiss Lifetime offer"
         }
       },
       "tagCollectionsPage": {

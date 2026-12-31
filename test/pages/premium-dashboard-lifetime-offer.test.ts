@@ -1,16 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { setup, url } from '@nuxt/test-utils'
-import { collectConsoleProblems, defaultSetupConfig, useTrackedPageFactory, type TrackedPage } from '../helper'
-import { addPocketBaseAuthCookie, createPocketBaseMockState, mockPocketBase } from '../pocketbase-mock'
+import { fetch, setup, url } from '@nuxt/test-utils'
+import {
+  collectConsoleProblems,
+  defaultSetupConfig,
+  seedLocalStorage,
+  useTrackedPageFactory,
+  type TrackedPage
+} from '../helper'
+import {
+  addPocketBaseAuthCookie,
+  createPocketBaseMockState,
+  mockPocketBase,
+  validPocketbaseToken
+} from '../pocketbase-mock'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const SALE_DATE = '2026-12-28T12:00:00Z'
 const FULL_PRICE_DATE = '2026-12-10T12:00:00Z'
 const LIFETIME_CHECKOUT = 'https://refinedsoft.sell.app/product/premium-lifetime'
+const DISMISSED_UNTIL_KEY = 'premium-lifetime-offer-dismissed-until'
+
+function pocketBaseTimestamp(ms: number) {
+  return new Date(ms).toISOString().replace('T', ' ')
+}
 
 type DashboardUser = {
   email?: string
   username?: string
+  created?: string | null
   subscription_expires_at: string
   billing_source?: string | null
 }
@@ -22,12 +39,17 @@ async function openDashboard(
     user: DashboardUser
     path?: string
     viewport?: { width: number; height: number }
+    storage?: Record<string, string>
   }
 ) {
-  const { date, user, path = '/premium/dashboard', viewport } = options
+  const { date, user, path = '/premium/dashboard', viewport, storage } = options
 
   if (viewport) {
     await page.setViewportSize(viewport)
+  }
+
+  if (storage) {
+    await seedLocalStorage(page, storage)
   }
 
   await page.route('https://matomo.akbal.dev/**', (route) =>
@@ -41,7 +63,7 @@ async function openDashboard(
 
   await page.clock.install({ time: new Date(date) })
 
-  const record = {
+  const record: Record<string, unknown> = {
     id: 'test-member-1',
     collectionName: 'users',
     verified: true,
@@ -51,12 +73,16 @@ async function openDashboard(
     billing_source: user.billing_source ?? null
   }
 
+  if (user.created !== null) {
+    record.created = user.created ?? pocketBaseTimestamp(Date.parse(date) - 8 * DAY_MS)
+  }
+
   const pocketBase = createPocketBaseMockState({ authRecord: record })
   await mockPocketBase(page, pocketBase)
   await addPocketBaseAuthCookie(page, url('/'), record)
 
   await page.goto(url(path), { waitUntil: 'networkidle' })
-  await page.getByText(record.email, { exact: true }).waitFor({ state: 'visible' })
+  await page.getByText(record.email as string, { exact: true }).waitFor({ state: 'visible' })
 }
 
 async function readMatomoEvents(page: TrackedPage) {
@@ -145,6 +171,169 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       },
       45000
     )
+
+    it.each([
+      ['PocketBase format (< 7 days)', pocketBaseTimestamp(Date.parse(SALE_DATE) - 7 * DAY_MS + 1000)],
+      ['ISO format (< 7 days)', new Date(Date.parse(SALE_DATE) - 6 * DAY_MS).toISOString()],
+      ['missing created', null],
+      ['empty created', ''],
+      ['unparseable created', 'not-a-timestamp']
+    ])(
+      'hides the offer for %s',
+      async (_label, created) => {
+        const page = await createTrackedPage()
+        const problems = collectConsoleProblems(page)
+
+        await openDashboard(page, {
+          date: SALE_DATE,
+          user: {
+            created,
+            subscription_expires_at: new Date(Date.parse(SALE_DATE) + 30 * DAY_MS).toISOString(),
+            billing_source: 'stripe_llc'
+          }
+        })
+
+        expect(await page.getByTestId('lifetime-offer-card').count()).toBe(0)
+        expect(await readMatomoEvents(page)).toEqual([])
+        expect(problems).toEqual([])
+      },
+      45000
+    )
+
+    it.each([
+      ['PocketBase format (exact 7 days)', pocketBaseTimestamp(Date.parse(SALE_DATE) - 7 * DAY_MS)],
+      ['ISO format (>= 7 days)', new Date(Date.parse(SALE_DATE) - 10 * DAY_MS).toISOString()]
+    ])(
+      'shows the offer for %s',
+      async (_label, created) => {
+        const page = await createTrackedPage()
+        const problems = collectConsoleProblems(page)
+
+        await openDashboard(page, {
+          date: SALE_DATE,
+          user: {
+            created,
+            subscription_expires_at: new Date(Date.parse(SALE_DATE) + 30 * DAY_MS).toISOString(),
+            billing_source: 'stripe_llc'
+          }
+        })
+
+        await page.getByTestId('lifetime-offer-card').waitFor({ state: 'visible' })
+        expect(problems).toEqual([])
+      },
+      45000
+    )
+
+    it('never serializes created or renders the offer card in SSR HTML', async () => {
+      const created = '2026-12-01 08:15:30.456Z'
+      const authCookie = encodeURIComponent(
+        JSON.stringify({
+          token: validPocketbaseToken,
+          model: {
+            id: 'ssr-member',
+            email: 'ssr-member@example.test',
+            username: 'SHOP2-SSR-1',
+            created,
+            subscription_expires_at: new Date(Date.parse(SALE_DATE) + 30 * DAY_MS).toISOString()
+          }
+        })
+      )
+
+      const html = await fetch('/premium/dashboard', { headers: { cookie: `pb_auth=${authCookie}` } }).then((res) =>
+        res.text()
+      )
+
+      expect(html).not.toContain(created)
+      expect(html).not.toContain('lifetime-offer-card')
+    })
+  })
+
+  describe('dismissal', () => {
+    it('hides on dismiss, persists across reloads for 7 days with 0 views, and returns after 7 days', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      const nowMs = Date.parse(SALE_DATE)
+
+      await openDashboard(page, {
+        date: SALE_DATE,
+        user: {
+          created: pocketBaseTimestamp(nowMs - 14 * DAY_MS),
+          subscription_expires_at: new Date(nowMs + 30 * DAY_MS).toISOString(),
+          billing_source: 'stripe_llc'
+        }
+      })
+
+      const card = page.getByTestId('lifetime-offer-card')
+      await card.waitFor({ state: 'visible' })
+
+      const dismissButton = page.getByTestId('lifetime-offer-dismiss')
+      expect(await dismissButton.getAttribute('type')).toBe('button')
+      expect(await dismissButton.getAttribute('aria-label')).toBe('Dismiss Lifetime offer')
+
+      await expect
+        .poll(() => readMatomoEvents(page))
+        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
+
+      await dismissButton.focus()
+      await page.keyboard.press('Enter')
+
+      expect(await card.count()).toBe(0)
+
+      const storedUntil = await page.evaluate((key) => {
+        // eslint-disable-next-line no-restricted-properties -- Playwright page evaluation inspects persisted storage
+        return window.localStorage.getItem(key)
+      }, DISMISSED_UNTIL_KEY)
+      const dismissedUntil = Number(storedUntil)
+      expect(Number.isFinite(dismissedUntil)).toBe(true)
+      expect(dismissedUntil).toBeGreaterThanOrEqual(nowMs + 7 * DAY_MS)
+      expect(dismissedUntil).toBeLessThan(nowMs + 7 * DAY_MS + 60_000)
+
+      // Still hidden across reload before 7 days have elapsed, with 0 Lifetime Offer View events
+      await page.clock.setSystemTime(new Date(dismissedUntil - 1000))
+      await page.reload({ waitUntil: 'networkidle' })
+      await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'visible' })
+
+      expect(await card.count()).toBe(0)
+      expect(await readMatomoEvents(page)).toEqual([])
+
+      // Shows again once 7 days have passed
+      await page.clock.setSystemTime(new Date(dismissedUntil))
+      await page.reload({ waitUntil: 'networkidle' })
+      await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'visible' })
+
+      await card.waitFor({ state: 'visible' })
+      await expect
+        .poll(() => readMatomoEvents(page))
+        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'full-price']])
+      expect(problems).toEqual([])
+    }, 60000)
+
+    it('recovers gracefully from corrupted storage and falls back in memory when storage writes fail', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+
+      await openDashboard(page, {
+        date: FULL_PRICE_DATE,
+        storage: { [DISMISSED_UNTIL_KEY]: '{corrupted' },
+        user: {
+          subscription_expires_at: new Date(Date.parse(FULL_PRICE_DATE) + 30 * DAY_MS).toISOString(),
+          billing_source: 'stripe_llc'
+        }
+      })
+
+      const card = page.getByTestId('lifetime-offer-card')
+      await card.waitFor({ state: 'visible' })
+
+      await page.evaluate(() => {
+        Storage.prototype.setItem = () => {
+          throw new DOMException('Quota exceeded', 'QuotaExceededError')
+        }
+      })
+
+      await page.getByTestId('lifetime-offer-dismiss').click()
+      expect(await card.count()).toBe(0)
+      expect(problems).toEqual([])
+    }, 45000)
   })
 
   describe('pricing, checkout link and Matomo events', () => {
@@ -315,11 +504,11 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
 
   describe('localization and responsive fit', () => {
     it.each([
-      ['de', '/de/premium/dashboard', 'Neujahrsangebot bis 3. Januar', '139,99 €'],
-      ['ru', '/ru/premium/dashboard', 'Новогодняя распродажа до 3 января', '€139,99']
+      ['de', '/de/premium/dashboard', 'Neujahrsangebot bis 3. Januar', '139,99 €', 'Lebenslang-Angebot ausblenden'],
+      ['ru', '/ru/premium/dashboard', 'Новогодняя распродажа до 3 января', '€139,99', 'Скрыть пожизненное предложение']
     ])(
-      'renders localized copy without horizontal overflow at 320px for %s',
-      async (_code, path, saleText, price) => {
+      'renders localized copy and non-overlapping dismiss button without horizontal overflow at 320px for %s',
+      async (_code, path, saleText, price, dismissLabel) => {
         const page = await createTrackedPage(undefined, { timezoneId: 'UTC' })
 
         await openDashboard(page, {
@@ -335,12 +524,39 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
         await page.getByTestId('lifetime-offer-card').waitFor({ state: 'visible' })
         expect(await page.getByTestId('lifetime-offer-sale-until').innerText()).toBe(saleText)
         expect(await page.getByTestId('lifetime-offer-price').innerText()).toBe(price)
+        expect(await page.getByTestId('lifetime-offer-dismiss').getAttribute('aria-label')).toBe(dismissLabel)
 
-        const overflow = await page.evaluate(() => ({
-          scrollWidth: document.documentElement.scrollWidth,
-          clientWidth: document.documentElement.clientWidth
-        }))
-        expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth)
+        const layout = await page.evaluate(() => {
+          const card = document.querySelector('[data-testid="lifetime-offer-card"]')?.getBoundingClientRect()
+          const button = document.querySelector('[data-testid="lifetime-offer-dismiss"]')?.getBoundingClientRect()
+          const badge = document.querySelector('[data-testid="lifetime-offer-badge"]')?.getBoundingClientRect()
+          const heading = document.querySelector('#lifetime-offer-heading')?.getBoundingClientRect()
+          const overlaps = (a: DOMRect, b: DOMRect) =>
+            a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
+            buttonWidth: button?.width ?? 0,
+            buttonHeight: button?.height ?? 0,
+            insideCard: Boolean(
+              card &&
+              button &&
+              button.left >= card.left &&
+              button.right <= card.right &&
+              button.top >= card.top &&
+              button.bottom <= card.bottom
+            ),
+            overlapsBadge: Boolean(button && badge && overlaps(button, badge)),
+            overlapsHeading: Boolean(button && heading && overlaps(button, heading))
+          }
+        })
+        expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
+        expect(layout.buttonWidth).toBeGreaterThanOrEqual(44)
+        expect(layout.buttonHeight).toBeGreaterThanOrEqual(44)
+        expect(layout.insideCard).toBe(true)
+        expect(layout.overlapsBadge).toBe(false)
+        expect(layout.overlapsHeading).toBe(false)
       },
       45000
     )

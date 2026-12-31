@@ -1,10 +1,14 @@
 <script lang="ts" setup>
-  import { CheckIcon } from '@heroicons/vue/20/solid'
+  import { CheckIcon, XMarkIcon } from '@heroicons/vue/20/solid'
   import { getSaleEnd } from '~/composables/useActivePromotion'
 
   const props = defineProps<{
     email: string | null
     canAutoCancelPlan: boolean
+  }>()
+
+  const emit = defineEmits<{
+    dismiss: []
   }>()
 
   const { activePromotion, checkoutUrl, planPricing } = useActivePromotion()
@@ -106,24 +110,39 @@
       ∞
     </span>
 
-    <div class="relative">
-      <span
-        v-if="activeSale"
-        class="inline-block rounded-full bg-primary-500 px-2.5 py-0.5 text-xs leading-[18px] font-extrabold text-base-1000"
-        data-testid="lifetime-offer-badge"
-      >
-        {{ t('promotions.percentOff', { percent: activeSale.discountPercent }) }}
-      </span>
+    <button
+      :aria-label="t('pages.premium.dashboard.lifetimeOffer.dismiss')"
+      class="absolute top-2.5 right-2.5 z-10 inline-flex h-11 w-11 items-center justify-center rounded-lg text-base-content-highlight/80 transition-colors hover:bg-base-0/10 hover:text-base-0 focus-visible:focus-outline-util sm:top-3 sm:right-3"
+      data-testid="lifetime-offer-dismiss"
+      type="button"
+      @click="emit('dismiss')"
+    >
+      <XMarkIcon
+        aria-hidden="true"
+        class="h-5 w-5"
+      />
+    </button>
 
-      <h2
-        id="lifetime-offer-heading"
-        :class="activeSale ? 'mt-2' : ''"
-        class="text-[22px] leading-7 font-extrabold tracking-tight text-base-0"
-      >
-        {{ t('pages.premium.dashboard.lifetimeOffer.headlineStart') }}
-        <br class="sm:hidden" />
-        {{ t('pages.premium.dashboard.lifetimeOffer.headlineEnd') }}
-      </h2>
+    <div class="relative">
+      <div class="pr-11">
+        <span
+          v-if="activeSale"
+          class="inline-block rounded-full bg-primary-500 px-2.5 py-0.5 text-xs leading-[18px] font-extrabold text-base-1000"
+          data-testid="lifetime-offer-badge"
+        >
+          {{ t('promotions.percentOff', { percent: activeSale.discountPercent }) }}
+        </span>
+
+        <h2
+          id="lifetime-offer-heading"
+          :class="activeSale ? 'mt-2' : ''"
+          class="text-[22px] leading-7 font-extrabold tracking-tight text-base-0"
+        >
+          {{ t('pages.premium.dashboard.lifetimeOffer.headlineStart') }}
+          <br class="sm:hidden" />
+          {{ t('pages.premium.dashboard.lifetimeOffer.headlineEnd') }}
+        </h2>
+      </div>
 
       <p class="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span

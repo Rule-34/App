@@ -228,7 +228,8 @@
           "benefitNoRenewals": "无需再次续费",
           "benefitSameAccount": "沿用同一账号，已保存的帖子全部保留",
           "cta": "以 {price} 获取终身版",
-          "autoCancelNote": "我们会为你取消当前的银行卡订阅。"
+          "autoCancelNote": "我们会为你取消当前的银行卡订阅。",
+          "dismiss": "关闭终身版优惠"
         }
       },
       "tagCollectionsPage": {

@@ -228,7 +228,8 @@
           "benefitNoRenewals": "Plus aucun renouvellement",
           "benefitSameAccount": "Même compte, tous vos posts sauvegardés restent",
           "cta": "Passer à vie pour {price}",
-          "autoCancelNote": "Nous mettons fin à votre abonnement par carte pour vous."
+          "autoCancelNote": "Nous mettons fin à votre abonnement par carte pour vous.",
+          "dismiss": "Masquer l’offre à vie"
         }
       },
       "tagCollectionsPage": {

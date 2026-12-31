@@ -228,7 +228,8 @@
           "benefitNoRenewals": "Nessun altro rinnovo",
           "benefitSameAccount": "Stesso account, tutti i tuoi post salvati restano",
           "cta": "Ottieni A vita per {price}",
-          "autoCancelNote": "Terminiamo noi il tuo piano attuale su carta."
+          "autoCancelNote": "Terminiamo noi il tuo piano attuale su carta.",
+          "dismiss": "Nascondi offerta A vita"
         }
       },
       "tagCollectionsPage": {

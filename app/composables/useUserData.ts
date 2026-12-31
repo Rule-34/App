@@ -2,7 +2,7 @@ const LIFETIME_THRESHOLD_MS = 400 * 24 * 60 * 60 * 1000
 
 export default function () {
   const { $pocketBase } = useNuxtApp()
-  const { subscription_expires_at, license, email, billing_source, email_status } = usePocketbase()
+  const { subscription_expires_at, license, email, billing_source, email_status, created } = usePocketbase()
   const hydrated = useAuthHydrated()
 
   const hasPremiumAccess = computed(
@@ -64,6 +64,8 @@ export default function () {
 
     billingSource: computed(() => ($pocketBase.authStore.isValid ? billing_source.value : null)),
 
-    emailStatus: computed(() => ($pocketBase.authStore.isValid ? email_status.value : null))
+    emailStatus: computed(() => ($pocketBase.authStore.isValid ? email_status.value : null)),
+
+    created: computed(() => ($pocketBase.authStore.isValid ? created.value : null))
   }
 }

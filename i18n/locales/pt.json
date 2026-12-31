@@ -228,7 +228,8 @@
           "benefitNoRenewals": "Sem mais renovações",
           "benefitSameAccount": "Mesma conta, todos os seus posts salvos continuam lá",
           "cta": "Obter Vitalício por {price}",
-          "autoCancelNote": "Cancelamos seu plano atual no cartão para você."
+          "autoCancelNote": "Cancelamos seu plano atual no cartão para você.",
+          "dismiss": "Ocultar oferta Vitalício"
         }
       },
       "tagCollectionsPage": {

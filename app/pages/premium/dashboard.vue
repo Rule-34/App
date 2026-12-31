@@ -9,8 +9,32 @@
     TrashIcon,
     TagIcon
   } from '@heroicons/vue/24/solid'
+  import { useStorage, type Serializer } from '@vueuse/core'
+  import { getStorage } from '~/composables/premiumSignIn'
   import { Platform, PLATFORM_URLS, resolvePurchasePlatform } from '~/types/enums/Platform'
   import { project } from '~~/config/project'
+
+  const LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS = 7 * 24 * 60 * 60 * 1000
+  const LIFETIME_OFFER_DISMISS_MS = 7 * 24 * 60 * 60 * 1000
+  const LIFETIME_OFFER_DISMISSED_KEY = 'premium-lifetime-offer-dismissed-until'
+
+  const dismissedUntilSerializer: Serializer<number | null> = {
+    read(raw) {
+      const parsed = Number(raw)
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+    },
+    write(value) {
+      return value === null ? '' : String(value)
+    }
+  }
+
+  function parseTimestamp(value: string | null | undefined): number | null {
+    if (!value) return null
+
+    const normalized = value.trim().replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/, '$1T$2')
+    const parsed = Date.parse(normalized)
+    return Number.isFinite(parsed) ? parsed : null
+  }
 
   const { $pocketBase } = useNuxtApp()
   const route = useRoute()
@@ -18,7 +42,7 @@
   const { t } = useI18n()
   const { toast } = useLazyToast()
 
-  const { email, license, isPremium, isLifetime, billingSource, emailStatus } = useUserData()
+  const { email, license, isPremium, isLifetime, billingSource, emailStatus, created } = useUserData()
   const { deleteCloudData, deleteAccount } = usePremiumCloudSync()
   const { forgetSignIn } = usePremiumSignInStorage()
 
@@ -39,8 +63,36 @@
     return `https://discord.com/oauth2/authorize?${params.toString()}`
   })
 
+  const storage = getStorage('localStorage')
+  const lifetimeOfferDismissedUntil = storage
+    ? useStorage<number | null>(LIFETIME_OFFER_DISMISSED_KEY, null, storage, {
+        writeDefaults: false,
+        flush: 'sync',
+        serializer: dismissedUntilSerializer,
+        onError: () => {}
+      })
+    : ref<number | null>(null)
+
   const isInitialLogin = computed(() => Boolean(route.query.initialLogin))
-  const showLifetimeOffer = computed(() => isPremium.value && !isLifetime.value && !isInitialLogin.value)
+  const isAccountOldEnough = computed(() => {
+    const createdAt = parseTimestamp(created.value)
+    return createdAt !== null && Date.now() - createdAt >= LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS
+  })
+  const isLifetimeOfferDismissed = computed(
+    () => lifetimeOfferDismissedUntil.value !== null && Date.now() < lifetimeOfferDismissedUntil.value
+  )
+  const showLifetimeOffer = computed(
+    () =>
+      isPremium.value &&
+      !isLifetime.value &&
+      !isInitialLogin.value &&
+      isAccountOldEnough.value &&
+      !isLifetimeOfferDismissed.value
+  )
+
+  function dismissLifetimeOffer() {
+    lifetimeOfferDismissedUntil.value = Date.now() + LIFETIME_OFFER_DISMISS_MS
+  }
 
   const links = computed(() => [
     {
@@ -342,6 +394,7 @@
       v-if="showLifetimeOffer"
       :can-auto-cancel-plan="canAutoCancelPlan"
       :email="email"
+      @dismiss="dismissLifetimeOffer"
     />
 
     <!-- Premium Features -->

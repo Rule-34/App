@@ -228,7 +228,8 @@
           "benefitNoRenewals": "Keine Verlängerungen mehr",
           "benefitSameAccount": "Gleiches Konto, alle gespeicherten Beiträge bleiben",
           "cta": "Lebenslang für {price} holen",
-          "autoCancelNote": "Wir beenden dein aktuelles Karten-Abo für dich."
+          "autoCancelNote": "Wir beenden dein aktuelles Karten-Abo für dich.",
+          "dismiss": "Lebenslang-Angebot ausblenden"
         }
       },
       "tagCollectionsPage": {

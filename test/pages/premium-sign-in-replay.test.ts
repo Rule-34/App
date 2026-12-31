@@ -119,6 +119,7 @@ describe('Premium sign-in with Sentry Replay running', async () => {
       verified: true,
       email: 'replay+member@example.test',
       username: 'SHOP2-REPLAY-1',
+      created: new Date(Date.now() - 8 * 86400_000).toISOString().replace('T', ' '),
       subscription_expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
       billing_source: 'stripe_llc'
     }

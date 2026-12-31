@@ -228,7 +228,8 @@
           "benefitNoRenewals": "더 이상 자동 갱신 없음",
           "benefitSameAccount": "같은 계정 유지, 저장된 게시물 모두 유지",
           "cta": "{price}로 평생 이용권 받기",
-          "autoCancelNote": "현재 카드 플랜은 자동으로 종료됩니다."
+          "autoCancelNote": "현재 카드 플랜은 자동으로 종료됩니다.",
+          "dismiss": "평생 이용권 제안 닫기"
         }
       },
       "tagCollectionsPage": {

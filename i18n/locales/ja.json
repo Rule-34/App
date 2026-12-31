@@ -228,7 +228,8 @@
           "benefitNoRenewals": "今後の自動更新なし",
           "benefitSameAccount": "同じアカウントのまま、保存済み投稿もそのまま",
           "cta": "{price}でライフタイムを入手",
-          "autoCancelNote": "現在のカードプランは自動で解約されます。"
+          "autoCancelNote": "現在のカードプランは自動で解約されます。",
+          "dismiss": "ライフタイムオファーを閉じる"
         }
       },
       "tagCollectionsPage": {

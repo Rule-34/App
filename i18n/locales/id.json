@@ -228,7 +228,8 @@
           "benefitNoRenewals": "Tidak ada perpanjangan lagi",
           "benefitSameAccount": "Akun sama, semua postingan tersimpan tetap ada",
           "cta": "Dapatkan Seumur Hidup {price}",
-          "autoCancelNote": "Kami mengakhiri paket kartu Anda saat ini untuk Anda."
+          "autoCancelNote": "Kami mengakhiri paket kartu Anda saat ini untuk Anda.",
+          "dismiss": "Tutup penawaran Seumur Hidup"
         }
       },
       "tagCollectionsPage": {
