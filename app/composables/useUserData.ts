@@ -1,25 +1,16 @@
 const LIFETIME_THRESHOLD_MS = 400 * 24 * 60 * 60 * 1000
 
 export default function () {
-  const { $pocketBase } = useNuxtApp()
-  const { subscription_expires_at, license, email, billing_source, email_status, created } = usePocketbase()
+  const { isValid, subscription_expires_at, license, email, billing_source, email_status, created } = usePocketbase()
   const hydrated = useAuthHydrated()
 
-  const hasPremiumAccess = computed(
-    //
-    () => {
-      // TODO: Check why this changes so many times
-      if (!$pocketBase.authStore.isValid) {
-        return false
-      }
-
-      if (!subscription_expires_at.value) {
-        return false
-      }
-
-      return new Date(subscription_expires_at.value) > new Date()
+  const hasPremiumAccess = computed(() => {
+    if (!isValid.value || !subscription_expires_at.value) {
+      return false
     }
-  )
+
+    return new Date(subscription_expires_at.value) > new Date()
+  })
 
   return {
     /** Known on the client as soon as the plugin ran: for route middleware and other logic, never for rendering. */
@@ -40,34 +31,16 @@ export default function () {
     /** For markup that only free visitors get: added after mount, never in the shared SSR HTML (removing it would unmount un-hydrated nodes). */
     isFree: computed(() => hydrated.value && !hasPremiumAccess.value),
 
-    email: computed(
-      //
-      () => {
-        if (!$pocketBase.authStore.isValid) {
-          return null
-        }
+    email: computed(() => (isValid.value ? email.value : null)),
 
-        return email.value
-      }
-    ),
+    license: computed(() => (isValid.value ? license.value : null)),
 
-    license: computed(
-      //
-      () => {
-        if (!$pocketBase.authStore.isValid) {
-          return null
-        }
+    billingSource: computed(() => (isValid.value ? billing_source.value : null)),
 
-        return license.value
-      }
-    ),
+    emailStatus: computed(() => (isValid.value ? email_status.value : null)),
 
-    billingSource: computed(() => ($pocketBase.authStore.isValid ? billing_source.value : null)),
+    created: computed(() => (isValid.value ? created.value : null)),
 
-    emailStatus: computed(() => ($pocketBase.authStore.isValid ? email_status.value : null)),
-
-    created: computed(() => ($pocketBase.authStore.isValid ? created.value : null)),
-
-    subscriptionExpiresAt: computed(() => ($pocketBase.authStore.isValid ? subscription_expires_at.value : null))
+    subscriptionExpiresAt: computed(() => (isValid.value ? subscription_expires_at.value : null))
   }
 }

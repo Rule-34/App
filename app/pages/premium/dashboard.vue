@@ -116,48 +116,33 @@
 
   const now = ref(Date.now())
   const isInitialLogin = computed(() => Boolean(route.query.initialLogin))
-  const createdAt = computed(() => parseTimestamp(created.value))
-  const subscriptionExpiresAtMs = computed(() => parseTimestamp(subscriptionExpiresAt.value))
-  const isSubscriptionActive = computed(
-    () => subscriptionExpiresAtMs.value !== null && subscriptionExpiresAtMs.value > now.value
-  )
-  const isAccountOldEnough = computed(
-    () => createdAt.value !== null && now.value - createdAt.value >= LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS
-  )
-  const isLifetimeOfferDismissed = computed(
-    () => lifetimeOfferDismissedUntil.value !== null && now.value < lifetimeOfferDismissedUntil.value
-  )
-  const showLifetimeOffer = computed(
-    () =>
-      isPremium.value &&
-      isSubscriptionActive.value &&
-      !isLifetime.value &&
-      !isInitialLogin.value &&
-      isAccountOldEnough.value &&
-      !isLifetimeOfferDismissed.value
-  )
 
-  const nextLifetimeOfferDeadline = computed(() => {
-    if (
-      !isPremium.value ||
-      !isSubscriptionActive.value ||
-      isLifetime.value ||
-      isInitialLogin.value ||
-      createdAt.value === null ||
-      subscriptionExpiresAtMs.value === null
-    ) {
+  const lifetimeOfferWindow = computed(() => {
+    if (!isPremium.value || isLifetime.value || isInitialLogin.value) {
       return null
     }
 
-    const revealDeadline = Math.max(
-      createdAt.value + LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS,
-      lifetimeOfferDismissedUntil.value ?? 0
-    )
-    if (revealDeadline > now.value) {
-      return subscriptionExpiresAtMs.value > revealDeadline ? revealDeadline : null
+    const createdAt = parseTimestamp(created.value)
+    const end = parseTimestamp(subscriptionExpiresAt.value)
+    if (createdAt === null || end === null) {
+      return null
     }
 
-    return subscriptionExpiresAtMs.value
+    const start = Math.max(createdAt + LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS, lifetimeOfferDismissedUntil.value ?? 0)
+    return start < end ? { start, end } : null
+  })
+
+  const showLifetimeOffer = computed(() => {
+    const offerWindow = lifetimeOfferWindow.value
+    return offerWindow !== null && now.value >= offerWindow.start && now.value < offerWindow.end
+  })
+
+  const nextLifetimeOfferDeadline = computed(() => {
+    const offerWindow = lifetimeOfferWindow.value
+    if (offerWindow === null || now.value >= offerWindow.end) {
+      return null
+    }
+    return now.value < offerWindow.start ? offerWindow.start : offerWindow.end
   })
 
   if (import.meta.client) {

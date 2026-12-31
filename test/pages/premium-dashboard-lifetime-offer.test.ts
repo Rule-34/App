@@ -477,6 +477,91 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       expect(await readMatomoEvents(page)).toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
       expect(problems).toEqual([])
     }, 45000)
+
+    it.each(['age', 'dismissal'] as const)(
+      'keeps the offer hidden on an open dashboard after signing out in another tab before the %s deadline',
+      async (mode) => {
+        const owner = await createTrackedPage()
+        const context = await owner.context().browser()!.newContext()
+        try {
+          const page = await context.newPage()
+          const problems = collectConsoleProblems(page)
+          const nowMs = Date.parse(SALE_DATE)
+          const deadline = nowMs + 60_000
+          const email = 'member+tag@example.test'
+          const created =
+            mode === 'age' ? new Date(deadline - 7 * DAY_MS).toISOString() : pocketBaseTimestamp(nowMs - 15 * DAY_MS)
+          const expiresAt = new Date(nowMs + 30 * DAY_MS).toISOString()
+
+          await openDashboard(page, {
+            date: SALE_DATE,
+            storage: mode === 'dismissal' ? { [DISMISSED_UNTIL_KEY]: String(deadline) } : undefined,
+            user: {
+              email,
+              created,
+              subscription_expires_at: expiresAt,
+              billing_source: 'stripe_llc'
+            }
+          })
+
+          const card = page.getByTestId('lifetime-offer-card')
+          expect(await card.count()).toBe(0)
+          expect(await readMatomoEvents(page)).toEqual([])
+
+          const secondTab = await context.newPage()
+          await secondTab.route('https://matomo.akbal.dev/**', (route) =>
+            route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+          )
+          await mockPocketBase(
+            secondTab,
+            createPocketBaseMockState({
+              authRecord: {
+                id: 'test-member-1',
+                collectionName: 'users',
+                verified: true,
+                email,
+                username: 'SHOP2-TEST-001',
+                created,
+                subscription_expires_at: expiresAt,
+                billing_source: 'stripe_llc'
+              }
+            })
+          )
+          await secondTab.clock.install({ time: new Date(nowMs) })
+          await secondTab.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
+          await secondTab.getByText(email, { exact: true }).waitFor({ state: 'visible' })
+
+          await secondTab.getByRole('button', { name: 'Sign out' }).click()
+          await secondTab.waitForURL('**/premium/sign-in')
+          await secondTab.close()
+
+          await expect
+            .poll(() =>
+              page.evaluate(
+                () =>
+                  (
+                    document.querySelector('#__nuxt') as unknown as {
+                      __vue_app__: {
+                        config: { globalProperties: { $pocketBase: { authStore: { isValid: boolean } } } }
+                      }
+                    }
+                  ).__vue_app__.config.globalProperties.$pocketBase.authStore.isValid
+              )
+            )
+            .toBe(false)
+
+          await page.clock.runFor(65_000)
+
+          expect(await card.count()).toBe(0)
+          expect(await page.getByTestId('lifetime-offer-cta').count()).toBe(0)
+          expect(await readMatomoEvents(page)).toEqual([])
+          expect(problems).toEqual([])
+        } finally {
+          await context.close()
+        }
+      },
+      60000
+    )
   })
 
   describe('pricing, checkout link and Matomo events', () => {
