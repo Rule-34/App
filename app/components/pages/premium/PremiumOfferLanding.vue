@@ -190,7 +190,12 @@
             </li>
           </ol>
 
-          <div class="mt-8 inline-flex items-center gap-3 rounded-lg px-3 py-2 ring-1 ring-base-0/10">
+          <NuxtLink
+            :href="`https://www.trustpilot.com/review/${project.urls.production.hostname}`"
+            class="mt-8 inline-flex items-center gap-3 rounded-lg px-3 py-2 ring-1 ring-base-0/10 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
+            rel="nofollow noopener"
+            target="_blank"
+          >
             <span class="flex items-center gap-0.5">
               <StarIcon
                 v-for="rating in [0, 1, 2, 3, 4]"
@@ -202,7 +207,7 @@
             <span class="text-sm">{{
               $t('pages.premium.landingPage.lovedByCustomers', { count: customerCount })
             }}</span>
-          </div>
+          </NuxtLink>
         </div>
 
         <div>
@@ -337,6 +342,15 @@
             </footer>
           </blockquote>
         </div>
+
+        <NuxtLink
+          :href="`https://www.trustpilot.com/review/${project.urls.production.hostname}`"
+          class="mx-auto mt-8 block w-fit text-sm underline underline-offset-4 hover:hover-text-util focus-visible:focus-outline-util"
+          rel="nofollow noopener"
+          target="_blank"
+        >
+          {{ $t('pages.premium.landingPage.andManyMore') }}
+        </NuxtLink>
       </section>
 
       <section

@@ -269,6 +269,7 @@
         "getPremium": "Assinar Premium",
         "lovedByCustomers": "Amado por mais de {count} clientes",
         "fromSource": "de {source}",
+        "andManyMore": "E muito mais",
         "premiumPlans": "Planos Premium",
         "allPlansInclude": "Todos os planos incluem…",
         "featuresDescription": "Acesso a {count} sites adicionais e {features} recursos exclusivos!",
@@ -471,6 +472,11 @@
     "pwaUpdater": {
       "title": "Há uma nova atualização",
       "description": "Atualize ou clique no botão abaixo para aplicar a atualização"
+    },
+    "review": {
+      "title": "Está curtindo o {name}?",
+      "description": "Me conte com uma avaliação e algumas palavras sobre sua experiência",
+      "reviewUs": "Avalie a gente no"
     }
   },
   "search": {

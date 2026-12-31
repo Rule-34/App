@@ -269,6 +269,7 @@
         "getPremium": "Dapatkan Premium",
         "lovedByCustomers": "Dicintai oleh pelanggan {count}+",
         "fromSource": "dari {source}",
+        "andManyMore": "Dan masih banyak lagi",
         "premiumPlans": "Paket Premium",
         "allPlansInclude": "Semua paket termasuk…",
         "featuresDescription": "Akses ke {count} situs web tambahan, dan {features} fitur eksklusif!",
@@ -471,6 +472,11 @@
     "pwaUpdater": {
       "title": "Ada pembaruan baru",
       "description": "Segarkan atau klik tombol di bawah untuk menerapkan pembaruan"
+    },
+    "review": {
+      "title": "Apakah Anda menikmati {name}?",
+      "description": "Beri tahu saya dengan peringkat dan beberapa kata tentang pengalaman Anda",
+      "reviewUs": "Tinjau kami di"
     }
   },
   "search": {

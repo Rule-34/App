@@ -22,6 +22,10 @@
       component: resolveComponent('LazyNewsletterPrompt'),
       closeableFromBackground: false
     },
+    review: {
+      component: resolveComponent('LazyReviewPrompt'),
+      closeableFromBackground: false
+    },
     premium: {
       component: resolveComponent('LazyPremiumPrompt'),
       closeableFromBackground: true

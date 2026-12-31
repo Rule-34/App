@@ -269,6 +269,7 @@
         "getPremium": "Premiumを取得",
         "lovedByCustomers": "{count}人以上のお客様に愛されています",
         "fromSource": "{source}より",
+        "andManyMore": "さらに多く",
         "premiumPlans": "Premiumプラン",
         "allPlansInclude": "すべてのプランに含まれる…",
         "featuresDescription": "{count}の追加ウェブサイトと{features}の限定機能へのアクセス！",
@@ -471,6 +472,11 @@
     "pwaUpdater": {
       "title": "新しいアップデートがあります",
       "description": "ページを更新するか、下のボタンをクリックしてアップデートを適用してください"
+    },
+    "review": {
+      "title": "{name}を楽しんでいますか？",
+      "description": "評価と感想で教えてください",
+      "reviewUs": "レビューする："
     }
   },
   "search": {

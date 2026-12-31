@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { setup, url } from '@nuxt/test-utils'
+import { project } from '../../config/project'
 import { defaultSetupConfig, seedLocalStorage, useTrackedPageFactory } from '../helper'
 
 describe('App pages', async () => {
   await setup(defaultSetupConfig)
 
   const createTrackedPage = useTrackedPageFactory()
+
+  async function readJsonLd(page: Awaited<ReturnType<typeof createTrackedPage>>) {
+    const scripts = await page.locator('script[type="application/ld+json"]').allTextContents()
+
+    expect(scripts.length).toBeGreaterThan(0)
+
+    return scripts.join('\n')
+  }
 
   describe('Home page /', () => {
     it('renders', async () => {
@@ -41,6 +50,13 @@ describe('App pages', async () => {
       const href = await animatedLink.getAttribute('href')
       expect(href).toContain('/posts/rule34.xxx?tags=animated')
       expect(href).not.toContain('/posts/rule34.xxx/animated')
+    }, 30000)
+
+    it('emits JSON-LD without aggregateRating', async () => {
+      const page = await createTrackedPage('/')
+
+      await page.locator('h1', { hasText: 'App' }).waitFor({ state: 'visible' })
+      expect(await readJsonLd(page)).not.toContain('aggregateRating')
     }, 30000)
   })
 
@@ -102,21 +118,26 @@ describe('App pages', async () => {
       30000
     )
 
-    // 'prompt-review' is left over in the storage of visitors who saw a popup that no longer exists
-    it.each([[[]], [['prompt-review']]])(
-      'opens nothing from visit 12 once the other popups are closed, with leftover keys %j',
-      async (leftover) => {
-        const page = await visit(12, ['prompt-installPwa', 'prompt-feedback-v2', 'prompt-newsletter', ...leftover])
-        await page.waitForLoadState('networkidle')
-        // Popups open 3 seconds after the app is ready
-        await page.waitForTimeout(6000)
+    it('opens the review popup at visit 12 as a plain-text Trustpilot link without brand marks', async () => {
+      const page = await visit(12, ['prompt-installPwa', 'prompt-feedback-v2', 'prompt-newsletter'])
+      const dialog = page.getByRole('dialog')
 
-        expect(await page.getByRole('dialog').count()).toBe(0)
-        // eslint-disable-next-line no-restricted-properties -- Playwright page.evaluate runs in the browser outside Vue
-        expect(await page.evaluate(() => window.localStorage.getItem('statistics-appOpenedCount'))).toBe('12')
-      },
-      30000
-    )
+      await dialog.getByText(`Are you enjoying ${project.shortName}?`).waitFor({ state: 'visible', timeout: 15000 })
+
+      const reviewLink = dialog.getByRole('link', { name: 'Review us on Trustpilot' })
+      await reviewLink.waitFor({ state: 'visible' })
+      expect(await reviewLink.getAttribute('href')).toBe(
+        `https://www.trustpilot.com/evaluate/${project.urls.production.hostname}`
+      )
+      expect(await dialog.locator('img').count()).toBe(0)
+      expect(await reviewLink.getAttribute('class')).not.toContain('#00b67a')
+      expect(await dialog.innerHTML()).not.toContain('#00b67a')
+
+      await dialog.getByRole('button', { name: 'Close' }).click()
+      await dialog.waitFor({ state: 'hidden' })
+      // eslint-disable-next-line no-restricted-properties -- Playwright page.evaluate runs in the browser outside Vue
+      expect(await page.evaluate(() => window.localStorage.getItem('prompt-review'))).toBe('true')
+    }, 30000)
   })
 
   describe('Premium page /premium', () => {
@@ -132,5 +153,25 @@ describe('App pages', async () => {
       await original.waitForLoadState('networkidle')
       expect(await original.locator(strip).count()).toBe(0)
     }, 60000)
+
+    it.each([
+      ['original', 3, 'h1'],
+      ['VisualFirst', 2, '[data-testid="premium-visual-strip"]']
+    ])(
+      'keeps Trustpilot links and omits aggregateRating JSON-LD on the %s variation',
+      async (variation, expectedLinks, readySelector) => {
+        const page = await createTrackedPage(`/premium?pk_ab_test=${variation}`)
+
+        await page.waitForSelector(readySelector, { timeout: 20000 })
+
+        const trustpilotLinks = page.locator(
+          `a[href="https://www.trustpilot.com/review/${project.urls.production.hostname}"]`
+        )
+        await trustpilotLinks.first().waitFor({ state: 'visible' })
+        expect(await trustpilotLinks.count()).toBe(expectedLinks)
+        expect(await readJsonLd(page)).not.toContain('aggregateRating')
+      },
+      30000
+    )
   })
 })

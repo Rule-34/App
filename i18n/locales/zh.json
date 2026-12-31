@@ -269,6 +269,7 @@
         "getPremium": "获得高级版",
         "lovedByCustomers": "深受 {count}+ 客户喜爱",
         "fromSource": "来自 {source}",
+        "andManyMore": "还有更多",
         "premiumPlans": "高级计划",
         "allPlansInclude": "所有计划包括……",
         "featuresDescription": "访问 {count} 附加网站和 {features} 独家功能！",
@@ -471,6 +472,11 @@
     "pwaUpdater": {
       "title": "有新更新",
       "description": "刷新或单击下面的按钮应用更新"
+    },
+    "review": {
+      "title": "您喜欢 {name} 吗？",
+      "description": "让我知道您的评分以及您的体验",
+      "reviewUs": "评论我们"
     }
   },
   "search": {

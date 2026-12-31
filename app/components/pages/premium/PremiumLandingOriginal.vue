@@ -18,6 +18,7 @@
   const { t } = useI18n()
   const localePath = useLocalePath()
   const customerCount = 2363
+  const trustpilotUrl = `https://www.trustpilot.com/review/${project.urls.production.hostname}`
 
   const mainFeatures = computed(() => [
     t('pages.premium.landingPage.featureNoAds'),
@@ -169,7 +170,12 @@
           </div>
 
           <!-- Rating -->
-          <div class="mt-16 flex flex-col items-center justify-center gap-3 pb-4">
+          <NuxtLink
+            :href="trustpilotUrl"
+            class="mt-16 flex flex-col items-center justify-center gap-3 pb-4 hover:hover-text-util focus-visible:focus-outline-util"
+            rel="nofollow noopener"
+            target="_blank"
+          >
             <div class="flex items-center gap-0.5">
               <StarIcon
                 v-for="rating in [0, 1, 2, 3, 4]"
@@ -181,7 +187,7 @@
 
             <!-- TODO: Images of user profiles -->
             <span> {{ $t('pages.premium.landingPage.lovedByCustomers', { count: customerCount }) }}</span>
-          </div>
+          </NuxtLink>
 
           <!-- Testimonials -->
           <section>
@@ -199,6 +205,15 @@
                 </div>
               </li>
             </ol>
+
+            <NuxtLink
+              :href="trustpilotUrl"
+              class="mx-auto mt-10 flex w-full max-w-fit gap-2.5 text-sm underline hover:hover-text-util focus-visible:focus-outline-util"
+              rel="nofollow noopener"
+              target="_blank"
+            >
+              {{ $t('pages.premium.landingPage.andManyMore') }}
+            </NuxtLink>
           </section>
 
           <!-- Benefits -->
@@ -302,7 +317,14 @@
 
                     <br />
 
-                    {{ $t('pages.premium.landingPage.trustedByCustomers', { count: customerCount }) }}
+                    <NuxtLink
+                      :href="trustpilotUrl"
+                      class="hover:hover-text-util focus-visible:focus-outline-util"
+                      rel="nofollow noopener"
+                      target="_blank"
+                    >
+                      {{ $t('pages.premium.landingPage.trustedByCustomers', { count: customerCount }) }}
+                    </NuxtLink>
                   </p>
                 </div>
               </div>
