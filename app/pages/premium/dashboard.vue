@@ -22,8 +22,10 @@
 
   const dismissedUntilSerializer: Serializer<number | null> = {
     read(raw) {
-      const parsed = Number(raw)
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+      const trimmed = raw.trim()
+      if (!/^\d+$/.test(trimmed)) return null
+      const parsed = Number(trimmed)
+      return Number.isSafeInteger(parsed) && parsed > 0 && Number.isFinite(new Date(parsed).getTime()) ? parsed : null
     },
     write(value) {
       return value === null ? '' : String(value)
@@ -141,19 +143,21 @@
       !isSubscriptionActive.value ||
       isLifetime.value ||
       isInitialLogin.value ||
-      createdAt.value === null
+      createdAt.value === null ||
+      subscriptionExpiresAtMs.value === null
     ) {
       return null
     }
 
-    const deadline = Math.max(
+    const revealDeadline = Math.max(
       createdAt.value + LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS,
       lifetimeOfferDismissedUntil.value ?? 0
     )
-    if (subscriptionExpiresAtMs.value !== null && subscriptionExpiresAtMs.value <= deadline) {
-      return null
+    if (revealDeadline > now.value) {
+      return subscriptionExpiresAtMs.value > revealDeadline ? revealDeadline : null
     }
-    return deadline > now.value ? deadline : null
+
+    return subscriptionExpiresAtMs.value
   })
 
   if (import.meta.client) {
@@ -168,10 +172,10 @@
 
     watchEffect((onCleanup) => {
       const deadline = nextLifetimeOfferDeadline.value
-      const current = now.value
+      void now.value
       if (deadline === null) return
 
-      const delay = Math.min(Math.max(deadline - current, 1), LIFETIME_OFFER_MAX_TIMEOUT_MS)
+      const delay = Math.min(Math.max(deadline - Date.now(), 1), LIFETIME_OFFER_MAX_TIMEOUT_MS)
       const timer = setTimeout(refreshNow, delay)
       onCleanup(() => clearTimeout(timer))
     })

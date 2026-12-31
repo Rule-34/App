@@ -381,6 +381,51 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       45000
     )
 
+    it('ignores out-of-range dismissal epochs in storage and allows a fresh dismissal', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      const nowMs = Date.parse(SALE_DATE)
+
+      await openDashboard(page, {
+        date: SALE_DATE,
+        storage: { [DISMISSED_UNTIL_KEY]: '99999999999999999999' },
+        user: {
+          created: pocketBaseTimestamp(nowMs - 14 * DAY_MS),
+          subscription_expires_at: new Date(nowMs + 42 * DAY_MS).toISOString(),
+          billing_source: 'stripe_llc'
+        }
+      })
+
+      const card = page.getByTestId('lifetime-offer-card')
+      await card.waitFor({ state: 'visible' })
+      await expect
+        .poll(() => readMatomoEvents(page))
+        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
+
+      const afterCooldownMs = nowMs + 14 * DAY_MS + 1
+      await page.clock.setSystemTime(new Date(afterCooldownMs))
+      await page.reload({ waitUntil: 'networkidle' })
+      await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'visible' })
+
+      await card.waitFor({ state: 'visible' })
+      await expect
+        .poll(() => readMatomoEvents(page))
+        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'full-price']])
+
+      await page.getByTestId('lifetime-offer-dismiss').click()
+      expect(await card.count()).toBe(0)
+
+      const storedUntil = await page.evaluate((key) => {
+        // eslint-disable-next-line no-restricted-properties -- Playwright page evaluation inspects persisted storage
+        return window.localStorage.getItem(key)
+      }, DISMISSED_UNTIL_KEY)
+      const dismissedUntil = Number(storedUntil)
+      expect(Number.isSafeInteger(dismissedUntil)).toBe(true)
+      expect(dismissedUntil).toBeGreaterThanOrEqual(afterCooldownMs + 14 * DAY_MS)
+      expect(dismissedUntil).toBeLessThan(afterCooldownMs + 14 * DAY_MS + 60_000)
+      expect(problems).toEqual([])
+    }, 60000)
+
     it('hides the offer if the subscription expires before the dismissal deadline', async () => {
       const page = await createTrackedPage()
       const problems = collectConsoleProblems(page)
@@ -399,6 +444,37 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       await page.clock.runFor(65_000)
       expect(await page.getByTestId('lifetime-offer-card').count()).toBe(0)
       expect(await readMatomoEvents(page)).toEqual([])
+      expect(problems).toEqual([])
+    }, 45000)
+
+    it('hides the offer on an open dashboard once the subscription expires', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      const nowMs = Date.parse(SALE_DATE)
+
+      await openDashboard(page, {
+        date: SALE_DATE,
+        storage: { [DISMISSED_UNTIL_KEY]: String(nowMs + 30_000) },
+        user: {
+          created: pocketBaseTimestamp(nowMs - 14 * DAY_MS),
+          subscription_expires_at: new Date(nowMs + 45_000).toISOString(),
+          billing_source: 'stripe_llc'
+        }
+      })
+
+      const card = page.getByTestId('lifetime-offer-card')
+      expect(await card.count()).toBe(0)
+
+      await page.clock.runFor(35_000)
+      await card.waitFor({ state: 'visible' })
+      await expect
+        .poll(() => readMatomoEvents(page))
+        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
+
+      await page.clock.runFor(20_000)
+      await card.waitFor({ state: 'hidden' })
+      expect(await card.count()).toBe(0)
+      expect(await readMatomoEvents(page)).toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
       expect(problems).toEqual([])
     }, 45000)
   })
