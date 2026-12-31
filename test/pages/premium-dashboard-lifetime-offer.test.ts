@@ -252,7 +252,7 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
   })
 
   describe('dismissal', () => {
-    it('hides on dismiss, persists across reloads for 7 days with 0 views, and returns after 7 days', async () => {
+    it('hides on dismiss, persists across reloads for 14 days with 0 views, and returns after 14 days', async () => {
       const page = await createTrackedPage()
       const problems = collectConsoleProblems(page)
       const nowMs = Date.parse(SALE_DATE)
@@ -288,10 +288,10 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       }, DISMISSED_UNTIL_KEY)
       const dismissedUntil = Number(storedUntil)
       expect(Number.isFinite(dismissedUntil)).toBe(true)
-      expect(dismissedUntil).toBeGreaterThanOrEqual(nowMs + 7 * DAY_MS)
-      expect(dismissedUntil).toBeLessThan(nowMs + 7 * DAY_MS + 60_000)
+      expect(dismissedUntil).toBeGreaterThanOrEqual(nowMs + 14 * DAY_MS)
+      expect(dismissedUntil).toBeLessThan(nowMs + 14 * DAY_MS + 60_000)
 
-      // Still hidden across reload before 7 days have elapsed, with 0 Lifetime Offer View events
+      // Still hidden across reload before 14 days have elapsed, with 0 Lifetime Offer View events
       await page.clock.setSystemTime(new Date(dismissedUntil - 60 * 60 * 1000))
       await page.reload({ waitUntil: 'networkidle' })
       await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'visible' })
@@ -299,7 +299,7 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       expect(await card.count()).toBe(0)
       expect(await readMatomoEvents(page)).toEqual([])
 
-      // Shows again once 7 days have passed
+      // Shows again once 14 days have passed
       await page.clock.setSystemTime(new Date(dismissedUntil))
       await page.reload({ waitUntil: 'networkidle' })
       await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'visible' })

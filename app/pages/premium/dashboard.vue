@@ -15,7 +15,7 @@
   import { project } from '~~/config/project'
 
   const LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS = 7 * 24 * 60 * 60 * 1000
-  const LIFETIME_OFFER_DISMISS_MS = 7 * 24 * 60 * 60 * 1000
+  const LIFETIME_OFFER_DISMISS_MS = 14 * 24 * 60 * 60 * 1000
   const LIFETIME_OFFER_MAX_TIMEOUT_MS = 24 * 60 * 60 * 1000
   const LIFETIME_OFFER_DISMISSED_KEY = 'premium-lifetime-offer-dismissed-until'
   const TIMESTAMP_RE = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](\d{2}):(\d{2}))$/
