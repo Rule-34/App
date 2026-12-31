@@ -66,6 +66,8 @@ export default function () {
 
     emailStatus: computed(() => ($pocketBase.authStore.isValid ? email_status.value : null)),
 
-    created: computed(() => ($pocketBase.authStore.isValid ? created.value : null))
+    created: computed(() => ($pocketBase.authStore.isValid ? created.value : null)),
+
+    subscriptionExpiresAt: computed(() => ($pocketBase.authStore.isValid ? subscription_expires_at.value : null))
   }
 }

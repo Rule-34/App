@@ -380,6 +380,27 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       },
       45000
     )
+
+    it('hides the offer if the subscription expires before the dismissal deadline', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      const nowMs = Date.parse(SALE_DATE)
+
+      await openDashboard(page, {
+        date: SALE_DATE,
+        storage: { [DISMISSED_UNTIL_KEY]: String(nowMs + 60_000) },
+        user: {
+          created: pocketBaseTimestamp(nowMs - 14 * DAY_MS),
+          subscription_expires_at: new Date(nowMs + 30_000).toISOString(),
+          billing_source: 'stripe_llc'
+        }
+      })
+
+      await page.clock.runFor(65_000)
+      expect(await page.getByTestId('lifetime-offer-card').count()).toBe(0)
+      expect(await readMatomoEvents(page)).toEqual([])
+      expect(problems).toEqual([])
+    }, 45000)
   })
 
   describe('pricing, checkout link and Matomo events', () => {

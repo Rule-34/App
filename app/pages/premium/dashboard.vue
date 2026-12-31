@@ -71,7 +71,8 @@
   const { t } = useI18n()
   const { toast } = useLazyToast()
 
-  const { email, license, isPremium, isLifetime, billingSource, emailStatus, created } = useUserData()
+  const { email, license, isPremium, isLifetime, billingSource, emailStatus, created, subscriptionExpiresAt } =
+    useUserData()
   const { deleteCloudData, deleteAccount } = usePremiumCloudSync()
   const { forgetSignIn } = usePremiumSignInStorage()
 
@@ -114,6 +115,10 @@
   const now = ref(Date.now())
   const isInitialLogin = computed(() => Boolean(route.query.initialLogin))
   const createdAt = computed(() => parseTimestamp(created.value))
+  const subscriptionExpiresAtMs = computed(() => parseTimestamp(subscriptionExpiresAt.value))
+  const isSubscriptionActive = computed(
+    () => subscriptionExpiresAtMs.value !== null && subscriptionExpiresAtMs.value > now.value
+  )
   const isAccountOldEnough = computed(
     () => createdAt.value !== null && now.value - createdAt.value >= LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS
   )
@@ -123,6 +128,7 @@
   const showLifetimeOffer = computed(
     () =>
       isPremium.value &&
+      isSubscriptionActive.value &&
       !isLifetime.value &&
       !isInitialLogin.value &&
       isAccountOldEnough.value &&
@@ -130,7 +136,13 @@
   )
 
   const nextLifetimeOfferDeadline = computed(() => {
-    if (!isPremium.value || isLifetime.value || isInitialLogin.value || createdAt.value === null) {
+    if (
+      !isPremium.value ||
+      !isSubscriptionActive.value ||
+      isLifetime.value ||
+      isInitialLogin.value ||
+      createdAt.value === null
+    ) {
       return null
     }
 
@@ -138,6 +150,9 @@
       createdAt.value + LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS,
       lifetimeOfferDismissedUntil.value ?? 0
     )
+    if (subscriptionExpiresAtMs.value !== null && subscriptionExpiresAtMs.value <= deadline) {
+      return null
+    }
     return deadline > now.value ? deadline : null
   })
 
