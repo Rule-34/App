@@ -493,14 +493,38 @@
   "promotions": {
     "percentOff": "{percent}% OFF",
     "blackFriday": {
-      "title": "Black Friday Sale",
-      "description": "Get Premium at half price!",
-      "cta": "Get Premium"
+      "title": "Black Friday Sale"
     },
     "valentines": {
-      "title": "Valentine's Day Special",
-      "description": "Love is in the air! Get 30% off Premium",
-      "cta": "Get Premium"
+      "title": "Valentine's Day Special"
+    },
+    "banner": {
+      "everyPlan": "every Premium plan",
+      "benefits": "No ads · Faster images · Save posts",
+      "daysLeft": "{days} left",
+      "endsOn": "ends {date}, {time}",
+      "lastDay": "Last day",
+      "renews": "Renews, cancel anytime",
+      "chargedToday": "{price} today, renews",
+      "doesNotRenew": "Does not renew",
+      "savePayOnce": "Save {amount}, pay once",
+      "lowestPerMonth": "Lowest per month",
+      "fullPriceAfter": "Full price after that",
+      "comparePlans": "Compare plans",
+      "oldPrice": "Old price",
+      "newPrice": "New price"
+    },
+    "halloween": {
+      "title": "Halloween sale"
+    },
+    "christmas": {
+      "title": "Christmas sale"
+    },
+    "newYear": {
+      "title": "New Year sale"
+    },
+    "pride": {
+      "title": "Pride sale"
     }
   },
   "time": {

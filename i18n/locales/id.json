@@ -491,16 +491,40 @@
     "changeFilter": "Ubah {label}"
   },
   "promotions": {
-    "percentOff": "{percent} DISKON %.",
+    "percentOff": "DISKON {percent}%",
     "blackFriday": {
-      "title": "Penjualan Jumat Hitam",
-      "description": "Dapatkan Premium dengan setengah harga!",
-      "cta": "Dapatkan Premium"
+      "title": "Penjualan Jumat Hitam"
     },
     "valentines": {
-      "title": "Spesial Hari Valentine",
-      "description": "Cinta ada di udara! Dapatkan diskon 30% Premium",
-      "cta": "Dapatkan Premium"
+      "title": "Spesial Hari Valentine"
+    },
+    "banner": {
+      "everyPlan": "untuk semua paket Premium",
+      "benefits": "Tanpa iklan · Gambar lebih cepat · Simpan postingan",
+      "daysLeft": "Sisa {days}",
+      "endsOn": "berakhir {date}, {time}",
+      "lastDay": "Hari terakhir",
+      "renews": "Diperpanjang otomatis, bisa dibatalkan",
+      "chargedToday": "{price} hari ini, diperpanjang",
+      "doesNotRenew": "Tidak diperpanjang",
+      "savePayOnce": "Hemat {amount}, sekali bayar",
+      "lowestPerMonth": "Termurah per bulan",
+      "fullPriceAfter": "Setelah itu harga normal",
+      "comparePlans": "Bandingkan paket",
+      "oldPrice": "Harga lama",
+      "newPrice": "Harga baru"
+    },
+    "halloween": {
+      "title": "Promo Halloween"
+    },
+    "christmas": {
+      "title": "Promo Natal"
+    },
+    "newYear": {
+      "title": "Promo Tahun Baru"
+    },
+    "pride": {
+      "title": "Promo Pride"
     }
   },
   "time": {

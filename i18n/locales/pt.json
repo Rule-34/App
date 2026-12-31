@@ -493,14 +493,38 @@
   "promotions": {
     "percentOff": "{percent}% OFF",
     "blackFriday": {
-      "title": "Promoção de Black Friday",
-      "description": "Assine Premium pela metade do preço!",
-      "cta": "Assinar Premium"
+      "title": "Promoção de Black Friday"
     },
     "valentines": {
-      "title": "Especial de Dia dos Namorados",
-      "description": "O amor está no ar! Ganhe 30% de desconto no Premium",
-      "cta": "Assinar Premium"
+      "title": "Especial de Dia dos Namorados"
+    },
+    "banner": {
+      "everyPlan": "em todos os planos Premium",
+      "benefits": "Sem anúncios · Imagens mais rápidas · Salve posts",
+      "daysLeft": "Falta {days} | Faltam {days}",
+      "endsOn": "termina em {date}, {time}",
+      "lastDay": "Último dia",
+      "renews": "Renova, cancele quando quiser",
+      "chargedToday": "{price} hoje, com renovação",
+      "doesNotRenew": "Não renova",
+      "savePayOnce": "Economize {amount}, pague uma vez",
+      "lowestPerMonth": "Menor preço por mês",
+      "fullPriceAfter": "Depois, preço cheio",
+      "comparePlans": "Comparar planos",
+      "oldPrice": "Preço antigo",
+      "newPrice": "Preço novo"
+    },
+    "halloween": {
+      "title": "Promoção de Halloween"
+    },
+    "christmas": {
+      "title": "Promoção de Natal"
+    },
+    "newYear": {
+      "title": "Promoção de Ano Novo"
+    },
+    "pride": {
+      "title": "Promoção do Orgulho"
     }
   },
   "time": {
