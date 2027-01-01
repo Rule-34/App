@@ -330,7 +330,7 @@
       }
     },
     "home": {
-      "heroDescription": "Finde den besten Hentai deiner Lieblingscharaktere, Spiele, Anime und mehr!",
+      "heroDescription": "Kostenloser Rule 34 Hentai: Videos, GIFs und Bilder von vielen Seiten in einer Suche.",
       "searchTitle": "Suchen",
       "historyTitle": "Verlauf",
       "historyText": "Mach dort weiter, wo du aufgehört hast",
@@ -343,11 +343,11 @@
       "noAi": "Ohne KI"
     },
     "newsletter": {
-      "title": "Premium-Gewinnspiel",
-      "description": "Melde dich für unseren Newsletter an und nimm an unseren monatlichen Gewinnspielen teil!",
+      "title": "Gewinne einen Monat kostenlos ohne Werbung",
+      "description": "Jeden Monat gewinnt eine Person. Trag deine E-Mail ein und wir schicken dir jeden Monat den Link zum Mitmachen. Wir schreiben dir auch, wenn Premium im Angebot ist.",
       "emailLabel": "E-Mail-Adresse",
       "placeholder": "Gib deine E-Mail ein",
-      "notifyMe": "Benachrichtige mich",
+      "notifyMe": "Anmelden",
       "nameLabel": "Dein Name",
       "unsubscribeAnytime": "Jederzeit abbestellbar",
       "privacyText": "Deine Daten sind uns wichtig, lies unsere",

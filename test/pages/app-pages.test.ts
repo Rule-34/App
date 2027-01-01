@@ -42,6 +42,38 @@ describe('App pages', async () => {
       expect(href).toContain('/posts/rule34.xxx?tags=animated')
       expect(href).not.toContain('/posts/rule34.xxx/animated')
     }, 30000)
+
+    it('explains the site and monthly giveaway link while keeping the newsletter form contract', async () => {
+      const page = await createTrackedPage('/')
+
+      await page
+        .getByText('Free Rule 34 hentai: videos, GIFs and images from many sites, in one search.')
+        .waitFor({ state: 'visible' })
+
+      await page.getByRole('heading', { name: 'Win a free month without ads' }).waitFor({ state: 'visible' })
+      await page
+        .getByText(
+          'One person wins every month. Leave your email, and we send you the link to enter each month. We also email you when Premium is on sale.'
+        )
+        .waitFor({ state: 'visible' })
+
+      const submitButton = page.getByRole('button', { name: 'Sign me up' })
+      await submitButton.waitFor({ state: 'visible' })
+
+      const form = page.locator('form', { has: submitButton })
+      expect(await form.getAttribute('action')).toBe(
+        'https://mailcoach.akbal.dev/subscribe/a97031df-b6c5-47f3-8c09-1d373fcc907d'
+      )
+      expect(await form.getAttribute('method')).toBe('post')
+      expect(await form.getAttribute('target')).toBe('_blank')
+
+      await form.locator('input[name="email"]').fill('reader@example.test')
+
+      const fields = await form.evaluate((element) =>
+        Object.fromEntries(new FormData(element as HTMLFormElement).entries())
+      )
+      expect(fields).toEqual({ email: 'reader@example.test', name: '' })
+    }, 30000)
   })
 
   describe('Settings page /settings', () => {
