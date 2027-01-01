@@ -10,6 +10,8 @@
       text: string
       href: string
       target?: string
+      rel?: string
+      onClick?: () => void
     }[]
   }
 
@@ -48,14 +50,16 @@
         <NuxtLink
           :href="link.href"
           :rel="
-            isExternalHref(link.href)
+            link.rel ??
+            (isExternalHref(link.href)
               ? 'nofollow noopener noreferrer'
               : link.target === '_blank'
                 ? 'noopener noreferrer'
-                : undefined
+                : undefined)
           "
           :target="link.target"
           class="text-sm text-base-content underline hover:hover-text-util focus-visible:focus-outline-util"
+          @click="link.onClick?.()"
         >
           {{ link.text }}
         </NuxtLink>

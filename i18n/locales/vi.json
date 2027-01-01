@@ -135,7 +135,10 @@
       "hentaiPorn": "hoạt khiêu dâm",
       "hentaiPornText": "Trang web chị em của {name}, có hình ảnh và video hoạt hình chất lượng cao tốt nhất",
       "thePornDude": "ThePornDude",
-      "thePornDudeText": "The Porn Dude liệt kê các trang web khiêu dâm hay nhất thế giới"
+      "thePornDudeText": "The Porn Dude liệt kê các trang web khiêu dâm hay nhất thế giới",
+      "sponsoredPartners": "Đối tác được tài trợ",
+      "sponsoredLabel": "Được tài trợ",
+      "crushonAiText": "Trò chuyện với các nhân vật AI anime và nguyên bản không kiểm duyệt"
     },
     "legal": {
       "title": "pháp lý",
@@ -408,7 +411,9 @@
       "descriptionVarious": "khác nhau",
       "descriptionScoreOf": "với số điểm {score}",
       "descriptionEnding": ". Anime anime miễn phí tại đây trên {name}"
-    }
+    },
+    "searchMoreBoorusPremium": "Tìm trên nhiều booru hơn (Premium)",
+    "chatWithTagAi": "Trò chuyện với AI {tag}"
   },
   "filters": {
     "sort": "Sắp xếp",

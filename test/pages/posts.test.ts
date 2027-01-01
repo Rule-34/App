@@ -2069,4 +2069,117 @@ describe('/', async () => {
       expect(tagSearchRequests).toBe(2)
     }, 30000)
   })
+
+  describe('AI partner routing and no-results fallback actions', () => {
+    it('tags PostChatWithAi links with post_menu subid, sponsored rel, and tier1 Matomo click event from CF-IPCountry', async () => {
+      const page = await createTrackedPage(undefined, { extraHTTPHeaders: { 'CF-IPCountry': 'us' } })
+      const problems = collectConsoleProblems(page)
+
+      await page.route('https://matomo.akbal.dev/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+      )
+      await page.context().route('https://crushon.ai/**', (route) => route.fulfill({ status: 200, body: 'ok' }))
+      await page.goto(url('/posts/safebooru.org'), { waitUntil: 'networkidle' })
+
+      const aiButton = page.locator('button[aria-label="Chat with AI"]').first()
+      await aiButton.waitFor({ state: 'visible', timeout: 10000 })
+      await aiButton.click()
+
+      const referralLink = page.locator('a[href*="crushon.ai/search"]').first()
+      await referralLink.waitFor({ state: 'visible', timeout: 10000 })
+
+      expect(await referralLink.getAttribute('target')).toBe('_blank')
+      expect(await referralLink.getAttribute('rel')).toBe('sponsored nofollow noopener')
+
+      const href = await referralLink.getAttribute('href')
+      expect(href).toBeTruthy()
+      const parsedHref = new URL(href!)
+      expect(parsedHref.searchParams.get('subid')).toBe('post_menu')
+      expect(parsedHref.searchParams.get('ref')).toBe('zdnmmzy')
+
+      const popupPromise = page.waitForEvent('popup').catch(() => null)
+      await referralLink.click()
+      const popup = await popupPromise
+      await popup?.close()
+
+      const matomoEvents = await page.evaluate(() => (window as unknown as { _paq?: unknown[][] })._paq ?? [])
+      expect(matomoEvents).toContainEqual(['trackEvent', 'Affiliate', 'Click', 'crushon:post_menu:tier1'])
+      expect(problems).toEqual([])
+    }, 45000)
+
+    it('shows no-results fallback buttons for free users with a tag and tracks clicks', async () => {
+      const page = await createTrackedPage(undefined, { extraHTTPHeaders: { 'CF-IPCountry': 'GB' } })
+      const problems = collectConsoleProblems(page)
+
+      await page.route('https://matomo.akbal.dev/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+      )
+      await page.context().route('https://crushon.ai/**', (route) => route.fulfill({ status: 200, body: 'ok' }))
+      await page.goto(url('/posts/safebooru.org?tags=empty_test'), { waitUntil: 'networkidle' })
+
+      const moreBoorusButton = page.getByTestId('no-results-more-boorus')
+      const chatAiLink = page.getByTestId('no-results-chat-ai')
+
+      await moreBoorusButton.waitFor({ state: 'visible', timeout: 10000 })
+      await chatAiLink.waitFor({ state: 'visible', timeout: 10000 })
+
+      expect(await moreBoorusButton.textContent()).toContain('Search more boorus (Premium)')
+      expect(await chatAiLink.textContent()).toContain('Chat with Empty Test AI')
+      expect(await chatAiLink.getAttribute('target')).toBe('_blank')
+      expect(await chatAiLink.getAttribute('rel')).toBe('sponsored nofollow noopener')
+
+      const href = await chatAiLink.getAttribute('href')
+      expect(href).toBeTruthy()
+      const parsedHref = new URL(href!)
+      expect(parsedHref.origin).toBe('https://crushon.ai')
+      expect(parsedHref.searchParams.get('s')).toBe('empty test')
+      expect(parsedHref.searchParams.get('subid')).toBe('no_results')
+
+      const popupPromise = page.waitForEvent('popup').catch(() => null)
+      await chatAiLink.click()
+      const popup = await popupPromise
+      await popup?.close()
+
+      const matomoEvents = await page.evaluate(() => (window as unknown as { _paq?: unknown[][] })._paq ?? [])
+      expect(matomoEvents).toContainEqual(['trackEvent', 'Affiliate', 'Click', 'crushon:no_results:tier1'])
+
+      await moreBoorusButton.click()
+      const dialog = page.getByRole('dialog')
+      const promoImage = dialog.getByRole('img', { name: 'Feature promotion' })
+      await promoImage.waitFor({ state: 'visible', timeout: 10000 })
+      const promoSrc = await promoImage.getAttribute('src')
+      expect(promoSrc).toContain('Additional')
+      expect(problems).toEqual([])
+    }, 45000)
+
+    it('omits the Chat with AI button in no-results when no search tag is selected or tag is blank underscores', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+
+      await page.goto(url('/posts/safebooru.org?filter[score]=empty_no_tags_test'), { waitUntil: 'networkidle' })
+      await page.getByTestId('no-results-more-boorus').waitFor({ state: 'visible', timeout: 10000 })
+      expect(await page.getByTestId('no-results-chat-ai').count()).toBe(0)
+
+      await page.goto(url('/posts/safebooru.org?filter[score]=empty_no_tags_test&tags=___'), {
+        waitUntil: 'networkidle'
+      })
+      await page.getByTestId('no-results-more-boorus').waitFor({ state: 'visible', timeout: 10000 })
+      expect(await page.getByTestId('no-results-chat-ai').count()).toBe(0)
+      expect(problems).toEqual([])
+    }, 45000)
+
+    it('hides no-results fallback buttons for Premium users', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      await signInAsPremiumUser(page, 'cookie')
+
+      await page.goto(url('/posts/safebooru.org?tags=empty_test'), { waitUntil: 'networkidle' })
+      await page.getByRole('heading', { name: /no results/i }).waitFor({ state: 'visible', timeout: 10000 })
+
+      expect(await page.getByTestId('no-results-actions').count()).toBe(0)
+      expect(await page.getByTestId('no-results-more-boorus').count()).toBe(0)
+      expect(await page.getByTestId('no-results-chat-ai').count()).toBe(0)
+      expect(problems).toEqual([])
+    }, 45000)
+  })
 })

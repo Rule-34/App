@@ -427,4 +427,23 @@ describe('Server & Nitro Routes', async () => {
       expect(response.headers.get('location')).toBe('/de/premium/sign-in?license=TEST-KEY')
     })
   })
+
+  describe('country bucket endpoint', () => {
+    it('classifies CF-IPCountry into tier1 or row with no-store caching', async () => {
+      const tier1Response = await fetch('/api/country-bucket', { headers: { 'CF-IPCountry': 'us' } })
+      expect(tier1Response.status).toBe(200)
+      expect(tier1Response.headers.get('cache-control')).toBe('no-store')
+      expect(await tier1Response.json()).toEqual({ bucket: 'tier1' })
+
+      const rowResponse = await fetch('/api/country-bucket', { headers: { 'CF-IPCountry': 'JP' } })
+      expect(rowResponse.status).toBe(200)
+      expect(rowResponse.headers.get('cache-control')).toBe('no-store')
+      expect(await rowResponse.json()).toEqual({ bucket: 'row' })
+
+      const missingResponse = await fetch('/api/country-bucket')
+      expect(missingResponse.status).toBe(200)
+      expect(missingResponse.headers.get('cache-control')).toBe('no-store')
+      expect(await missingResponse.json()).toEqual({ bucket: 'row' })
+    })
+  })
 })

@@ -1,8 +1,26 @@
-<script setup>
+<script lang="ts" setup>
+  import {
+    appendAffiliateSubid,
+    getActiveSponsoredPartners,
+    trackAffiliateClick,
+    type SponsoredPartner
+  } from '~/composables/useAdvertisements'
   import { project } from '~~/config/project'
 
   const { t } = useI18n()
   const localePath = useLocalePath()
+  const { isFree } = useUserData()
+  const countryBucket = useCountryBucket()
+
+  const activeSponsoredPartners = getActiveSponsoredPartners()
+
+  function buildSponsoredPartnerUrl(partner: SponsoredPartner) {
+    return appendAffiliateSubid(partner.sponsored.href, 'other_sites', partner.subidParam)
+  }
+
+  function onSponsoredPartnerClick(partner: SponsoredPartner) {
+    trackAffiliateClick(partner.key, 'other_sites', countryBucket.value)
+  }
 
   useSeoMeta({
     title: computed(() => t('pages.otherSites.title')),
@@ -55,5 +73,47 @@
         />
       </li>
     </ol>
+
+    <section
+      v-if="isFree && activeSponsoredPartners.length > 0"
+      aria-labelledby="sponsored-partners-heading"
+      class="mx-2 mt-8 border-t border-base-0/20 pt-6"
+      data-testid="sponsored-partners"
+    >
+      <div class="mb-4 flex items-center gap-2">
+        <h2
+          id="sponsored-partners-heading"
+          class="text-base font-semibold tracking-wide text-base-content-highlight"
+        >
+          {{ t('pages.otherSites.sponsoredPartners') }}
+        </h2>
+
+        <span class="rounded-full border border-base-0/20 px-2 py-0.5 text-xs font-medium text-base-content">
+          {{ t('pages.otherSites.sponsoredLabel') }}
+        </span>
+      </div>
+
+      <ol class="space-y-4">
+        <li
+          v-for="partner in activeSponsoredPartners"
+          :key="partner.key"
+        >
+          <ContentContainer
+            :links="[
+              {
+                text: partner.sponsored.linkText,
+                href: buildSponsoredPartnerUrl(partner),
+                target: '_blank',
+                rel: 'sponsored nofollow noopener',
+                onClick: () => onSponsoredPartnerClick(partner)
+              }
+            ]"
+            :text="t(partner.sponsored.descriptionKey)"
+            :title="partner.name"
+            as="h3"
+          />
+        </li>
+      </ol>
+    </section>
   </main>
 </template>

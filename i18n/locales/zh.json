@@ -135,7 +135,10 @@
       "hentaiPorn": "无尽的色情片",
       "hentaiPornText": "{name} 的姐妹网站，拥有最好的高品质无尽图像和视频",
       "thePornDude": "色情花花公子",
-      "thePornDudeText": "The Porn Dude 列出了世界上最好的色情网站"
+      "thePornDudeText": "The Porn Dude 列出了世界上最好的色情网站",
+      "sponsoredPartners": "赞助合作伙伴",
+      "sponsoredLabel": "赞助",
+      "crushonAiText": "与无审查动漫和原创 AI 角色聊天"
     },
     "legal": {
       "title": "法律",
@@ -408,7 +411,9 @@
       "descriptionVarious": "各种",
       "descriptionScoreOf": "得分为 {score}",
       "descriptionEnding": "。 {name} 上的免费动漫无尽"
-    }
+    },
+    "searchMoreBoorusPremium": "搜索更多 Booru（Premium）",
+    "chatWithTagAi": "与 {tag} AI 聊天"
   },
   "filters": {
     "sort": "排序",

@@ -135,7 +135,10 @@
       "hentaiPorn": "Hentai Porn",
       "hentaiPornText": "Schwesterseite von {name}, mit den besten hochwertigen Hentai-Bildern und -Videos",
       "thePornDude": "ThePornDude",
-      "thePornDudeText": "The Porn Dude listet die besten Pornoseiten der Welt"
+      "thePornDudeText": "The Porn Dude listet die besten Pornoseiten der Welt",
+      "sponsoredPartners": "Gesponserte Partner",
+      "sponsoredLabel": "Gesponsert",
+      "crushonAiText": "Chatte mit unzensierten Anime- und eigenen KI-Charakteren"
     },
     "legal": {
       "title": "Rechtliches",
@@ -408,7 +411,9 @@
       "descriptionVarious": "verschiedene",
       "descriptionScoreOf": "mit einem Score von {score}",
       "descriptionEnding": ". Kostenloser Anime-Hentai hier auf {name}"
-    }
+    },
+    "searchMoreBoorusPremium": "Weitere Boorus durchsuchen (Premium)",
+    "chatWithTagAi": "Mit {tag} KI chatten"
   },
   "filters": {
     "sort": "Sortierung",
