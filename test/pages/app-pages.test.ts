@@ -170,8 +170,8 @@ describe('App pages', async () => {
         const trustpilotLinks = page.locator(
           `a[href="https://www.trustpilot.com/review/${project.urls.production.hostname}"]`
         )
-        await trustpilotLinks.first().waitFor({ state: 'visible' })
-        expect(await trustpilotLinks.count()).toBe(expectedLinks)
+        await page.waitForLoadState('networkidle')
+        await expect.poll(() => trustpilotLinks.count()).toBe(expectedLinks)
         expect(await readJsonLd(page)).not.toContain('aggregateRating')
       },
       30000
