@@ -77,7 +77,6 @@
     "fillOutAllFields": "Заполните все поля",
     "tagCollectionExists": "Коллекция тегов с таким названием уже существует",
     "selectAtLeastOneTag": "Выберите хотя бы один тег",
-    "premiumRequiredBlocklist": "Для пользовательского чёрного списка нужна подписка Premium",
     "customBlockListSaved": "Пользовательский чёрный список сохранён",
     "tagCopiedToClipboard": "Тег скопирован в буфер обмена",
     "tagAddedToBlocklist": "Тег добавлен в чёрный список",

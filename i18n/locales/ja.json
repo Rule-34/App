@@ -77,7 +77,6 @@
     "fillOutAllFields": "すべての項目を入力してください",
     "tagCollectionExists": "この名前のタグコレクションはすでに存在します",
     "selectAtLeastOneTag": "少なくとも1つのタグを選択してください",
-    "premiumRequiredBlocklist": "カスタムブロックリストを使うにはPremium会員が必要です",
     "customBlockListSaved": "カスタムブロックリストを保存しました",
     "tagCopiedToClipboard": "タグをクリップボードにコピーしました",
     "tagAddedToBlocklist": "タグをブロックリストに追加しました",

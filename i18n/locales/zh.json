@@ -77,7 +77,6 @@
     "fillOutAllFields": "请填写所有字段",
     "tagCollectionExists": "同名的标签集合已存在",
     "selectAtLeastOneTag": "您需要至少选择一个标签",
-    "premiumRequiredBlocklist": "您需要成为高级会员才能使用自定义黑名单",
     "customBlockListSaved": "已保存自定义阻止列表",
     "tagCopiedToClipboard": "标签已复制到剪贴板",
     "tagAddedToBlocklist": "标签已添加到阻止列表",

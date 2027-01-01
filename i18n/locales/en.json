@@ -77,7 +77,6 @@
     "fillOutAllFields": "Please fill out all fields",
     "tagCollectionExists": "Tag collection with this name already exists",
     "selectAtLeastOneTag": "You need to select at least one tag",
-    "premiumRequiredBlocklist": "You need to be a Premium member to use the custom blocklist",
     "customBlockListSaved": "Custom block list saved",
     "tagCopiedToClipboard": "Tag copied to clipboard",
     "tagAddedToBlocklist": "Tag added to blocklist",

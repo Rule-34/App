@@ -77,7 +77,6 @@
     "fillOutAllFields": "모든 필드를 작성해 주세요.",
     "tagCollectionExists": "이 이름을 가진 태그 컬렉션이 이미 존재합니다.",
     "selectAtLeastOneTag": "태그를 하나 이상 선택해야 합니다.",
-    "premiumRequiredBlocklist": "맞춤 차단 목록을 사용하려면 프리미엄 회원이어야 합니다.",
     "customBlockListSaved": "맞춤 차단 목록이 저장되었습니다.",
     "tagCopiedToClipboard": "태그가 클립보드에 복사되었습니다.",
     "tagAddedToBlocklist": "차단 목록에 태그가 추가되었습니다.",
