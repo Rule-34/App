@@ -4,20 +4,11 @@ import {
   defaultBooruList as sharedDefaultBooruList
 } from '~/assets/lib/rule-34-shared-resources/src/util/BooruUtils'
 import type { Domain } from '~/assets/js/domain'
+import { disabledBooruDomains } from '~~/config/boorus'
 
 export const appDefaultBooruList: Domain[] = completeBooruList
   // Disable specific Booru sites
-  .filter((booruObj) => {
-    const disabledDomains = [
-      //
-      'realbooru.com',
-      'konachan.com',
-      'booru.allthefallen.moe',
-      'sakugabooru.com'
-    ]
-
-    return !disabledDomains.includes(booruObj.domain)
-  })
+  .filter((booruObj) => !disabledBooruDomains.includes(booruObj.domain))
   .map((booruObj) => {
     const booruType = booruTypeList.find((booruTypeObj) => booruTypeObj.type === booruObj.type)
 
