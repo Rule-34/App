@@ -7,7 +7,7 @@ import { appDefaultBooruList as defaultBooruList } from '../../app/composables/u
 
 describe('useBooruList', () => {
   it('preserves the curated manual order from completeBooruList without sorting', () => {
-    const disabledDomains = ['realbooru.com', 'konachan.com', 'booru.allthefallen.moe', 'sakugabooru.com']
+    const disabledDomains = ['realbooru.com', 'booru.allthefallen.moe']
 
     const expectedDomains = completeBooruList.filter((b) => !disabledDomains.includes(b.domain)).map((b) => b.domain)
 
@@ -27,6 +27,17 @@ describe('useBooruList', () => {
     }
   })
 
+  it('includes konachan.com and sakugabooru.com as premium boorus', () => {
+    const reEnabledBoorus = defaultBooruList.filter((booru) =>
+      ['konachan.com', 'sakugabooru.com'].includes(booru.domain)
+    )
+
+    expect(reEnabledBoorus.map(({ domain, isPremium }) => ({ domain, isPremium }))).toEqual([
+      { domain: 'konachan.com', isPremium: true },
+      { domain: 'sakugabooru.com', isPremium: true }
+    ])
+  })
+
   it('classifies danbooru.donmai.us as free', () => {
     const danbooru = defaultBooruList.find((b) => b.domain === 'danbooru.donmai.us')
     expect(danbooru).toBeDefined()
@@ -40,7 +51,7 @@ describe('useBooruList', () => {
   })
 
   it('filters out disabled booru domains', () => {
-    const disabled = ['realbooru.com', 'konachan.com', 'booru.allthefallen.moe', 'sakugabooru.com']
+    const disabled = ['realbooru.com', 'booru.allthefallen.moe']
     for (const domain of disabled) {
       expect(defaultBooruList.some((b) => b.domain === domain)).toBe(false)
     }
