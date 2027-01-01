@@ -118,7 +118,7 @@ describe('App pages', async () => {
       30000
     )
 
-    it('opens the review popup at visit 12 as a plain-text Trustpilot link without brand marks', async () => {
+    it('opens the review popup at visit 12 with a compliant primary CTA and persistent close action', async () => {
       const page = await visit(12, ['prompt-installPwa', 'prompt-feedback-v2', 'prompt-newsletter'])
       const dialog = page.getByRole('dialog')
 
@@ -130,8 +130,11 @@ describe('App pages', async () => {
         `https://www.trustpilot.com/evaluate/${project.urls.production.hostname}`
       )
       expect(await dialog.locator('img').count()).toBe(0)
-      expect(await reviewLink.getAttribute('class')).not.toContain('#00b67a')
-      expect(await dialog.innerHTML()).not.toContain('#00b67a')
+      const dialogMarkup = await dialog.innerHTML()
+      const dialogText = await dialog.innerText()
+      expect(dialogMarkup).not.toContain('#00b67a')
+      expect(dialogText).not.toContain('4.5')
+      expect(dialogText).not.toMatch(/[★☆]|\b5\s*stars?\b/i)
 
       await dialog.getByRole('button', { name: 'Close' }).click()
       await dialog.waitFor({ state: 'hidden' })
