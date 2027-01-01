@@ -9,61 +9,16 @@
     TrashIcon,
     TagIcon
   } from '@heroicons/vue/24/solid'
-  import { useEventListener, useStorage, type Serializer } from '@vueuse/core'
-  import { getStorage } from '~/composables/premiumSignIn'
+  import { useStorage } from '@vueuse/core'
   import { Platform, PLATFORM_URLS, resolvePurchasePlatform } from '~/types/enums/Platform'
   import { project } from '~~/config/project'
 
   const LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS = 7 * 24 * 60 * 60 * 1000
   const LIFETIME_OFFER_DISMISS_MS = 14 * 24 * 60 * 60 * 1000
-  const LIFETIME_OFFER_MAX_TIMEOUT_MS = 24 * 60 * 60 * 1000
   const LIFETIME_OFFER_DISMISSED_KEY = 'premium-lifetime-offer-dismissed-until'
-  const TIMESTAMP_RE = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](\d{2}):(\d{2}))$/
-
-  const dismissedUntilSerializer: Serializer<number | null> = {
-    read(raw) {
-      const trimmed = raw.trim()
-      if (!/^\d+$/.test(trimmed)) return null
-      const parsed = Number(trimmed)
-      return Number.isSafeInteger(parsed) && parsed > 0 && Number.isFinite(new Date(parsed).getTime()) ? parsed : null
-    },
-    write(value) {
-      return value === null ? '' : String(value)
-    }
-  }
 
   function parseTimestamp(value: string | null | undefined): number | null {
-    if (!value) return null
-
-    const trimmed = value.trim()
-    const match = TIMESTAMP_RE.exec(trimmed)
-    if (!match) return null
-
-    const year = Number(match[1])
-    const month = Number(match[2])
-    const day = Number(match[3])
-    const hour = Number(match[4])
-    const minute = Number(match[5])
-    const second = Number(match[6])
-
-    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) {
-      return null
-    }
-
-    if (match[7] !== undefined && (Number(match[7]) > 23 || Number(match[8]) > 59)) {
-      return null
-    }
-
-    const calendarDate = new Date(Date.UTC(year, month - 1, day))
-    if (
-      calendarDate.getUTCFullYear() !== year ||
-      calendarDate.getUTCMonth() !== month - 1 ||
-      calendarDate.getUTCDate() !== day
-    ) {
-      return null
-    }
-
-    const parsed = Date.parse(trimmed.replace(' ', 'T'))
+    const parsed = Date.parse(value?.trim().replace(' ', 'T') ?? '')
     return Number.isFinite(parsed) ? parsed : null
   }
 
@@ -73,8 +28,7 @@
   const { t } = useI18n()
   const { toast } = useLazyToast()
 
-  const { email, license, isPremium, isLifetime, billingSource, emailStatus, created, subscriptionExpiresAt } =
-    useUserData()
+  const { email, license, isPremium, isLifetime, billingSource, emailStatus, created } = useUserData()
   const { deleteCloudData, deleteAccount } = usePremiumCloudSync()
   const { forgetSignIn } = usePremiumSignInStorage()
 
@@ -95,85 +49,28 @@
     return `https://discord.com/oauth2/authorize?${params.toString()}`
   })
 
-  const dismissedUntilMemory = useState<number | null>(LIFETIME_OFFER_DISMISSED_KEY, () => null)
-  const storage = getStorage('localStorage')
-  const storedDismissedUntil = storage
-    ? useStorage<number | null>(LIFETIME_OFFER_DISMISSED_KEY, null, storage, {
-        writeDefaults: false,
-        flush: 'sync',
-        serializer: dismissedUntilSerializer,
-        onError: () => {}
-      })
-    : null
-
-  const lifetimeOfferDismissedUntil = computed(() => {
-    const stored = storedDismissedUntil?.value ?? null
-    const memory = dismissedUntilMemory.value
-    if (stored === null) return memory
-    if (memory === null) return stored
-    return Math.max(stored, memory)
+  const lifetimeOfferDismissedUntil = useStorage<number>(LIFETIME_OFFER_DISMISSED_KEY, 0, undefined, {
+    writeDefaults: false,
+    flush: 'sync',
+    onError: () => {}
   })
-
-  const now = ref(Date.now())
   const isInitialLogin = computed(() => Boolean(route.query.initialLogin))
 
-  const lifetimeOfferWindow = computed(() => {
-    if (!isPremium.value || isLifetime.value || isInitialLogin.value) {
-      return null
-    }
-
-    const createdAt = parseTimestamp(created.value)
-    const end = parseTimestamp(subscriptionExpiresAt.value)
-    if (createdAt === null || end === null) {
-      return null
-    }
-
-    const start = Math.max(createdAt + LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS, lifetimeOfferDismissedUntil.value ?? 0)
-    return start < end ? { start, end } : null
-  })
-
   const showLifetimeOffer = computed(() => {
-    const offerWindow = lifetimeOfferWindow.value
-    return offerWindow !== null && now.value >= offerWindow.start && now.value < offerWindow.end
+    const now = Date.now()
+    const createdAt = parseTimestamp(created.value)
+    return (
+      isPremium.value &&
+      !isLifetime.value &&
+      !isInitialLogin.value &&
+      createdAt !== null &&
+      now - createdAt >= LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS &&
+      !(Number.isFinite(lifetimeOfferDismissedUntil.value) && lifetimeOfferDismissedUntil.value > now)
+    )
   })
-
-  const nextLifetimeOfferDeadline = computed(() => {
-    const offerWindow = lifetimeOfferWindow.value
-    if (offerWindow === null || now.value >= offerWindow.end) {
-      return null
-    }
-    return now.value < offerWindow.start ? offerWindow.start : offerWindow.end
-  })
-
-  if (import.meta.client) {
-    const refreshNow = () => {
-      now.value = Date.now()
-    }
-
-    useEventListener(document, 'visibilitychange', () => {
-      if (document.visibilityState === 'visible') refreshNow()
-    })
-    useEventListener(window, 'focus', refreshNow)
-
-    watchEffect((onCleanup) => {
-      const deadline = nextLifetimeOfferDeadline.value
-      void now.value
-      if (deadline === null) return
-
-      const delay = Math.min(Math.max(deadline - Date.now(), 1), LIFETIME_OFFER_MAX_TIMEOUT_MS)
-      const timer = setTimeout(refreshNow, delay)
-      onCleanup(() => clearTimeout(timer))
-    })
-  }
 
   function dismissLifetimeOffer() {
-    const current = Date.now()
-    now.value = current
-    const until = current + LIFETIME_OFFER_DISMISS_MS
-    dismissedUntilMemory.value = until
-    if (storedDismissedUntil) {
-      storedDismissedUntil.value = until
-    }
+    lifetimeOfferDismissedUntil.value = Date.now() + LIFETIME_OFFER_DISMISS_MS
   }
 
   const links = computed(() => [

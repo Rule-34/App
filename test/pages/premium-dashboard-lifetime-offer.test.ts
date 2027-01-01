@@ -3,7 +3,6 @@ import { fetch, setup, url } from '@nuxt/test-utils'
 import {
   collectConsoleProblems,
   defaultSetupConfig,
-  pushRoute,
   seedLocalStorage,
   useTrackedPageFactory,
   type TrackedPage
@@ -178,9 +177,7 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       ['ISO format (< 7 days)', new Date(Date.parse(SALE_DATE) - 6 * DAY_MS).toISOString()],
       ['missing created', null],
       ['empty created', ''],
-      ['unparseable created', 'not-a-timestamp'],
-      ['zero string created', '0'],
-      ['impossible calendar date', '2026-02-30 12:00:00.000Z']
+      ['unparseable created', 'not-a-timestamp']
     ])(
       'hides the offer for %s',
       async (_label, created) => {
@@ -311,7 +308,7 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       expect(problems).toEqual([])
     }, 60000)
 
-    it('recovers gracefully from corrupted storage and falls back in memory when storage writes fail', async () => {
+    it('ignores corrupted storage and overwrites it on dismissal', async () => {
       const page = await createTrackedPage()
       const problems = collectConsoleProblems(page)
 
@@ -327,91 +324,6 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
       const card = page.getByTestId('lifetime-offer-card')
       await card.waitFor({ state: 'visible' })
 
-      await page.evaluate(() => {
-        Storage.prototype.setItem = () => {
-          throw new DOMException('Quota exceeded', 'QuotaExceededError')
-        }
-      })
-
-      await page.getByTestId('lifetime-offer-dismiss').click()
-      expect(await card.count()).toBe(0)
-
-      // In-memory dismissal survives SPA route navigation without re-showing or emitting a second view
-      const eventsBeforeTrip = await readMatomoEvents(page)
-      await pushRoute(page, '/premium')
-      await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'hidden' })
-      await pushRoute(page, '/premium/dashboard')
-      await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'visible' })
-
-      expect(await card.count()).toBe(0)
-      expect(await readMatomoEvents(page)).toEqual(eventsBeforeTrip)
-      expect(problems).toEqual([])
-    }, 45000)
-
-    it.each(['age', 'dismissal'] as const)(
-      'shows the offer on an open dashboard once the %s deadline passes',
-      async (mode) => {
-        const page = await createTrackedPage()
-        const problems = collectConsoleProblems(page)
-        const nowMs = Date.parse(SALE_DATE)
-        const deadline = nowMs + 60_000
-
-        await openDashboard(page, {
-          date: SALE_DATE,
-          storage: mode === 'dismissal' ? { [DISMISSED_UNTIL_KEY]: String(deadline) } : undefined,
-          user: {
-            created:
-              mode === 'age' ? new Date(deadline - 7 * DAY_MS).toISOString() : pocketBaseTimestamp(nowMs - 14 * DAY_MS),
-            subscription_expires_at: new Date(nowMs + 30 * DAY_MS).toISOString(),
-            billing_source: 'stripe_llc'
-          }
-        })
-
-        const card = page.getByTestId('lifetime-offer-card')
-        expect(await card.count()).toBe(0)
-        expect(await readMatomoEvents(page)).toEqual([])
-
-        await page.clock.runFor(65_000)
-        await card.waitFor({ state: 'visible' })
-        await expect
-          .poll(() => readMatomoEvents(page))
-          .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
-        expect(problems).toEqual([])
-      },
-      45000
-    )
-
-    it('ignores out-of-range dismissal epochs in storage and allows a fresh dismissal', async () => {
-      const page = await createTrackedPage()
-      const problems = collectConsoleProblems(page)
-      const nowMs = Date.parse(SALE_DATE)
-
-      await openDashboard(page, {
-        date: SALE_DATE,
-        storage: { [DISMISSED_UNTIL_KEY]: '99999999999999999999' },
-        user: {
-          created: pocketBaseTimestamp(nowMs - 14 * DAY_MS),
-          subscription_expires_at: new Date(nowMs + 42 * DAY_MS).toISOString(),
-          billing_source: 'stripe_llc'
-        }
-      })
-
-      const card = page.getByTestId('lifetime-offer-card')
-      await card.waitFor({ state: 'visible' })
-      await expect
-        .poll(() => readMatomoEvents(page))
-        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
-
-      const afterCooldownMs = nowMs + 14 * DAY_MS + 1
-      await page.clock.setSystemTime(new Date(afterCooldownMs))
-      await page.reload({ waitUntil: 'networkidle' })
-      await page.getByText('member+tag@example.test', { exact: true }).waitFor({ state: 'visible' })
-
-      await card.waitFor({ state: 'visible' })
-      await expect
-        .poll(() => readMatomoEvents(page))
-        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'full-price']])
-
       await page.getByTestId('lifetime-offer-dismiss').click()
       expect(await card.count()).toBe(0)
 
@@ -419,149 +331,89 @@ describe('Premium dashboard Lifetime upgrade offer', async () => {
         // eslint-disable-next-line no-restricted-properties -- Playwright page evaluation inspects persisted storage
         return window.localStorage.getItem(key)
       }, DISMISSED_UNTIL_KEY)
-      const dismissedUntil = Number(storedUntil)
-      expect(Number.isSafeInteger(dismissedUntil)).toBe(true)
-      expect(dismissedUntil).toBeGreaterThanOrEqual(afterCooldownMs + 14 * DAY_MS)
-      expect(dismissedUntil).toBeLessThan(afterCooldownMs + 14 * DAY_MS + 60_000)
-      expect(problems).toEqual([])
-    }, 60000)
-
-    it('hides the offer if the subscription expires before the dismissal deadline', async () => {
-      const page = await createTrackedPage()
-      const problems = collectConsoleProblems(page)
-      const nowMs = Date.parse(SALE_DATE)
-
-      await openDashboard(page, {
-        date: SALE_DATE,
-        storage: { [DISMISSED_UNTIL_KEY]: String(nowMs + 60_000) },
-        user: {
-          created: pocketBaseTimestamp(nowMs - 14 * DAY_MS),
-          subscription_expires_at: new Date(nowMs + 30_000).toISOString(),
-          billing_source: 'stripe_llc'
-        }
-      })
-
-      await page.clock.runFor(65_000)
-      expect(await page.getByTestId('lifetime-offer-card').count()).toBe(0)
-      expect(await readMatomoEvents(page)).toEqual([])
+      expect(Number(storedUntil)).toBeGreaterThan(Date.parse(FULL_PRICE_DATE) + 13 * DAY_MS)
       expect(problems).toEqual([])
     }, 45000)
 
-    it('hides the offer on an open dashboard once the subscription expires', async () => {
-      const page = await createTrackedPage()
-      const problems = collectConsoleProblems(page)
-      const nowMs = Date.parse(SALE_DATE)
+    it('hides a visible offer when signing out in another tab', async () => {
+      const owner = await createTrackedPage()
+      const context = await owner.context().browser()!.newContext()
+      try {
+        const page = await context.newPage()
+        const problems = collectConsoleProblems(page)
+        const nowMs = Date.parse(SALE_DATE)
+        const email = 'member+tag@example.test'
+        const created = pocketBaseTimestamp(nowMs - 15 * DAY_MS)
+        const expiresAt = new Date(nowMs + 30 * DAY_MS).toISOString()
 
-      await openDashboard(page, {
-        date: SALE_DATE,
-        storage: { [DISMISSED_UNTIL_KEY]: String(nowMs + 30_000) },
-        user: {
-          created: pocketBaseTimestamp(nowMs - 14 * DAY_MS),
-          subscription_expires_at: new Date(nowMs + 45_000).toISOString(),
-          billing_source: 'stripe_llc'
-        }
-      })
+        await openDashboard(page, {
+          date: SALE_DATE,
+          user: {
+            email,
+            created,
+            subscription_expires_at: expiresAt,
+            billing_source: 'stripe_llc'
+          }
+        })
 
-      const card = page.getByTestId('lifetime-offer-card')
-      expect(await card.count()).toBe(0)
+        const card = page.getByTestId('lifetime-offer-card')
+        await card.waitFor({ state: 'visible' })
+        await expect
+          .poll(() => readMatomoEvents(page))
+          .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
 
-      await page.clock.runFor(35_000)
-      await card.waitFor({ state: 'visible' })
-      await expect
-        .poll(() => readMatomoEvents(page))
-        .toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
-
-      await page.clock.runFor(20_000)
-      await card.waitFor({ state: 'hidden' })
-      expect(await card.count()).toBe(0)
-      expect(await readMatomoEvents(page)).toEqual([['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']])
-      expect(problems).toEqual([])
-    }, 45000)
-
-    it.each(['age', 'dismissal'] as const)(
-      'keeps the offer hidden on an open dashboard after signing out in another tab before the %s deadline',
-      async (mode) => {
-        const owner = await createTrackedPage()
-        const context = await owner.context().browser()!.newContext()
-        try {
-          const page = await context.newPage()
-          const problems = collectConsoleProblems(page)
-          const nowMs = Date.parse(SALE_DATE)
-          const deadline = nowMs + 60_000
-          const email = 'member+tag@example.test'
-          const created =
-            mode === 'age' ? new Date(deadline - 7 * DAY_MS).toISOString() : pocketBaseTimestamp(nowMs - 15 * DAY_MS)
-          const expiresAt = new Date(nowMs + 30 * DAY_MS).toISOString()
-
-          await openDashboard(page, {
-            date: SALE_DATE,
-            storage: mode === 'dismissal' ? { [DISMISSED_UNTIL_KEY]: String(deadline) } : undefined,
-            user: {
+        const secondTab = await context.newPage()
+        await secondTab.route('https://matomo.akbal.dev/**', (route) =>
+          route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+        )
+        await mockPocketBase(
+          secondTab,
+          createPocketBaseMockState({
+            authRecord: {
+              id: 'test-member-1',
+              collectionName: 'users',
+              verified: true,
               email,
+              username: 'SHOP2-TEST-001',
               created,
               subscription_expires_at: expiresAt,
               billing_source: 'stripe_llc'
             }
           })
+        )
+        await secondTab.clock.install({ time: new Date(nowMs) })
+        await secondTab.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
+        await secondTab.getByText(email, { exact: true }).waitFor({ state: 'visible' })
 
-          const card = page.getByTestId('lifetime-offer-card')
-          expect(await card.count()).toBe(0)
-          expect(await readMatomoEvents(page)).toEqual([])
+        await secondTab.getByRole('button', { name: 'Sign out' }).click()
+        await secondTab.waitForURL('**/premium/sign-in')
+        await secondTab.close()
 
-          const secondTab = await context.newPage()
-          await secondTab.route('https://matomo.akbal.dev/**', (route) =>
-            route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
-          )
-          await mockPocketBase(
-            secondTab,
-            createPocketBaseMockState({
-              authRecord: {
-                id: 'test-member-1',
-                collectionName: 'users',
-                verified: true,
-                email,
-                username: 'SHOP2-TEST-001',
-                created,
-                subscription_expires_at: expiresAt,
-                billing_source: 'stripe_llc'
-              }
-            })
-          )
-          await secondTab.clock.install({ time: new Date(nowMs) })
-          await secondTab.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
-          await secondTab.getByText(email, { exact: true }).waitFor({ state: 'visible' })
-
-          await secondTab.getByRole('button', { name: 'Sign out' }).click()
-          await secondTab.waitForURL('**/premium/sign-in')
-          await secondTab.close()
-
-          await expect
-            .poll(() =>
-              page.evaluate(
-                () =>
-                  (
-                    document.querySelector('#__nuxt') as unknown as {
-                      __vue_app__: {
-                        config: { globalProperties: { $pocketBase: { authStore: { isValid: boolean } } } }
-                      }
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () =>
+                (
+                  document.querySelector('#__nuxt') as unknown as {
+                    __vue_app__: {
+                      config: { globalProperties: { $pocketBase: { authStore: { isValid: boolean } } } }
                     }
-                  ).__vue_app__.config.globalProperties.$pocketBase.authStore.isValid
-              )
+                  }
+                ).__vue_app__.config.globalProperties.$pocketBase.authStore.isValid
             )
-            .toBe(false)
+          )
+          .toBe(false)
 
-          await page.clock.runFor(65_000)
-
-          expect(await card.count()).toBe(0)
-          expect(await page.getByTestId('lifetime-offer-cta').count()).toBe(0)
-          expect(await readMatomoEvents(page)).toEqual([])
-          expect(problems).toEqual([])
-        } finally {
-          await context.close()
-        }
-      },
-      60000
-    )
+        await card.waitFor({ state: 'hidden' })
+        expect(await page.getByTestId('lifetime-offer-cta').count()).toBe(0)
+        expect(await readMatomoEvents(page)).toEqual([
+          ['trackEvent', 'Premium', 'Lifetime Offer View', 'new-year-2026']
+        ])
+        expect(problems).toEqual([])
+      } finally {
+        await context.close()
+      }
+    }, 60000)
   })
 
   describe('pricing, checkout link and Matomo events', () => {
