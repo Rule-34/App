@@ -171,6 +171,7 @@ describe('App pages', async () => {
           `a[href="https://www.trustpilot.com/review/${project.urls.production.hostname}"]`
         )
         await page.waitForLoadState('networkidle')
+        await trustpilotLinks.first().waitFor({ state: 'visible' })
         await expect.poll(() => trustpilotLinks.count()).toBe(expectedLinks)
         expect(await readJsonLd(page)).not.toContain('aggregateRating')
       },
