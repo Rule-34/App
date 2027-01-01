@@ -171,6 +171,10 @@ describe('App pages', async () => {
           `a[href="https://www.trustpilot.com/review/${project.urls.production.hostname}"]`
         )
         await page.waitForLoadState('networkidle')
+        await page.waitForFunction(() => {
+          const root = document.querySelector('#__nuxt') as { __vue_app__?: { $nuxt: { isHydrating: boolean } } } | null
+          return root?.__vue_app__?.$nuxt.isHydrating === false
+        })
         await trustpilotLinks.first().waitFor({ state: 'visible' })
         await expect.poll(() => trustpilotLinks.count()).toBe(expectedLinks)
         expect(await readJsonLd(page)).not.toContain('aggregateRating')
