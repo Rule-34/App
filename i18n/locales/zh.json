@@ -488,8 +488,7 @@
     "review": {
       "title": "您喜欢 {name} 吗？",
       "description": "让我知道您的评分以及您的体验",
-      "reviewUs": "评论我们",
-      "trustpilotAlt": "Trustpilot 徽标"
+      "reviewUs": "评论我们"
     }
   },
   "search": {

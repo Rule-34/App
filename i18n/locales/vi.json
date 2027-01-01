@@ -488,8 +488,7 @@
     "review": {
       "title": "Bạn có thích {name} không?",
       "description": "Hãy cho tôi biết kèm theo đánh giá và một vài lời về trải nghiệm của bạn",
-      "reviewUs": "Đánh giá chúng tôi trên",
-      "trustpilotAlt": "Logo Trustpilot"
+      "reviewUs": "Đánh giá chúng tôi trên"
     }
   },
   "search": {

@@ -488,8 +488,7 @@
     "review": {
       "title": "Tu apprécies {name} ?",
       "description": "Dis-le-moi avec une note et quelques mots sur ton expérience",
-      "reviewUs": "Évalue-nous sur",
-      "trustpilotAlt": "Logo Trustpilot"
+      "reviewUs": "Évalue-nous sur"
     }
   },
   "search": {

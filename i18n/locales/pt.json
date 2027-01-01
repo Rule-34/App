@@ -488,8 +488,7 @@
     "review": {
       "title": "Está curtindo o {name}?",
       "description": "Me conte com uma avaliação e algumas palavras sobre sua experiência",
-      "reviewUs": "Avalie a gente no",
-      "trustpilotAlt": "Logo do Trustpilot"
+      "reviewUs": "Avalie a gente no"
     }
   },
   "search": {

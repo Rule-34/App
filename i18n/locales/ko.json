@@ -488,8 +488,7 @@
     "review": {
       "title": "{name}을(를) 즐기고 계시나요?",
       "description": "귀하의 경험에 대한 평가와 몇 가지 단어를 알려주세요.",
-      "reviewUs": "우리를 검토",
-      "trustpilotAlt": "Trustpilot 로고"
+      "reviewUs": "우리를 검토"
     }
   },
   "search": {

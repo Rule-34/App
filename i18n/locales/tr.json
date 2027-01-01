@@ -488,8 +488,7 @@
     "review": {
       "title": "{name} hoşunuza gidiyor mu?",
       "description": "Bir derecelendirme ve deneyiminiz hakkında birkaç kelime ile bana bildirin",
-      "reviewUs": "Bizi inceleyin",
-      "trustpilotAlt": "Trustpilot logosu"
+      "reviewUs": "Bizi inceleyin"
     }
   },
   "search": {

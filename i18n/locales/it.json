@@ -488,8 +488,7 @@
     "review": {
       "title": "Ti piace {name}?",
       "description": "Fammi sapere con una valutazione e qualche parola sulla tua esperienza",
-      "reviewUs": "Scrivici una recensione su",
-      "trustpilotAlt": "Logo Trustpilot"
+      "reviewUs": "Scrivici una recensione su"
     }
   },
   "search": {

@@ -488,8 +488,7 @@
     "review": {
       "title": "{name}を楽しんでいますか？",
       "description": "評価と感想で教えてください",
-      "reviewUs": "レビューする：",
-      "trustpilotAlt": "Trustpilotロゴ"
+      "reviewUs": "レビューする："
     }
   },
   "search": {

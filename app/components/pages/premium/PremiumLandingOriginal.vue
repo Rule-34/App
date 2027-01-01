@@ -120,14 +120,6 @@
         { name: t('nav.home'), item: localePath('/') },
         { name: t('pages.premium.landingPage.seoTitle'), item: localePath('/premium') }
       ]
-    }),
-    defineProduct({
-      name: project.name,
-      // @see https://www.trustpilot.com/review/r34.app
-      aggregateRating: {
-        ratingValue: 4.5,
-        ratingCount: 331
-      }
     })
   ])
 </script>

@@ -488,8 +488,7 @@
     "review": {
       "title": "¿Disfrutas {name}?",
       "description": "Cuéntame con una calificación y algunas palabras sobre tu experiencia",
-      "reviewUs": "Reséñanos en",
-      "trustpilotAlt": "Logo de Trustpilot"
+      "reviewUs": "Reséñanos en"
     }
   },
   "search": {

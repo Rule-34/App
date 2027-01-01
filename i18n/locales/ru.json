@@ -488,8 +488,7 @@
     "review": {
       "title": "Вам нравится {name}?",
       "description": "Поделитесь оценкой и несколькими словами о своём опыте",
-      "reviewUs": "Оцените нас на",
-      "trustpilotAlt": "Логотип Trustpilot"
+      "reviewUs": "Оцените нас на"
     }
   },
   "search": {

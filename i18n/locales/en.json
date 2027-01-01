@@ -488,8 +488,7 @@
     "review": {
       "title": "Are you enjoying {name}?",
       "description": "Let me know with a rating and a few words about your experience",
-      "reviewUs": "Review us on",
-      "trustpilotAlt": "Trustpilot logo"
+      "reviewUs": "Review us on"
     }
   },
   "search": {

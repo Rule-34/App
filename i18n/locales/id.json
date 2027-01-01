@@ -488,8 +488,7 @@
     "review": {
       "title": "Apakah Anda menikmati {name}?",
       "description": "Beri tahu saya dengan peringkat dan beberapa kata tentang pengalaman Anda",
-      "reviewUs": "Tinjau kami di",
-      "trustpilotAlt": "Logo pilot kepercayaan"
+      "reviewUs": "Tinjau kami di"
     }
   },
   "search": {
