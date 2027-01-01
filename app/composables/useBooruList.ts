@@ -11,9 +11,7 @@ export const appDefaultBooruList: Domain[] = completeBooruList
     const disabledDomains = [
       //
       'realbooru.com',
-      'konachan.com',
-      'booru.allthefallen.moe',
-      'sakugabooru.com'
+      'booru.allthefallen.moe'
     ]
 
     return !disabledDomains.includes(booruObj.domain)
