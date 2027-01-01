@@ -172,11 +172,12 @@ describe('Premium sign-in with Sentry Replay running', async () => {
       .poll(
         async () => {
           await flushReplay(page)
-          return envelopes.join('\n')
+          const recorded = envelopes.join('\n')
+          return recorded.includes('"segment_id":') && recorded.includes('dashboard replay privacy test')
         },
         { timeout: 30000, interval: 1000 }
       )
-      .toContain('"segment_id":')
+      .toBe(true)
 
     const recorded = envelopes.join('\n')
     expect(recorded).toContain('dashboard replay privacy test')
