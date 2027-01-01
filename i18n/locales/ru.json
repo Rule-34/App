@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Помощь с отменой подписки Premium",
         "cancellationSupportEmailBody": "Здравствуйте, мне нужна помощь с отменой или управлением подпиской Premium.\n\nEmail аккаунта: {email}\nЛицензия: {license}\nID аккаунта: {id}",
         "emailUndeliverableTitle": "Мы не можем доставить вам письма",
-        "emailUndeliverableText": "Наши письма на {email} не доходят. Свяжитесь с поддержкой, чтобы сменить email аккаунта."
+        "emailUndeliverableText": "Наши письма на {email} не доходят. Свяжитесь с поддержкой, чтобы сменить email аккаунта.",
+        "lifetimeOffer": {
+          "headlineStart": "Заплатите один раз.",
+          "headlineEnd": "Premium навсегда.",
+          "price": "€{price}",
+          "oneTime": "единоразово",
+          "saleUntil": "{sale} до {date}",
+          "benefitNoRenewals": "Без дальнейших продлений",
+          "benefitSameAccount": "Тот же аккаунт, все сохранённые публикации останутся",
+          "cta": "Пожизненно за {price}",
+          "autoCancelNote": "Мы сами отменим ваш текущий тариф по карте.",
+          "dismiss": "Скрыть пожизненное предложение"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Коллекции тегов",

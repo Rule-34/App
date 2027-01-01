@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Help cancelling my Premium subscription",
         "cancellationSupportEmailBody": "Hi, I need help cancelling or managing my Premium subscription.\n\nAccount email: {email}\nLicense: {license}\nAccount ID: {id}",
         "emailUndeliverableTitle": "We can't deliver email to you",
-        "emailUndeliverableText": "Our emails to {email} don't arrive. Contact support to change your account email."
+        "emailUndeliverableText": "Our emails to {email} don't arrive. Contact support to change your account email.",
+        "lifetimeOffer": {
+          "headlineStart": "Pay once.",
+          "headlineEnd": "Premium forever.",
+          "price": "€{price}",
+          "oneTime": "one time",
+          "saleUntil": "{sale} until {date}",
+          "benefitNoRenewals": "No more renewals",
+          "benefitSameAccount": "Same account, all your saved posts stay",
+          "cta": "Get Lifetime for {price}",
+          "autoCancelNote": "We end your current card plan for you.",
+          "dismiss": "Dismiss Lifetime offer"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Tag collections",

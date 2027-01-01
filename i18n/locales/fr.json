@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Aide pour annuler mon abonnement Premium",
         "cancellationSupportEmailBody": "Bonjour, j'ai besoin d'aide pour annuler ou gérer mon abonnement Premium.\n\nE-mail du compte : {email}\nLicence : {license}\nID du compte : {id}",
         "emailUndeliverableTitle": "Nous ne pouvons pas t'envoyer d'e-mails",
-        "emailUndeliverableText": "Nos e-mails à {email} n'arrivent pas. Contacte le support pour changer l'e-mail de ton compte."
+        "emailUndeliverableText": "Nos e-mails à {email} n'arrivent pas. Contacte le support pour changer l'e-mail de ton compte.",
+        "lifetimeOffer": {
+          "headlineStart": "Payez une fois.",
+          "headlineEnd": "Premium à vie.",
+          "price": "{price} €",
+          "oneTime": "en une fois",
+          "saleUntil": "{sale} jusqu’au {date}",
+          "benefitNoRenewals": "Plus aucun renouvellement",
+          "benefitSameAccount": "Même compte, tous vos posts sauvegardés restent",
+          "cta": "Passer à vie pour {price}",
+          "autoCancelNote": "Nous mettons fin à votre abonnement par carte pour vous.",
+          "dismiss": "Masquer l’offre à vie"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Collections de tags",

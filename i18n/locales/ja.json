@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Premiumサブスクリプション解約のサポート依頼",
         "cancellationSupportEmailBody": "こんにちは。Premiumサブスクリプションの解約または管理についてサポートが必要です。\n\nアカウントメール: {email}\nライセンス: {license}\nアカウントID: {id}",
         "emailUndeliverableTitle": "メールをお届けできません",
-        "emailUndeliverableText": "{email} 宛てのメールが届いていません。サポートに連絡してアカウントのメールアドレスを変更してください。"
+        "emailUndeliverableText": "{email} 宛てのメールが届いていません。サポートに連絡してアカウントのメールアドレスを変更してください。",
+        "lifetimeOffer": {
+          "headlineStart": "一度のお支払いで、",
+          "headlineEnd": "ずっとPremium。",
+          "price": "€{price}",
+          "oneTime": "買い切り",
+          "saleUntil": "{sale}（{date}まで）",
+          "benefitNoRenewals": "今後の自動更新なし",
+          "benefitSameAccount": "同じアカウントのまま、保存済み投稿もそのまま",
+          "cta": "{price}でライフタイムを入手",
+          "autoCancelNote": "現在のカードプランは自動で解約されます。",
+          "dismiss": "ライフタイムオファーを閉じる"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "タグコレクション",

@@ -1,4 +1,5 @@
 import PocketBase, { BaseAuthStore } from 'pocketbase'
+import { syncPocketbaseState, usePocketbaseState } from '~/composables/usePocketbase'
 
 type AuthStoreModel = Parameters<PocketBase['authStore']['save']>[1]
 type PocketBaseAuthCookie = {
@@ -73,13 +74,17 @@ export default defineNuxtPlugin<{ pocketBase: PocketBase }>({
       pb.authStore.clear()
     }
 
-    // keep the 'pb_auth' cookie in sync with the latest store state
+    const accountState = usePocketbaseState()
+
+    // keep the 'pb_auth' cookie and client account state in sync with the latest store state
     pb.authStore.onChange(() => {
       cookie.value = {
         token: pb.authStore.token,
         model: pb.authStore.model
       }
+      syncPocketbaseState(pb, accountState)
     })
+    syncPocketbaseState(pb, accountState)
 
     // Not `app:mounted`: it fires before async page components under <Suspense> have hydrated.
     // Nuxt ends hydration (`isHydrating = false`) on `app:suspense:resolve`.

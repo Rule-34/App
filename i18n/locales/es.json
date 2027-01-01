@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Ayuda para cancelar mi suscripción Premium",
         "cancellationSupportEmailBody": "Hola, necesito ayuda para cancelar o gestionar mi suscripción Premium.\n\nCorreo de la cuenta: {email}\nLicencia: {license}\nID de la cuenta: {id}",
         "emailUndeliverableTitle": "No podemos enviarte correos",
-        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta."
+        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta.",
+        "lifetimeOffer": {
+          "headlineStart": "Paga una vez.",
+          "headlineEnd": "Premium para siempre.",
+          "price": "€{price}",
+          "oneTime": "pago único",
+          "saleUntil": "{sale} hasta el {date}",
+          "benefitNoRenewals": "Sin más renovaciones",
+          "benefitSameAccount": "Misma cuenta, se conservan tus publicaciones guardadas",
+          "cta": "Obtener de por vida por {price}",
+          "autoCancelNote": "Cancelamos tu plan actual con tarjeta por ti.",
+          "dismiss": "Ocultar oferta de por vida"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Colecciones de etiquetas",

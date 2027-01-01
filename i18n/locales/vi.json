@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Hỗ trợ hủy đăng ký Premium của tôi",
         "cancellationSupportEmailBody": "Xin chào, tôi cần trợ giúp để hủy hoặc quản lý đăng ký Premium của mình.\n\nEmail tài khoản: {email}\nGiấy phép: {license}\nID tài khoản: {id}",
         "emailUndeliverableTitle": "Chúng tôi không thể gửi email cho bạn",
-        "emailUndeliverableText": "Email của chúng tôi gửi tới {email} không đến nơi. Hãy liên hệ hỗ trợ để đổi email tài khoản."
+        "emailUndeliverableText": "Email của chúng tôi gửi tới {email} không đến nơi. Hãy liên hệ hỗ trợ để đổi email tài khoản.",
+        "lifetimeOffer": {
+          "headlineStart": "Thanh toán một lần.",
+          "headlineEnd": "Premium mãi mãi.",
+          "price": "€{price}",
+          "oneTime": "một lần",
+          "saleUntil": "{sale} đến hết {date}",
+          "benefitNoRenewals": "Không còn gia hạn nữa",
+          "benefitSameAccount": "Cùng tài khoản, mọi bài đăng đã lưu đều giữ nguyên",
+          "cta": "Mua Trọn đời với {price}",
+          "autoCancelNote": "Chúng tôi sẽ tự động hủy gói thẻ hiện tại giúp bạn.",
+          "dismiss": "Ẩn ưu đãi Trọn đời"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Bộ sưu tập thẻ",
