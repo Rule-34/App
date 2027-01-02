@@ -7,6 +7,7 @@
     cleanMediaUrl,
     getCandidateSources,
     getMediaReferrerPolicy,
+    getVideoMimeType,
     isDomainDirectBlocked,
     onDomainHealthChange,
     recordDirectFailure,
@@ -554,22 +555,6 @@
       vastOptions: {
         adText: t('media.adText'),
 
-        vastAdvanced: {
-          /**
-           * Handle empty VAST
-           */
-          vastVideoEndedCallback() {
-            const currentVideoElement = getVideoElement()
-
-            if (!currentVideoElement?.src.endsWith('/null')) {
-              return
-            }
-
-            currentVideoElement.src = localSrc.value
-            videoPlayer?.play()
-          }
-        },
-
         adList
       }
     }
@@ -752,14 +737,6 @@
     const target = (isImageTag || isVideoTag ? targetElement : null) as HTMLImageElement | HTMLVideoElement | null
 
     if (!target?.src) {
-      return
-    }
-
-    // Ignore bogus /null src generated when video players reset on loop/end
-    if (isVideoTag && target.src.endsWith('/null')) {
-      if (localSrc.value && !localSrc.value.endsWith('/null')) {
-        target.src = localSrc.value
-      }
       return
     }
 
@@ -1248,7 +1225,14 @@
         @focus="initializeVideoPlayer"
         @pointerdown="initializeVideoPlayer"
         @pointerenter="initializeVideoPlayer"
-      />
+      >
+        <!-- Fluid Player reads the URL to restore after loops and ads from here, and needs the type. The browser
+             itself only uses the src above -->
+        <source
+          :src="localSrc"
+          :type="getVideoMimeType(rawMediaSrc)"
+        />
+      </video>
     </div>
   </div>
 </template>

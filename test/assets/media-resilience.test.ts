@@ -4,6 +4,7 @@ import {
   cleanMediaUrl,
   getCandidateSources,
   getMediaReferrerPolicy,
+  getVideoMimeType,
   isDomainDirectBlocked,
   recordDirectFailure,
   recordDirectSuccess,
@@ -17,6 +18,20 @@ import {
 vi.mock('~~/config/project', () => import('../../config/project'))
 
 describe('media-resilience', () => {
+  it.each([
+    ['https://example.com/a.mp4', 'video/mp4'],
+    ['https://example.com/a.m4v', 'video/mp4'],
+    ['https://example.com/a.WEBM?123', 'video/webm'],
+    ['https://example.com/a.ogv', 'video/ogg'],
+    ['https://example.com/a.ogg', 'video/ogg'],
+    ['https://example.com/a.mov', 'video/quicktime'],
+    ['https://example.com/download?id=1', 'video/mp4'],
+    ['https://example.com/a.constructor', 'video/mp4'],
+    ['https://example.com/a.__proto__', 'video/mp4']
+  ])('gives %s the video type %s', (url, type) => {
+    expect(getVideoMimeType(url)).toBe(type)
+  })
+
   beforeEach(() => {
     resetDomainHealth()
   })
