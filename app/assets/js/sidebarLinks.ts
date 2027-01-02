@@ -41,7 +41,7 @@ export const sidebarLinks = [
   {
     id: 'blog',
     nameKey: 'nav.blog',
-    href: `${project.urls.production.toString()}blog`,
+    href: `${project.urls.production.toString()}insights/`,
     isExternal: true,
     icon: NewspaperIcon
   },
