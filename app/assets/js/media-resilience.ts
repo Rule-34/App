@@ -187,6 +187,56 @@ export function getCandidateSources(options: CandidateSourceOptions): string[] {
   return candidates
 }
 
+export interface ImageCandidatePlan {
+  candidates: string[]
+  useImgproxyAtZero: boolean
+  directCandidateIndex: number
+}
+
+/**
+ * Builds the ordered fallback ladder for a regular image.
+ * When `useImgproxy` is enabled for an absolute non-GIF HTTP(S) URL, index 0 renders through imgproxy
+ * and index 1 retries the direct source URL before Photon, DuckDuckGo, and (for premium) our CORS proxy.
+ */
+export function getImageCandidatePlan(options: {
+  rawUrl: string
+  isPremium: boolean
+  useImgproxy: boolean
+}): ImageCandidatePlan {
+  const candidates = getCandidateSources({
+    rawUrl: options.rawUrl,
+    mediaType: 'image',
+    isPremium: options.isPremium
+  })
+
+  if (!candidates.length) {
+    return {
+      candidates: [],
+      useImgproxyAtZero: false,
+      directCandidateIndex: -1
+    }
+  }
+
+  const firstCandidate = candidates[0]!
+  // Root-relative local assets (/img/...) and GIFs bypass imgproxy
+  const useImgproxyAtZero =
+    options.useImgproxy && !firstCandidate.startsWith('/') && !/\.gif($|[?#])/i.test(firstCandidate)
+  if (!useImgproxyAtZero) {
+    return {
+      candidates,
+      useImgproxyAtZero: false,
+      directCandidateIndex: 0
+    }
+  }
+
+  // Index 0 renders through imgproxy; index 1 tries the direct source URL
+  return {
+    candidates: [firstCandidate, ...candidates],
+    useImgproxyAtZero: true,
+    directCandidateIndex: 1
+  }
+}
+
 export function isDomainDirectBlocked(rawUrl: string, mediaType?: PostMediaType | string): boolean {
   const key = getDomainKey(rawUrl, mediaType)
   if (!key) return false

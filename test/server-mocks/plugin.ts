@@ -135,6 +135,17 @@ function resolveMockPostsPage(requestUrl: URL) {
     return mockPostsPageWithUnknownMedia
   }
 
+  if (tags === 'tag_12_a' || tags === 'tag_12_b') {
+    const source = tags === 'tag_12_a' ? mockPostsPage1 : mockPostsPage0
+    const data = source.data.slice(0, 12)
+    return {
+      ...source,
+      data,
+      meta: { ...source.meta, items_count: data.length },
+      links: { ...source.links, next: null }
+    }
+  }
+
   if (tags === '1girl') {
     return {
       ...mockPostsPage1,

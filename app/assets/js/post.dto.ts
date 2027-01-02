@@ -167,3 +167,19 @@ export function normalizePostPage<T extends { data: IPost[] }>(page: T): T {
     data: page.data.map(normalizePost)
   }
 }
+
+export function getPrioritizedPostTags(post: Pick<IPost, 'tags'>, limit: number): string[] {
+  return [...post.tags.character, ...post.tags.copyright, ...post.tags.artist, ...post.tags.general]
+    .filter(Boolean)
+    .slice(0, limit)
+}
+
+/**
+ * Builds a descriptive alt attribute for media from the post's tags.
+ * Prioritizes character > copyright > artist > general tags,
+ * limited to the first 5 tags, falling back to `fallbackAlt` if none exist.
+ */
+export function buildPostAltText(post: Pick<IPost, 'id' | 'tags'>, fallbackAlt: string): string {
+  const topTags = getPrioritizedPostTags(post, 5)
+  return topTags.length ? topTags.join(', ') : fallbackAlt
+}

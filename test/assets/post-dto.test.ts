@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import Post, {
   PostDTO,
+  buildPostAltText,
+  getPrioritizedPostTags,
   isRenderablePost,
   normalizePost,
   normalizePostFile,
@@ -242,5 +244,41 @@ describe('normalizePost & normalizePostPage', () => {
 
     const cleanPage = normalizePostPage(page)
     expect(cleanPage.data[0].high_res_file.url).toBe('https://example.com/1.jpg')
+  })
+})
+
+describe('buildPostAltText & getPrioritizedPostTags', () => {
+  const baseTags: IPost['tags'] = {
+    artist: ['artist_a', 'artist_b'],
+    character: ['char_a', ''],
+    copyright: ['series_a'],
+    general: ['gen_a', 'gen_b', 'gen_c', 'gen_d'],
+    meta: ['highres']
+  }
+
+  it('prioritizes character > copyright > artist > general tags, skips blanks, and caps at 5 for alt text', () => {
+    expect(buildPostAltText({ id: 42, tags: baseTags }, 'Post #42')).toBe('char_a, series_a, artist_a, artist_b, gen_a')
+    expect(getPrioritizedPostTags({ tags: baseTags }, 8)).toEqual([
+      'char_a',
+      'series_a',
+      'artist_a',
+      'artist_b',
+      'gen_a',
+      'gen_b',
+      'gen_c',
+      'gen_d'
+    ])
+  })
+
+  it('uses the provided fallback when a post has no descriptive tags', () => {
+    const emptyTags: IPost['tags'] = {
+      artist: [],
+      character: [],
+      copyright: [],
+      general: [],
+      meta: ['highres']
+    }
+
+    expect(buildPostAltText({ id: 99, tags: emptyTags }, 'Post #99')).toBe('Post #99')
   })
 })
