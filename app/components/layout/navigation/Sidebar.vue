@@ -1,10 +1,10 @@
 <script setup lang="ts">
-  import { ArrowRightOnRectangleIcon, BookmarkIcon, SparklesIcon } from '@heroicons/vue/24/outline'
+  import { ArrowRightOnRectangleIcon, BookmarkIcon, SparklesIcon, UserCircleIcon } from '@heroicons/vue/24/outline'
   import { sidebarLinks } from '~/assets/js/sidebarLinks'
   import { project } from '~~/config/project'
 
   const localePath = useLocalePath()
-  const { isPremium } = useUserData()
+  const { isPremium, isSignedIn } = useUserData()
   const { seasonalEmoji } = useSeasonalIcon()
   const visibilityByLinkId: Partial<Record<string, () => boolean>> = {
     'install-app': () => !import.meta.client || !window.matchMedia('(display-mode: standalone)').matches
@@ -75,7 +75,7 @@
         </NuxtLink>
       </li>
 
-      <template v-if="isPremium">
+      <template v-if="isSignedIn">
         <li class="-mr-2 ml-6">
           <NuxtLink
             :href="localePath(`/premium/saved-posts/${project.urls.production.hostname}`)"
@@ -84,6 +84,20 @@
           >
             <BookmarkIcon class="h-6 w-6 shrink-0 text-primary-500" />
             {{ $t('common.savedPosts') }}
+          </NuxtLink>
+        </li>
+
+        <li
+          v-if="!isPremium"
+          class="-mr-2 ml-6"
+        >
+          <NuxtLink
+            :href="localePath('/premium/dashboard')"
+            class="group flex gap-x-3 rounded-md p-2 text-sm leading-6 font-semibold hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
+            exact-active-class="bg-base-0/20 text-base-content-highlight"
+          >
+            <UserCircleIcon class="h-6 w-6 shrink-0 text-primary-500" />
+            {{ $t('pages.premium.dashboard.pageTitle') }}
           </NuxtLink>
         </li>
       </template>

@@ -17,6 +17,9 @@ export default function () {
     hasPremiumAccess,
 
     /** For rendering: false until hydration has finished, so the first client render matches the anonymous SSR HTML. */
+    isSignedIn: computed(() => hydrated.value && $pocketBase.authStore.isValid),
+
+    /** For rendering: false until hydration has finished, so the first client render matches the anonymous SSR HTML. */
     isPremium: computed(() => hydrated.value && hasPremiumAccess.value),
 
     /** True when the active subscription expires more than 400 days from now (Lifetime is stored as year 2999+). */

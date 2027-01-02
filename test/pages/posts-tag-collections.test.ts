@@ -117,7 +117,7 @@ describe('Post tag collections', async () => {
       await dialog.accept('Favorites')
     })
 
-    await page.getByRole('button', { name: /create collection/i }).click()
+    await page.getByRole('button', { name: /create saved search/i }).click()
 
     await expect
       .poll(() => pocketBase.tagCollectionRecords.find((record) => record.name === 'Favorites')?.tags, {
@@ -254,7 +254,7 @@ describe('Post tag collections', async () => {
 
     await expect.poll(() => page.getByRole('dialog').count(), { timeout: 10000 }).toBe(2)
     await expect.poll(() => page.locator('a[href*="/premium"]').first().isVisible()).toBe(true)
-    await expect.poll(() => page.getByRole('heading', { name: 'Tag Collections' }).isVisible()).toBe(false)
+    await expect.poll(() => page.getByRole('heading', { name: 'Saved searches' }).isVisible()).toBe(false)
 
     await page
       .getByRole('dialog')
@@ -264,7 +264,7 @@ describe('Post tag collections', async () => {
 
     await expect.poll(() => page.getByRole('dialog').count(), { timeout: 10000 }).toBe(2)
     await expect
-      .poll(() => page.getByRole('heading', { name: 'Tag Collections' }).isVisible(), { timeout: 10000 })
+      .poll(() => page.getByRole('heading', { name: 'Saved searches' }).isVisible(), { timeout: 10000 })
       .toBe(true)
   }, 60000)
 })

@@ -47,23 +47,54 @@ export async function addPocketBaseAuthCookie(
 
 const encodeJwtPart = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
 
-/** A premium user whose session expires in a day. The license is the username, as on the real backend. */
-export const premiumSession = (() => {
+type MockSession = {
+  token: string
+  record: {
+    id: string
+    collectionName: string
+    email: string
+    username: string
+    subscription_expires_at: string
+  }
+  authValue: string
+}
+
+function createMockSession(overrides: {
+  id: string
+  email: string
+  username: string
+  subscriptionExpiresInMs: number
+}): MockSession {
   const token = `${encodeJwtPart({ alg: 'HS256', typ: 'JWT' })}.${encodeJwtPart({ exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`
   const record = {
-    id: 'premium-test-user',
+    id: overrides.id,
     collectionName: 'users',
-    email: 'premium@example.test',
-    username: 'SLX-TEST-LICENSE-0001',
-    subscription_expires_at: new Date(Date.now() + 86400_000).toISOString()
+    email: overrides.email,
+    username: overrides.username,
+    subscription_expires_at: new Date(Date.now() + overrides.subscriptionExpiresInMs).toISOString()
   }
 
   return { token, record, authValue: encodeURIComponent(JSON.stringify({ token, model: record })) }
-})()
+}
 
-/** Signs the premium user in: the SDK only decodes the JWT expiry, and auth-refresh is answered locally. */
-export async function signInAsPremiumUser(page: Page, via: 'cookie' | 'localStorage' = 'cookie') {
-  const { token, record, authValue } = premiumSession
+/** A premium user whose session expires in a day. The license is the username, as on the real backend. */
+export const premiumSession = createMockSession({
+  id: 'premium-test-user',
+  email: 'premium@example.test',
+  username: 'SLX-TEST-LICENSE-0001',
+  subscriptionExpiresInMs: 86400_000
+})
+
+/** A signed-in former member whose session token is valid but whose subscription has ended. */
+export const expiredSession = createMockSession({
+  id: 'expired-test-user',
+  email: 'expired@example.test',
+  username: 'SLX-TEST-EXPIRED-0001',
+  subscriptionExpiresInMs: -86400_000
+})
+
+async function signInWithSession(page: Page, session: MockSession, via: 'cookie' | 'localStorage' = 'cookie') {
+  const { token, record, authValue } = session
 
   await page.route(/pocketbase\.r34\.app/, (route) => {
     if (route.request().url().includes('auth-refresh')) {
@@ -87,6 +118,16 @@ export async function signInAsPremiumUser(page: Page, via: 'cookie' | 'localStor
     (value) => window.localStorage.setItem('pocketbase_auth', decodeURIComponent(value)),
     authValue
   )
+}
+
+/** Signs the premium user in: the SDK only decodes the JWT expiry, and auth-refresh is answered locally. */
+export async function signInAsPremiumUser(page: Page, via: 'cookie' | 'localStorage' = 'cookie') {
+  await signInWithSession(page, premiumSession, via)
+}
+
+/** Signs a former member in: valid auth session, expired subscription. */
+export async function signInAsExpiredUser(page: Page, via: 'cookie' | 'localStorage' = 'cookie') {
+  await signInWithSession(page, expiredSession, via)
 }
 
 type PocketBaseRecord = Record<string, unknown> & { id: string }

@@ -280,7 +280,7 @@ describe('Premium cloud flows', async () => {
     await tagButton.waitFor({ state: 'visible', timeout: 10000 })
     await tagButton.click()
 
-    const searchLiveBooru = page.getByRole('menuitem', { name: 'Search live Booru' })
+    const searchLiveBooru = page.getByRole('menuitem', { name: 'Search on this site' })
     await searchLiveBooru.waitFor({ state: 'visible', timeout: 5000 })
 
     const popupPromise = page.waitForEvent('popup')

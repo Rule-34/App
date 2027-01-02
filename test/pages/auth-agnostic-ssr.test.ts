@@ -10,13 +10,15 @@ import {
   seedLocalStorage,
   useTrackedPageFactory
 } from '../helper'
-import { premiumSession, signInAsPremiumUser } from '../pocketbase-mock'
+import { expiredSession, premiumSession, signInAsExpiredUser, signInAsPremiumUser } from '../pocketbase-mock'
 import { premiumBooruPreviewLimit as previewPostLimit } from '../../app/assets/js/promotions'
 import { defaultPostsPerPage } from '../../app/composables/useUserSettings'
 import { project } from '../../config/project'
 
 const { authValue, record } = premiumSession
 const { email, username: license } = record
+const { authValue: expiredAuthValue, record: expiredRecord } = expiredSession
+const { email: expiredEmail, username: expiredLicense } = expiredRecord
 
 /** CSP nonces are random per request; everything else must be identical for every visitor. */
 const withoutNonces = (html: string) =>
@@ -58,16 +60,23 @@ describe('Server rendering does not depend on the visitor', async () => {
       '/settings',
       '/premium/dashboard',
       '/premium/sign-in'
-    ])('is identical for anonymous and premium visitors and carries no account data: %s', async (path) => {
-      const [anonymous, premium] = await Promise.all([
-        fetch(path).then((response) => response.text()),
-        fetch(path, { headers: { cookie: `pb_auth=${authValue}` } }).then((response) => response.text())
-      ])
+    ])(
+      'is identical for anonymous, active premium, and expired visitors and carries no account data: %s',
+      async (path) => {
+        const [anonymous, premium, expired] = await Promise.all([
+          fetch(path).then((response) => response.text()),
+          fetch(path, { headers: { cookie: `pb_auth=${authValue}` } }).then((response) => response.text()),
+          fetch(path, { headers: { cookie: `pb_auth=${expiredAuthValue}` } }).then((response) => response.text())
+        ])
 
-      expect(firstDifference(withoutNonces(anonymous), withoutNonces(premium))).toBeNull()
-      expect(premium).not.toContain(email)
-      expect(premium).not.toContain(license)
-    })
+        expect(firstDifference(withoutNonces(anonymous), withoutNonces(premium))).toBeNull()
+        expect(firstDifference(withoutNonces(anonymous), withoutNonces(expired))).toBeNull()
+        expect(premium).not.toContain(email)
+        expect(premium).not.toContain(license)
+        expect(expired).not.toContain(expiredEmail)
+        expect(expired).not.toContain(expiredLicense)
+      }
+    )
   })
 
   describe('hydration', () => {
@@ -128,6 +137,140 @@ describe('Server rendering does not depend on the visitor', async () => {
       await page.getByTestId(`safebooru.org-${mockPostsPage0.data[0].id}`).first().waitFor({ state: 'visible' })
 
       expect(await page.locator(freeOnlyButton).count()).toBeGreaterThan(0)
+      expect(await readNuxtError(page)).toBeNull()
+      expect(problems).toEqual([])
+    }, 45000)
+  })
+
+  describe('sidebar and account states', () => {
+    const savedPostsPath = `/premium/saved-posts/${project.urls.production.hostname}`
+
+    async function stubThirdPartyScripts(page: Awaited<ReturnType<typeof createTrackedPage>>) {
+      await page.route(
+        (requestUrl) =>
+          requestUrl.pathname === '/js/popunder2.js' ||
+          !['127.0.0.1', 'localhost', 'pocketbase.r34.app'].includes(requestUrl.hostname),
+        (route) =>
+          route.fulfill({
+            status: 200,
+            headers: { 'access-control-allow-origin': '*' },
+            contentType: 'application/javascript',
+            body: ''
+          })
+      )
+    }
+
+    it('shows Premium and Sign in for a signed-out visitor', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      await stubThirdPartyScripts(page)
+
+      await page.goto(url('/'), { waitUntil: 'networkidle' })
+      await page.getByRole('button', { name: 'Open main menu' }).click()
+
+      const nav = page.getByRole('dialog').getByRole('navigation')
+      await nav.waitFor({ state: 'visible' })
+
+      expect(await nav.getByRole('link', { name: 'Premium', exact: true }).getAttribute('href')).toBe('/premium')
+      expect(await nav.getByRole('link', { name: 'Sign in', exact: true }).getAttribute('href')).toBe(
+        '/premium/sign-in'
+      )
+      expect(await nav.getByRole('link', { name: 'Saved Posts', exact: true }).count()).toBe(0)
+      expect(await nav.getByRole('link', { name: 'Account', exact: true }).count()).toBe(0)
+      expect(await readNuxtError(page)).toBeNull()
+      expect(problems).toEqual([])
+    }, 45000)
+
+    it('shows Premium (dashboard) and Saved posts for an active Premium member and hides the expired banner', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      await stubThirdPartyScripts(page)
+      await signInAsPremiumUser(page, 'cookie')
+
+      await page.goto(url('/'), { waitUntil: 'networkidle' })
+      await page.getByRole('button', { name: 'Open main menu' }).click()
+
+      const nav = page.getByRole('dialog').getByRole('navigation')
+      await nav.waitFor({ state: 'visible' })
+
+      await expect
+        .poll(() => nav.getByRole('link', { name: 'Premium', exact: true }).getAttribute('href'))
+        .toBe('/premium/dashboard')
+      expect(await nav.getByRole('link', { name: 'Saved Posts', exact: true }).getAttribute('href')).toBe(
+        savedPostsPath
+      )
+      expect(await nav.getByRole('link', { name: 'Sign in', exact: true }).count()).toBe(0)
+      expect(await nav.getByRole('link', { name: 'Account', exact: true }).count()).toBe(0)
+
+      await nav.getByRole('link', { name: 'Premium', exact: true }).click()
+      await page.waitForURL('**/premium/dashboard')
+      await page.getByRole('heading', { name: 'Account', exact: true }).waitFor({ state: 'visible' })
+
+      expect(await page.getByText(email, { exact: true }).isVisible()).toBe(true)
+      expect(await page.getByRole('heading', { name: 'Your Premium has ended' }).count()).toBe(0)
+      expect(await page.getByRole('link', { name: /Saved searches/i }).isVisible()).toBe(true)
+      expect(await page.getByRole('link', { name: /More hentai sites/i }).isVisible()).toBe(true)
+      expect(
+        await page
+          .getByText('This button opens the shop where you bought Premium so you can manage or cancel your plan.', {
+            exact: true
+          })
+          .isVisible()
+      ).toBe(true)
+      expect(await readNuxtError(page)).toBeNull()
+      expect(problems).toEqual([])
+    }, 45000)
+
+    it('shows Premium, Saved posts, and Account for a signed-in former member and opens the expired Account page and sub-pages', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      await stubThirdPartyScripts(page)
+      await signInAsExpiredUser(page, 'cookie')
+
+      await page.goto(url('/'), { waitUntil: 'networkidle' })
+      await page.getByRole('button', { name: 'Open main menu' }).click()
+
+      const nav = page.getByRole('dialog').getByRole('navigation')
+      await nav.waitFor({ state: 'visible' })
+
+      await expect.poll(() => nav.getByRole('link', { name: 'Account', exact: true }).count()).toBe(1)
+      expect(await nav.getByRole('link', { name: 'Premium', exact: true }).getAttribute('href')).toBe('/premium')
+      expect(await nav.getByRole('link', { name: 'Saved Posts', exact: true }).getAttribute('href')).toBe(
+        savedPostsPath
+      )
+      expect(await nav.getByRole('link', { name: 'Account', exact: true }).getAttribute('href')).toBe(
+        '/premium/dashboard'
+      )
+      expect(await nav.getByRole('link', { name: 'Sign in', exact: true }).count()).toBe(0)
+
+      await nav.getByRole('link', { name: 'Account', exact: true }).click()
+      await page.waitForURL('**/premium/dashboard')
+      await page.getByRole('heading', { name: 'Account', exact: true }).waitFor({ state: 'visible' })
+
+      expect(await page.getByText(expiredEmail, { exact: true }).isVisible()).toBe(true)
+      expect(await page.getByRole('heading', { name: 'Your Premium has ended', exact: true }).isVisible()).toBe(true)
+      expect(
+        await page
+          .getByText('Inactive accounts stay open for 18 months, and we email you 1 month before removing them.', {
+            exact: true
+          })
+          .isVisible()
+      ).toBe(true)
+      expect(await page.getByRole('link', { name: 'Rejoin Premium', exact: true }).getAttribute('href')).toBe(
+        '/premium#pricing'
+      )
+
+      await page.getByRole('link', { name: /Saved searches/i }).click()
+      await page.waitForURL('**/premium/tag-collections')
+      await page.getByRole('heading', { name: 'Saved searches', exact: true }).waitFor({ state: 'visible' })
+      await page.getByText('Animated (video or GIFs)', { exact: true }).waitFor({ state: 'visible' })
+      expect(await page.getByText(/pages\.premium\.tagCollectionsPage\./).count()).toBe(0)
+
+      await page.goto(url('/premium/dashboard'), { waitUntil: 'networkidle' })
+      await page.getByRole('link', { name: /More hentai sites/i }).click()
+      await page.waitForURL('**/premium/additional-boorus')
+      await page.getByRole('heading', { name: 'More hentai sites', exact: true }).waitFor({ state: 'visible' })
+
       expect(await readNuxtError(page)).toBeNull()
       expect(problems).toEqual([])
     }, 45000)
