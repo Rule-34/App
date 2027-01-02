@@ -9,11 +9,15 @@ import {
 } from './posts.mock-data'
 import {
   collectConsoleProblems,
+  collectPostsRequests,
   defaultSetupConfig,
   pushRoute,
+  readNuxtError,
+  seedLocalStorage,
   type TrackedPage,
   useTrackedPageFactory
 } from '../helper'
+import { popunderProviders, pushAdProviders } from '../../app/composables/useAdvertisements'
 import { signInAsPremiumUser } from '../pocketbase-mock'
 
 function decodeImgproxySourceUrl(src: string) {
@@ -1927,6 +1931,168 @@ describe('/', async () => {
       const canonicalHref = await page.locator('link[rel="canonical"]').getAttribute('href')
       expect(new URL(canonicalHref!).pathname).toBe('/es/posts/safebooru.org/1girl')
     }, 30000)
+
+    it('shows the AI chat pill for free visitors on character tag pages, tracks clicks, and keeps popunders off', async () => {
+      const adScriptUrls = [...popunderProviders, ...pushAdProviders].map((provider) => provider.id)
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      const postsRequests = collectPostsRequests(page)
+
+      await page
+        .context()
+        .route(/^https:\/\/(crushon\.ai|spicychat\.ai|matomo\.akbal\.dev)\//, (route) =>
+          route.fulfill({ status: 200, contentType: 'text/html', body: '' })
+        )
+
+      await page.goto(url('/posts/rule34.xxx/hatsune_miku'), { waitUntil: 'networkidle' })
+
+      const pill = page.getByTestId('tag-landing-ai-chat')
+      await pill.waitFor({ state: 'visible' })
+
+      expect((await pill.textContent())?.trim()).toBe('Chat with Hatsune Miku AI')
+      expect(await pill.getAttribute('target')).toBe('_blank')
+      expect(await pill.getAttribute('rel')).toBe('sponsored nofollow noopener')
+
+      const href = await pill.getAttribute('href')
+      expect(href).toBeTruthy()
+      const parsedHref = new URL(href!)
+      expect(['crushon.ai', 'spicychat.ai']).toContain(parsedHref.hostname)
+      expect(parsedHref.searchParams.get('subid')).toBe('tag_page')
+      const searchQuery =
+        parsedHref.searchParams.get('s') ??
+        parsedHref.searchParams.get('public_characters_alias/sort/num_messages_24h:desc[query]')
+      expect(searchQuery).toBe('hatsune miku')
+
+      const [popup] = await Promise.all([page.waitForEvent('popup'), pill.click()])
+      await popup.close()
+
+      const expectedPartner = parsedHref.hostname.split('.')[0]
+      const affiliateEvents = await page.evaluate(() =>
+        ((window as unknown as { _paq?: unknown[][] })._paq ?? []).filter(
+          ([method, category, action]) => method === 'trackEvent' && category === 'Affiliate' && action === 'Click'
+        )
+      )
+      expect(affiliateEvents).toEqual([['trackEvent', 'Affiliate', 'Click', `${expectedPartner}:tag_page`]])
+
+      expect(postsRequests).toEqual([])
+
+      const loadedScripts = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('script[src]'), (script) => script.getAttribute('src') ?? '')
+      )
+      for (const adUrl of adScriptUrls) {
+        expect(loadedScripts).not.toContain(adUrl)
+      }
+
+      expect(await readNuxtError(page)).toBeNull()
+      expect(problems).toEqual([])
+    }, 60000)
+
+    it('shows the AI chat pill for free visitors on danbooru character tag pages', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+
+      await page.goto(url('/posts/danbooru.donmai.us/hatsune_miku'), { waitUntil: 'networkidle' })
+
+      const pill = page.getByTestId('tag-landing-ai-chat')
+      await pill.waitFor({ state: 'visible' })
+      expect((await pill.textContent())?.trim()).toBe('Chat with Hatsune Miku AI')
+      expect(new URL((await pill.getAttribute('href'))!).searchParams.get('subid')).toBe('tag_page')
+      expect(await readNuxtError(page)).toBeNull()
+      expect(problems).toEqual([])
+    }, 60000)
+
+    it('shows the AI chat pill for free visitors on copyright/series tag pages using the series name', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+
+      await page.goto(url('/posts/rule34.xxx/fortnite'), { waitUntil: 'networkidle' })
+
+      const pill = page.getByTestId('tag-landing-ai-chat')
+      await pill.waitFor({ state: 'visible' })
+
+      expect((await pill.textContent())?.trim()).toBe('Chat with Fortnite AI')
+      expect(new URL((await pill.getAttribute('href'))!).searchParams.get('subid')).toBe('tag_page')
+      expect(await readNuxtError(page)).toBeNull()
+      expect(problems).toEqual([])
+    }, 60000)
+
+    it.each([
+      '/posts/rule34.xxx/sakimichan',
+      '/posts/rule34.xxx/general_tag_test',
+      '/posts/rule34.xxx/animated',
+      '/posts/safebooru.org/hair_bun'
+    ])(
+      'does not render the AI chat pill on non-character/copyright or flat-tag booru page: %s',
+      async (path) => {
+        const page = await createTrackedPage()
+        const problems = collectConsoleProblems(page)
+
+        await page.goto(url(path), { waitUntil: 'networkidle' })
+        await page.getByRole('heading', { level: 1 }).waitFor({ state: 'visible' })
+
+        expect(await page.getByTestId('tag-landing-ai-chat').count()).toBe(0)
+        expect(await readNuxtError(page)).toBeNull()
+        expect(problems).toEqual([])
+      },
+      60000
+    )
+
+    it('hides the AI chat pill and seasonal sale banner for Premium users', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+
+      await page.clock.install({ time: new Date('2026-12-28T12:00:00Z') })
+      await signInAsPremiumUser(page, 'cookie')
+      await page.goto(url('/posts/rule34.xxx/hatsune_miku'), { waitUntil: 'networkidle' })
+      await page.getByRole('heading', { level: 1 }).waitFor({ state: 'visible' })
+
+      expect(await page.getByTestId('tag-landing-ai-chat').count()).toBe(0)
+      expect(await page.locator('main > div.flex > *').count()).toBe(2)
+      expect(await page.locator('[data-testid^="sale-banner"]').count()).toBe(0)
+      expect(await readNuxtError(page)).toBeNull()
+      expect(problems.filter((problem) => !problem.includes('error setting cookie'))).toEqual([])
+    }, 60000)
+
+    it('renders the seasonal sale banner below the grid with zero CLS during an active sale, dismisses it, and hides it outside a sale', async () => {
+      const salePage = await createTrackedPage()
+      await salePage.addInitScript(() => {
+        const w = window as unknown as { __tagPageCls?: number }
+        w.__tagPageCls = 0
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries() as Array<
+            PerformanceEntry & { value?: number; hadRecentInput?: boolean }
+          >) {
+            if (!entry.hadRecentInput && typeof entry.value === 'number') {
+              w.__tagPageCls = (w.__tagPageCls ?? 0) + entry.value
+            }
+          }
+        }).observe({ type: 'layout-shift', buffered: true })
+      })
+      await seedLocalStorage(salePage, { 'sale-banner-version': 'new' })
+      await salePage.clock.install({ time: new Date('2026-12-28T12:00:00Z') })
+      await salePage.goto(url('/posts/rule34.xxx/hatsune_miku'), { waitUntil: 'networkidle' })
+
+      const banner = salePage.getByTestId('sale-banner')
+      await banner.waitFor({ state: 'visible' })
+      expect(await banner.getByRole('link', { name: 'Compare plans' }).count()).toBe(1)
+
+      const gridBox = (await salePage.locator('main section ol').boundingBox())!
+      const bannerBox = (await banner.boundingBox())!
+      expect(bannerBox.y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height)
+      const saleCls = await salePage.evaluate(() => (window as unknown as { __tagPageCls?: number }).__tagPageCls ?? 0)
+      expect(saleCls).toBe(0)
+
+      await banner.getByRole('button', { name: 'Close promotional banner' }).click()
+      await banner.waitFor({ state: 'detached' })
+
+      const offSalePage = await createTrackedPage()
+      await seedLocalStorage(offSalePage, { 'sale-banner-version': 'new' })
+      await offSalePage.clock.install({ time: new Date('2026-12-10T12:00:00Z') })
+      await offSalePage.goto(url('/posts/rule34.xxx/hatsune_miku'), { waitUntil: 'networkidle' })
+      await offSalePage.getByRole('heading', { level: 1 }).waitFor({ state: 'visible' })
+
+      expect(await offSalePage.locator('[data-testid^="sale-banner"]').count()).toBe(0)
+    }, 60000)
 
     it('shows an error with Retry, not "No results", when the posts request fails', async () => {
       const response = await fetchFromServer('/posts/safebooru.org/rate_limited_502_test')

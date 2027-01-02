@@ -404,6 +404,7 @@
     "nothingMoreToLoad": "Không còn gì để tải",
     "title": "bài viết",
     "browseAllTaggedPosts": "Duyệt tất cả bài viết {tag}",
+    "chatWithTagAi": "Trò chuyện với {tag} AI",
     "moreFromDomain": "Thêm từ {domain}",
     "seo": {
       "pageOf": "Trang {page} của",

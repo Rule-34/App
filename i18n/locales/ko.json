@@ -404,6 +404,7 @@
     "nothingMoreToLoad": "더 이상 로드할 항목이 없습니다.",
     "title": "게시물",
     "browseAllTaggedPosts": "모든 {tag} 게시물 찾아보기",
+    "chatWithTagAi": "{tag} AI와 채팅",
     "moreFromDomain": "{domain}의 작품 더보기",
     "seo": {
       "pageOf": "페이지 {page} /",

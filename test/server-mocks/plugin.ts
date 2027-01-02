@@ -75,9 +75,76 @@ function withAiGeneratedPosts(page: typeof mockPostsPage0, count: number) {
   return taggedPage
 }
 
+type MockPostTags = (typeof mockPostsPage0.data)[number]['tags']
+
+function withCategorizedFirstPostTags<T extends { data: Array<{ tags: MockPostTags }> }>(
+  page: T,
+  tags: Partial<MockPostTags>
+): T {
+  const taggedPage = structuredClone(page)
+  const firstPost = taggedPage.data[0]
+
+  if (firstPost) {
+    firstPost.tags = {
+      ...firstPost.tags,
+      ...tags
+    }
+  }
+
+  return taggedPage
+}
+
+const categorizedMockBoorus = new Set(['rule34.xxx', 'danbooru.donmai.us', 'e621.net'])
+
+const categorizedMockTags: Record<string, Partial<MockPostTags>> = {
+  hatsune_miku: {
+    character: ['hatsune_miku'],
+    copyright: ['vocaloid'],
+    artist: ['sakimichan'],
+    meta: ['animated']
+  },
+  fortnite: {
+    character: ['lynx_(fortnite)'],
+    copyright: ['fortnite'],
+    artist: ['sakimichan'],
+    meta: ['highres']
+  },
+  sakimichan: {
+    character: ['hatsune_miku'],
+    copyright: ['vocaloid'],
+    artist: ['sakimichan']
+  },
+  animated: {
+    character: ['hatsune_miku'],
+    copyright: ['vocaloid'],
+    meta: ['animated']
+  },
+  general_tag_test: {
+    character: ['hatsune_miku'],
+    copyright: ['vocaloid'],
+    general: ['general_tag_test', '1girl']
+  }
+}
+
 function resolveMockPostsPage(requestUrl: URL) {
   const tags = requestUrl.searchParams.get('tags')
   const pageID = requestUrl.searchParams.get('pageID') ?? '0'
+  const baseEndpoint = requestUrl.searchParams.get('baseEndpoint')
+
+  if (tags && baseEndpoint && categorizedMockBoorus.has(baseEndpoint) && tags in categorizedMockTags) {
+    const basePage =
+      pageID === '1'
+        ? {
+            ...mockPostsPage1,
+            links: {
+              ...mockPostsPage1.links,
+              next: null
+            }
+          }
+        : mockPostsPage0
+
+    return withCategorizedFirstPostTags(basePage, categorizedMockTags[tags]!)
+  }
 
   if ((tags === 'ai_first_post_test' || tags === 'ai_whole_page_test') && pageID !== '1') {
     return withAiGeneratedPosts(mockPostsPage0, tags === 'ai_first_post_test' ? 1 : mockPostsPage0.data.length)

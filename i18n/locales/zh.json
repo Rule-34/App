@@ -404,6 +404,7 @@
     "nothingMoreToLoad": "没有更多内容需要加载",
     "title": "帖子",
     "browseAllTaggedPosts": "浏览所有 {tag} 帖子",
+    "chatWithTagAi": "与 {tag} AI 聊天",
     "moreFromDomain": "更多来自{domain}",
     "seo": {
       "pageOf": "第 {page} 页",

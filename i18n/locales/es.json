@@ -404,6 +404,7 @@
     "nothingMoreToLoad": "No hay más contenido",
     "title": "Publicaciones",
     "browseAllTaggedPosts": "Ver todas las publicaciones de {tag}",
+    "chatWithTagAi": "Chatear con {tag} IA",
     "moreFromDomain": "Más de {domain}",
     "seo": {
       "pageOf": "Página {page} de ",

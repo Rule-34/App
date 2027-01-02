@@ -404,6 +404,7 @@
     "nothingMoreToLoad": "これ以上読み込むものはありません",
     "title": "投稿",
     "browseAllTaggedPosts": "{tag} の投稿をすべて見る",
+    "chatWithTagAi": "{tag} AIとチャット",
     "moreFromDomain": "{domain} の他の投稿",
     "seo": {
       "pageOf": "{page}ページ目 ",

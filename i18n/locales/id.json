@@ -404,6 +404,7 @@
     "nothingMoreToLoad": "Tidak ada lagi yang perlu dimuat",
     "title": "Postingan",
     "browseAllTaggedPosts": "Telusuri semua postingan {tag}",
+    "chatWithTagAi": "Ngobrol dengan AI {tag}",
     "moreFromDomain": "Lainnya dari {domain}",
     "seo": {
       "pageOf": "Halaman {page} dari",

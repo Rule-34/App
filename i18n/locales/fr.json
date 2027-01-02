@@ -404,6 +404,7 @@
     "nothingMoreToLoad": "Rien de plus à charger",
     "title": "Posts",
     "browseAllTaggedPosts": "Parcourir tous les posts {tag}",
+    "chatWithTagAi": "Discuter avec {tag} IA",
     "moreFromDomain": "Plus de {domain}",
     "seo": {
       "pageOf": "Page {page} sur ",

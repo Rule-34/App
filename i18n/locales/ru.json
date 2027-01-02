@@ -404,6 +404,7 @@
     "nothingMoreToLoad": "Больше нечего загружать",
     "title": "Посты",
     "browseAllTaggedPosts": "Все посты с тегом {tag}",
+    "chatWithTagAi": "Чат с ИИ {tag}",
     "moreFromDomain": "Ещё с {domain}",
     "seo": {
       "pageOf": "Страница {page} из ",
