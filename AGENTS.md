@@ -67,6 +67,20 @@ Single Nuxt app. Key directories:
 
 ## Conventions & Gotchas
 
+### UI Conventions
+
+- Before editing a modal, card, banner, or button, read at least two sibling components in `app/components/`.
+- Preserve the siblings' shared header, spacing, border, and Close-button chrome unless a full redesign is requested.
+- For modal prompts, follow `DialogManager.vue` and the existing prompt structure. Keep `HeadlessDialogTitle`, the `mt-5 sm:mt-6` content spacing, and the standard action layout.
+- Keep the modal panel tokens from `DialogManager.vue`, including `bg-base-1000`, `rounded-lg`, and `ring-1 ring-base-0/10`.
+- Use the existing full-width Close button pattern from the modal prompts, including `rounded-md`, `px-3 py-2`, `ring-base-0/20`, `hover:hover-bg-util`, and `focus-visible:focus-outline-util`.
+- Give each button or CTA at most one icon. Do not combine duplicate icons with the same action.
+- Reuse Tailwind v4 utility patterns and design tokens such as `base-*`, `primary-*`, `accent-*`, and the shared hover and focus utilities.
+- Avoid one-off colors, spacing values, glows, or border treatments when an existing token or sibling pattern fits.
+- Keep customer-facing strings plain and scannable on phone screens. Add new user-visible text to all 13 locale files in `i18n/locales/`.
+- Verify UI changes at 375px first and at 320px when longer locales need it, then check desktop width.
+- Check long translated strings and interactive states, including hover, focus, loading, disabled, and Close states.
+
 ### Private monetization notes
 
 - Sensitive ad revenue baselines are kept in ignored local files under `.opencode/ad-monetization/`, not committed. Check there before answering future provider-performance comparisons.
