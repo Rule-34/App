@@ -363,7 +363,20 @@
       "nameLabel": "Adınız",
       "unsubscribeAnytime": "İstediğiniz zaman aboneliğinizi iptal edin",
       "privacyText": "Verilerinizi önemsiyoruz, okuyun",
-      "privacyLink": "gizlilik politikası"
+      "privacyLink": "gizlilik politikası",
+      "confirmation": {
+        "pendingTitle": "E-postanı kontrol et",
+        "sentTo": "{email} adresine bir e-posta gönderdik. Adresini onaylamak için içindeki düğmeye dokun.",
+        "sent": "Sana bir e-posta gönderdik. Adresini onaylamak için içindeki düğmeye dokun.",
+        "openMailbox": "{provider} uygulamasını aç",
+        "spamTitle": "Göremiyor musun?",
+        "spamText": "Spam klasörüne de bak. E-posta {sender} adresinden gelir.",
+        "sendAgain": "Tekrar gönder",
+        "changeEmail": "E-postayı değiştir",
+        "alreadyTitle": "Zaten listedesin",
+        "confirmedTitle": "E-postan onaylandı",
+        "confirmedText": "Her ayın 1'inde çekilişe katılman için bağlantıyı e-postayla gönderiyoruz. Ödül, reklamsız bir ay ücretsiz kullanım."
+      }
     }
   },
   "tags": {

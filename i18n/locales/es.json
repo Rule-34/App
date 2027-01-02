@@ -363,7 +363,20 @@
       "nameLabel": "Tu nombre",
       "unsubscribeAnytime": "Cancela en cualquier momento",
       "privacyText": "Nos importan tus datos, lee nuestra",
-      "privacyLink": "política de privacidad"
+      "privacyLink": "política de privacidad",
+      "confirmation": {
+        "pendingTitle": "Revisa tu correo",
+        "sentTo": "Enviamos un correo a {email}. Toca el botón que incluye para confirmar tu dirección.",
+        "sent": "Te enviamos un correo. Toca el botón que incluye para confirmar tu dirección.",
+        "openMailbox": "Abrir {provider}",
+        "spamTitle": "¿No lo ves?",
+        "spamText": "Mira también en Spam. El correo llega de {sender}.",
+        "sendAgain": "Enviar de nuevo",
+        "changeEmail": "Cambiar correo",
+        "alreadyTitle": "Ya estás en la lista",
+        "confirmedTitle": "Tu correo está confirmado",
+        "confirmedText": "El día 1 de cada mes te enviamos por correo el enlace para participar en el sorteo. El premio es un mes gratis sin anuncios."
+      }
     }
   },
   "tags": {

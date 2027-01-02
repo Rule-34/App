@@ -363,7 +363,20 @@
       "nameLabel": "Tên của bạn",
       "unsubscribeAnytime": "Hủy đăng ký bất cứ lúc nào",
       "privacyText": "Chúng tôi quan tâm đến dữ liệu của bạn, hãy đọc",
-      "privacyLink": "chính sách quyền riêng tư"
+      "privacyLink": "chính sách quyền riêng tư",
+      "confirmation": {
+        "pendingTitle": "Kiểm tra email của bạn",
+        "sentTo": "Chúng tôi đã gửi email đến {email}. Nhấn vào nút trong email để xác nhận địa chỉ của bạn.",
+        "sent": "Chúng tôi đã gửi email cho bạn. Nhấn vào nút trong email để xác nhận địa chỉ của bạn.",
+        "openMailbox": "Mở {provider}",
+        "spamTitle": "Không thấy email?",
+        "spamText": "Hãy xem cả thư mục Spam. Email được gửi từ {sender}.",
+        "sendAgain": "Gửi lại",
+        "changeEmail": "Đổi email",
+        "alreadyTitle": "Bạn đã có trong danh sách",
+        "confirmedTitle": "Email của bạn đã được xác nhận",
+        "confirmedText": "Vào ngày 1 hằng tháng, chúng tôi sẽ gửi email kèm liên kết để bạn tham gia chương trình tặng thưởng. Phần thưởng là một tháng miễn phí không quảng cáo."
+      }
     }
   },
   "tags": {

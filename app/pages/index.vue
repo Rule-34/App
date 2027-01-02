@@ -875,7 +875,7 @@
 
   <footer>
     <!-- Newsletter -->
-    <Newsletter />
+    <Newsletter id="newsletter" />
 
     <!--  TODO: Footer -->
     <!--  TODO: Footer link to legal page -->

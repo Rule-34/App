@@ -15,12 +15,7 @@
       {{ t('pages.newsletter.description') }}
     </p>
 
-    <form
-      action="https://mailcoach.akbal.dev/subscribe/a97031df-b6c5-47f3-8c09-1d373fcc907d"
-      class="mx-auto mt-10 flex max-w-md gap-x-4"
-      method="post"
-      target="_blank"
-    >
+    <NewsletterForm class="mx-auto mt-10 flex max-w-md gap-x-4">
       <label
         class="sr-only"
         for="email-address"
@@ -37,25 +32,13 @@
         type="email"
       />
 
-      <!-- Honeypot -->
-      <div style="position: absolute; left: -9999px">
-        <label for="name">{{ t('pages.newsletter.nameLabel') }}</label>
-        <input
-          id="name"
-          autocomplete="off"
-          name="name"
-          tabindex="-1"
-          type="text"
-        />
-      </div>
-
       <button
         class="flex-none rounded-md bg-base-1000 px-3.5 py-2.5 text-sm font-medium ring-1 ring-base-0/20 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
         type="submit"
       >
         {{ t('pages.newsletter.notifyMe') }}
       </button>
-    </form>
+    </NewsletterForm>
 
     <p class="mx-auto mt-10 text-center text-sm leading-6">
       {{ t('pages.newsletter.unsubscribeAnytime') }}
