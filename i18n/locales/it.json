@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Aiuto per annullare il mio abbonamento Premium",
         "cancellationSupportEmailBody": "Ciao, ho bisogno di aiuto per annullare o gestire il mio abbonamento Premium.\n\nEmail account: {email}\nLicenza: {license}\nID account: {id}",
         "emailUndeliverableTitle": "Non riusciamo a inviarti email",
-        "emailUndeliverableText": "Le nostre email a {email} non arrivano. Contatta l'assistenza per cambiare l'email dell'account."
+        "emailUndeliverableText": "Le nostre email a {email} non arrivano. Contatta l'assistenza per cambiare l'email dell'account.",
+        "lifetimeOffer": {
+          "headlineStart": "Paga una volta.",
+          "headlineEnd": "Premium per sempre.",
+          "price": "€ {price}",
+          "oneTime": "una tantum",
+          "saleUntil": "{sale} fino al {date}",
+          "benefitNoRenewals": "Nessun altro rinnovo",
+          "benefitSameAccount": "Stesso account, tutti i tuoi post salvati restano",
+          "cta": "Ottieni A vita per {price}",
+          "autoCancelNote": "Terminiamo noi il tuo piano attuale su carta.",
+          "dismiss": "Nascondi offerta A vita"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Tagga le raccolte",
@@ -477,8 +489,7 @@
     "review": {
       "title": "Ti piace {name}?",
       "description": "Fammi sapere con una valutazione e qualche parola sulla tua esperienza",
-      "reviewUs": "Scrivici una recensione su",
-      "trustpilotAlt": "Logo Trustpilot"
+      "reviewUs": "Scrivici una recensione su"
     }
   },
   "search": {

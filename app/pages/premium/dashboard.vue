@@ -9,9 +9,18 @@
     TrashIcon,
     TagIcon
   } from '@heroicons/vue/24/solid'
-  import type { Platform } from '~/types/enums/Platform'
-  import { PLATFORM_URLS, resolvePurchasePlatform } from '~/types/enums/Platform'
+  import { useStorage } from '@vueuse/core'
+  import { Platform, PLATFORM_URLS, resolvePurchasePlatform } from '~/types/enums/Platform'
   import { project } from '~~/config/project'
+
+  const LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS = 7 * 24 * 60 * 60 * 1000
+  const LIFETIME_OFFER_DISMISS_MS = 14 * 24 * 60 * 60 * 1000
+  const LIFETIME_OFFER_DISMISSED_KEY = 'premium-lifetime-offer-dismissed-until'
+
+  function parseTimestamp(value: string | null | undefined): number | null {
+    const parsed = Date.parse(value?.trim().replace(' ', 'T') ?? '')
+    return Number.isFinite(parsed) ? parsed : null
+  }
 
   const { $pocketBase } = useNuxtApp()
   const route = useRoute()
@@ -19,7 +28,7 @@
   const { t } = useI18n()
   const { toast } = useLazyToast()
 
-  const { email, license, isPremium, billingSource, emailStatus } = useUserData()
+  const { email, license, isPremium, isLifetime, billingSource, emailStatus, created } = useUserData()
   const { deleteCloudData, deleteAccount } = usePremiumCloudSync()
   const { forgetSignIn } = usePremiumSignInStorage()
 
@@ -40,7 +49,29 @@
     return `https://discord.com/oauth2/authorize?${params.toString()}`
   })
 
+  const lifetimeOfferDismissedUntil = useStorage<number>(LIFETIME_OFFER_DISMISSED_KEY, 0, undefined, {
+    writeDefaults: false,
+    flush: 'sync',
+    onError: () => {}
+  })
   const isInitialLogin = computed(() => Boolean(route.query.initialLogin))
+
+  const showLifetimeOffer = computed(() => {
+    const now = Date.now()
+    const createdAt = parseTimestamp(created.value)
+    return (
+      isPremium.value &&
+      !isLifetime.value &&
+      !isInitialLogin.value &&
+      createdAt !== null &&
+      now - createdAt >= LIFETIME_OFFER_MIN_ACCOUNT_AGE_MS &&
+      !(Number.isFinite(lifetimeOfferDismissedUntil.value) && lifetimeOfferDismissedUntil.value > now)
+    )
+  })
+
+  function dismissLifetimeOffer() {
+    lifetimeOfferDismissedUntil.value = Date.now() + LIFETIME_OFFER_DISMISS_MS
+  }
 
   const links = computed(() => [
     {
@@ -74,6 +105,7 @@
   const platformOfPurchase = computed<Platform | undefined>(() =>
     resolvePurchasePlatform(billingSource.value, license.value)
   )
+  const canAutoCancelPlan = computed(() => platformOfPurchase.value === Platform.SHOP2)
   const cancellationSupportEmailHref = computed(() => {
     const subject = t('pages.premium.dashboard.cancellationSupportEmailSubject')
     const body = t('pages.premium.dashboard.cancellationSupportEmailBody', {
@@ -335,6 +367,14 @@
         {{ $t('pages.premium.dashboard.subscribeNow') }}
       </NuxtLink>
     </div>
+
+    <!-- Lifetime Upgrade Offer -->
+    <PremiumLifetimeOfferCard
+      v-if="showLifetimeOffer"
+      :can-auto-cancel-plan="canAutoCancelPlan"
+      :email="email"
+      @dismiss="dismissLifetimeOffer"
+    />
 
     <!-- Premium Features -->
     <section class="mt-8">

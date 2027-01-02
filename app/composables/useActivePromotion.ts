@@ -265,6 +265,7 @@ export function useActivePromotion() {
 
     /** Function to dismiss the current promotion */
     dismiss,
+    checkoutUrl,
     planCardUrl,
     bannerUrl,
     bannerOfferUrl,

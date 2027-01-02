@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Premium aboneliğimi iptal etme yardımı",
         "cancellationSupportEmailBody": "Merhaba, Premium aboneliğimi iptal etmek veya yönetmek için yardıma ihtiyacım var.\n\nHesap e-postası: {email}\nLisans: {license}\nHesap kimliği: {id}",
         "emailUndeliverableTitle": "Size e-posta gönderemiyoruz",
-        "emailUndeliverableText": "{email} adresine gönderdiğimiz e-postalar ulaşmıyor. Hesap e-postanızı değiştirmek için destek ekibiyle iletişime geçin."
+        "emailUndeliverableText": "{email} adresine gönderdiğimiz e-postalar ulaşmıyor. Hesap e-postanızı değiştirmek için destek ekibiyle iletişime geçin.",
+        "lifetimeOffer": {
+          "headlineStart": "Bir kez öde.",
+          "headlineEnd": "Sonsuza dek Premium.",
+          "price": "{price} €",
+          "oneTime": "tek seferlik",
+          "saleUntil": "{date} tarihine kadar {sale}",
+          "benefitNoRenewals": "Artık yenileme yok",
+          "benefitSameAccount": "Aynı hesap, tüm kayıtlı yayınların kalır",
+          "cta": "{price} karşılığında Ömür Boyu al",
+          "autoCancelNote": "Mevcut kart planını senin için sonlandırıyoruz.",
+          "dismiss": "Ömür Boyu teklifini kapat"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Koleksiyonları etiketleyin",
@@ -477,8 +489,7 @@
     "review": {
       "title": "{name} hoşunuza gidiyor mu?",
       "description": "Bir derecelendirme ve deneyiminiz hakkında birkaç kelime ile bana bildirin",
-      "reviewUs": "Bizi inceleyin",
-      "trustpilotAlt": "Trustpilot logosu"
+      "reviewUs": "Bizi inceleyin"
     }
   },
   "search": {

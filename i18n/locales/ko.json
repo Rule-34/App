@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Premium 구독 취소 도움 요청",
         "cancellationSupportEmailBody": "안녕하세요. Premium 구독을 취소하거나 관리하는 데 도움이 필요합니다.\n\n계정 이메일: {email}\n라이선스: {license}\n계정 ID: {id}",
         "emailUndeliverableTitle": "이메일을 보낼 수 없습니다",
-        "emailUndeliverableText": "{email}(으)로 보낸 이메일이 도착하지 않습니다. 지원팀에 문의해 계정 이메일을 변경하세요."
+        "emailUndeliverableText": "{email}(으)로 보낸 이메일이 도착하지 않습니다. 지원팀에 문의해 계정 이메일을 변경하세요.",
+        "lifetimeOffer": {
+          "headlineStart": "한 번만 결제.",
+          "headlineEnd": "평생 Premium.",
+          "price": "€{price}",
+          "oneTime": "1회 결제",
+          "saleUntil": "{sale} ({date}까지)",
+          "benefitNoRenewals": "더 이상 자동 갱신 없음",
+          "benefitSameAccount": "같은 계정 유지, 저장된 게시물 모두 유지",
+          "cta": "{price}로 평생 이용권 받기",
+          "autoCancelNote": "현재 카드 플랜은 자동으로 종료됩니다.",
+          "dismiss": "평생 이용권 제안 닫기"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "태그 컬렉션",
@@ -477,8 +489,7 @@
     "review": {
       "title": "{name}을(를) 즐기고 계시나요?",
       "description": "귀하의 경험에 대한 평가와 몇 가지 단어를 알려주세요.",
-      "reviewUs": "우리를 검토",
-      "trustpilotAlt": "Trustpilot 로고"
+      "reviewUs": "우리를 검토"
     }
   },
   "search": {

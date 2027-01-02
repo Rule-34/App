@@ -71,7 +71,7 @@
       })}${t('posts.seo.descriptionEnding', { name: project.shortName })}`
   )
 
-  const { data, error, pending } = await useAsyncData(
+  const { data, error, pending, refresh } = await useAsyncData<IPostPage, { message?: string }>(
     () => `tag-landing:${selectedBooru.value.domain}:${tagParam.value}`,
     async () => {
       const page = await $fetch<IPostPage>(`/booru/${selectedBooru.value.type.type}/posts`, {
@@ -270,7 +270,15 @@
         </div>
       </template>
 
-      <template v-else-if="error || !posts.length">
+      <template v-else-if="error">
+        <PostPageError
+          :error="error"
+          :on-retry="() => refresh()"
+          class="mt-32"
+        />
+      </template>
+
+      <template v-else-if="!posts.length">
         <div class="mt-32 text-center">
           <QuestionMarkCircleIcon
             aria-hidden="true"

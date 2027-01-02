@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Hilfe beim Kündigen meines Premium-Abos",
         "cancellationSupportEmailBody": "Hallo, ich brauche Hilfe beim Kündigen oder Verwalten meines Premium-Abos.\n\nKonto-E-Mail: {email}\nLizenz: {license}\nKonto-ID: {id}",
         "emailUndeliverableTitle": "Wir können dir keine E-Mails zustellen",
-        "emailUndeliverableText": "Unsere E-Mails an {email} kommen nicht an. Kontaktiere den Support, um die E-Mail deines Kontos zu ändern."
+        "emailUndeliverableText": "Unsere E-Mails an {email} kommen nicht an. Kontaktiere den Support, um die E-Mail deines Kontos zu ändern.",
+        "lifetimeOffer": {
+          "headlineStart": "Einmal zahlen.",
+          "headlineEnd": "Premium für immer.",
+          "price": "{price} €",
+          "oneTime": "einmalig",
+          "saleUntil": "{sale} bis {date}",
+          "benefitNoRenewals": "Keine Verlängerungen mehr",
+          "benefitSameAccount": "Gleiches Konto, alle gespeicherten Beiträge bleiben",
+          "cta": "Lebenslang für {price} holen",
+          "autoCancelNote": "Wir beenden dein aktuelles Karten-Abo für dich.",
+          "dismiss": "Lebenslang-Angebot ausblenden"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Tag-Sammlungen",
@@ -477,8 +489,7 @@
     "review": {
       "title": "Gefällt dir {name}?",
       "description": "Gib uns eine Bewertung und ein paar Worte zu deiner Erfahrung",
-      "reviewUs": "Bewerte uns auf",
-      "trustpilotAlt": "Trustpilot-Logo"
+      "reviewUs": "Bewerte uns auf"
     }
   },
   "search": {
