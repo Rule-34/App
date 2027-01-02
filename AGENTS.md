@@ -142,10 +142,11 @@ or client middleware runs.
 ### SEO & Head Management
 
 - **Static global tags** (favicon, rating, monetization, color-scheme) can live in `nuxt.config.ts` `head.meta`.
-- **Dynamic global tags** that need the request host (description, keywords, OG image) belong in `app/app.vue` using
-  `useSeoMeta` inside an `if (import.meta.server)` guard — `nuxt.config.ts` runs too early to know the host.
-- **OG image must be absolute**: Open Graph requires absolute URLs. Build it dynamically with
-  `useRequestURL().origin` on the server only (`app/app.vue`). i18n does not touch `og:image` during hydration.
+- **Global translated tags** (description, keywords) and the OG image belong in `app/app.vue` using `useSeoMeta` inside
+  an `if (import.meta.server)` guard.
+- **OG image must be absolute**: build it from `project.urls.production`, never from `useRequestURL().origin`.
+  Prerendered pages are built without a visitor, so that origin is `localhost`. `pnpm build` fails on such a page.
+  i18n does not touch `og:image` during hydration.
 - **Canonical URLs must point to production** (`https://r34.app/…`) even when served from clone domains. This is
   intentional for SEO — canonicals prevent duplicate content. Use `project.urls.production` for canonicals.
 - **Schema.org breadcrumb source item URLs should stay local/locale-relative**. Do not convert breadcrumb items in page

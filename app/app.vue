@@ -13,12 +13,11 @@
 
   // These meta tags will only be added during server-side rendering
   if (import.meta.server) {
-    const requestUrl = useRequestURL()
-
     useSeoMeta({
       description: computed(() => t('seo.description')),
       keywords: computed(() => t('seo.keywords')),
-      ogImage: `${requestUrl.origin}/social.jpg`,
+      // Not the request origin: prerendered pages are built without a visitor, where it is localhost
+      ogImage: new URL('/social.jpg', project.urls.production).href,
       ogImageWidth: 1200,
       ogImageHeight: 630
     })

@@ -92,7 +92,8 @@
 
   const ogImageUrl = computed(() => {
     const firstPost = posts.value[0]
-    if (!firstPost?.preview_file?.url) return undefined
+    // Outside programs cannot rely on a Gelbooru thumbnail, direct or through the image proxy: keep app.vue's picture
+    if (selectedBooru.value.domain === 'gelbooru.com' || !firstPost?.preview_file?.url) return undefined
     return firstPost.preview_file.url
   })
 
