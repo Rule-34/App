@@ -4,6 +4,7 @@
 
 export interface ProjectUrls {
   production: URL
+  api: URL
   development: URL
 }
 
@@ -85,6 +86,7 @@ export const project: ProjectConfig = {
   email: 'contact@r34.app',
   urls: {
     production: new URL('https://r34.app'),
+    api: new URL('https://api.r34.app'),
     development: new URL('http://localhost:3000')
   },
   branding: {

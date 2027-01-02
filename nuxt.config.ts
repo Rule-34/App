@@ -19,18 +19,19 @@ const assetCacheHeaders = {
 function getExternalOrigin(value: string | undefined): string | null {
   const url = value ? URL.parse(value) : null
 
-  if (!url) {
+  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) {
     return null
   }
 
-  if (['localhost', '127.0.0.1', '::1'].includes(url.hostname)) {
+  if (['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname)) {
     return null
   }
 
   return url.origin
 }
 
-const externalApiOrigin = getExternalOrigin(process.env.NUXT_PUBLIC_API_URL)
+const defaultApiUrl = project.urls.api.origin
+const externalApiOrigin = getExternalOrigin(process.env.NUXT_PUBLIC_API_URL ?? defaultApiUrl)
 
 const resourceHints = [
   ...(externalApiOrigin
@@ -226,8 +227,8 @@ export default defineNuxtConfig({
     matomoApiKey: undefined,
 
     public: {
-      apiUrl: undefined,
-      sentryDsn: undefined
+      apiUrl: defaultApiUrl,
+      sentryDsn: ''
     }
   },
 

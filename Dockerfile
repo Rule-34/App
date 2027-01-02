@@ -23,7 +23,12 @@ RUN corepack enable && pnpm install --frozen-lockfile
 
 COPY . .
 
-RUN pnpm run build
+ARG NUXT_PUBLIC_API_URL
+ARG NUXT_PUBLIC_SENTRY_DSN
+
+RUN if [ -z "${NUXT_PUBLIC_API_URL}" ]; then unset NUXT_PUBLIC_API_URL; fi && \
+    if [ -z "${NUXT_PUBLIC_SENTRY_DSN}" ]; then unset NUXT_PUBLIC_SENTRY_DSN; fi && \
+    pnpm run build
 
 # Stage 2: Production
 FROM node:${NODE_VERSION}-alpine AS production
