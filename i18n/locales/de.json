@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "DMCA-Hinweis auf Urheberrechtsverletzung",
       "dmcaDescription": "Erfahre, wie du eine DMCA-Meldung wegen Urheberrechtsverletzung an {name} sendest"
     },
+    "advertise": {
+      "title": "Werbung",
+      "description": "Direkte Sponsorings und Werbeplatzierungen auf {name}",
+      "audienceTitle": "Zielgruppe",
+      "audienceVisits": "5M+ monatliche Besuche",
+      "audienceMobile": "~90 % mobil",
+      "audienceTierOne": "~41 % Tier-1-Länder",
+      "placementsTitle": "Akzeptierte Platzierungen",
+      "placementInFeedCard": "In-Feed-Karte",
+      "placementHomepageFeaturedCard": "Startseiten-Featured-Karte",
+      "placementAiCharacterMenuHybrid": "KI-Charakter-Menü-Hybrid",
+      "placementSidebarLink": "Sidebar-Link",
+      "placementSocialBlog": "Social- / Blog-Sponsoring",
+      "termsTitle": "Zahlungs- und Werbemittelbedingungen",
+      "termsPayment": "Nur Vorauszahlung per Krypto (USDT TRC20 / BTC) oder direkter Banküberweisung (kein PayPal)",
+      "termsCreative": "Nur saubere Werbemittel (keine Pre-Rolls, Slider oder Tab-Hijacking)",
+      "inquiryTitle": "Anfragen",
+      "inquiryText": "Bitte gib gewünschte Platzierung, Ziel-GEOs, Ziel-URL und dein vorgeschlagenes Monatsbudget an"
+    },
     "premium": {
       "tagCollections": "Tag-Sammlungen",
       "additionalBoorus": "Zusätzliche Boorus",

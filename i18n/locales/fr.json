@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "Avis DMCA de violation de droits d'auteur",
       "dmcaDescription": "Découvre comment soumettre un avis DMCA de violation de droits d'auteur à {name}"
     },
+    "advertise": {
+      "title": "Publicité",
+      "description": "Sponsorings directs et emplacements publicitaires sur {name}",
+      "audienceTitle": "Audience",
+      "audienceVisits": "5M+ de visites mensuelles",
+      "audienceMobile": "~90 % mobile",
+      "audienceTierOne": "~41 % pays Tier-1",
+      "placementsTitle": "Emplacements acceptés",
+      "placementInFeedCard": "Carte dans le flux (In-Feed Card)",
+      "placementHomepageFeaturedCard": "Carte mise en avant sur l'accueil",
+      "placementAiCharacterMenuHybrid": "Menu hybride de personnages IA",
+      "placementSidebarLink": "Lien dans la barre latérale",
+      "placementSocialBlog": "Sponsoring réseaux sociaux / blog",
+      "termsTitle": "Conditions de paiement et de créations",
+      "termsPayment": "Paiement anticipé en crypto (USDT TRC20 / BTC) ou virement bancaire direct uniquement (pas de PayPal)",
+      "termsCreative": "Créations propres uniquement (pas de pre-rolls, sliders ni détournement d'onglet)",
+      "inquiryTitle": "Demandes",
+      "inquiryText": "Indiquez l'emplacement souhaité, les zones géographiques (GEO), l'URL de destination et votre budget mensuel proposé"
+    },
     "premium": {
       "tagCollections": "Collections de tags",
       "additionalBoorus": "Boorus supplémentaires",

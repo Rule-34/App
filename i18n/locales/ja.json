@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "DMCAの著作権侵害通知",
       "dmcaDescription": "{name}へのDMCA著作権侵害通知の送り方"
     },
+    "advertise": {
+      "title": "広告掲載",
+      "description": "{name}での直接スポンサーシップおよび広告枠",
+      "audienceTitle": "オーディエンス",
+      "audienceVisits": "月間500万以上の訪問数",
+      "audienceMobile": "モバイル約90%",
+      "audienceTierOne": "Tier-1諸国約41%",
+      "placementsTitle": "対応している掲載枠",
+      "placementInFeedCard": "インフィードカード",
+      "placementHomepageFeaturedCard": "ホームページ注目カード",
+      "placementAiCharacterMenuHybrid": "AIキャラクターメニューハイブリッド",
+      "placementSidebarLink": "サイドバーリンク",
+      "placementSocialBlog": "SNS / ブログスポンサーシップ",
+      "termsTitle": "お支払い・クリエイティブ規約",
+      "termsPayment": "暗号資産（USDT TRC20 / BTC）または直接銀行振込による前払いのみ（PayPal不可）",
+      "termsCreative": "クリーンなクリエイティブのみ（プレロール、スライダー、タブハイジャック不可）",
+      "inquiryTitle": "お問い合わせ",
+      "inquiryText": "ご希望の掲載枠、対象GEO、遷移先URL、ご提案の月額予算をご記入ください"
+    },
     "premium": {
       "tagCollections": "タグコレクション",
       "additionalBoorus": "追加Booru",

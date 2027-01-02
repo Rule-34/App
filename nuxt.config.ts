@@ -56,6 +56,7 @@ const pageRouteRules = {
     headers: cacheHeaders
   },
   // Static pages (prerendered)
+  '/advertise': { prerender: true, headers: cacheHeaders },
   '/other-sites': { prerender: true, headers: cacheHeaders },
   '/legal': { prerender: true, headers: cacheHeaders },
   '/privacy-policy': { prerender: true, headers: cacheHeaders },

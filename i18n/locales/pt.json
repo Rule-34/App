@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "Aviso DMCA de violação de direitos autorais",
       "dmcaDescription": "Saiba como enviar um aviso DMCA de violação de direitos autorais para {name}"
     },
+    "advertise": {
+      "title": "Anunciar",
+      "description": "Patrocínios diretos e espaços publicitários no {name}",
+      "audienceTitle": "Audiência",
+      "audienceVisits": "5M+ visitas mensais",
+      "audienceMobile": "~90% mobile",
+      "audienceTierOne": "~41% países Tier-1",
+      "placementsTitle": "Formatos aceitos",
+      "placementInFeedCard": "Card no feed (In-Feed Card)",
+      "placementHomepageFeaturedCard": "Card em destaque na página inicial",
+      "placementAiCharacterMenuHybrid": "Menu híbrido de personagens IA",
+      "placementSidebarLink": "Link na barra lateral",
+      "placementSocialBlog": "Patrocínio em redes sociais / blog",
+      "termsTitle": "Termos de pagamento e criativos",
+      "termsPayment": "Somente pagamento antecipado via cripto (USDT TRC20 / BTC) ou transferência bancária direta (sem PayPal)",
+      "termsCreative": "Somente criativos limpos (sem pre-rolls, sliders ou sequestro de abas)",
+      "inquiryTitle": "Contato",
+      "inquiryText": "Inclua o formato desejado, GEOs alvo, URL de destino e orçamento mensal proposto"
+    },
     "premium": {
       "tagCollections": "Coleções de tags",
       "additionalBoorus": "Boorus adicionais",

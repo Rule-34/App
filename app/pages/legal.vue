@@ -98,6 +98,20 @@
           :title="$t('pages.legal.contactTitle')"
         />
       </li>
+
+      <!-- Advertise -->
+      <li>
+        <ContentContainer
+          :links="[
+            {
+              text: $t('pages.advertise.title'),
+              href: localePath('/advertise')
+            }
+          ]"
+          :text="$t('pages.advertise.description', { name: project.name })"
+          :title="$t('pages.advertise.title')"
+        />
+      </li>
     </ol>
   </main>
 </template>

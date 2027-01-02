@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "Pemberitahuan DMCA tentang pelanggaran Hak Cipta",
       "dmcaDescription": "Pelajari cara mengirimkan pemberitahuan DMCA tentang pelanggaran hak cipta ke {name}"
     },
+    "advertise": {
+      "title": "Beriklan",
+      "description": "Sponsor langsung dan penempatan iklan di {name}",
+      "audienceTitle": "Audiens",
+      "audienceVisits": "5M+ kunjungan bulanan",
+      "audienceMobile": "~90% seluler",
+      "audienceTierOne": "~41% negara Tier-1",
+      "placementsTitle": "Penempatan yang diterima",
+      "placementInFeedCard": "Kartu In-Feed",
+      "placementHomepageFeaturedCard": "Kartu Unggulan Beranda",
+      "placementAiCharacterMenuHybrid": "Menu Hibrida Karakter AI",
+      "placementSidebarLink": "Tautan Sidebar",
+      "placementSocialBlog": "Sponsor Media Sosial / Blog",
+      "termsTitle": "Ketentuan pembayaran & materi iklan",
+      "termsPayment": "Hanya pembayaran di muka via kripto (USDT TRC20 / BTC) atau transfer bank langsung (tanpa PayPal)",
+      "termsCreative": "Hanya materi iklan yang bersih (tanpa pre-roll, slider, atau pembajakan tab)",
+      "inquiryTitle": "Pertanyaan",
+      "inquiryText": "Sertakan penempatan yang diinginkan, target GEO, URL tujuan, dan anggaran bulanan yang diusulkan"
+    },
     "premium": {
       "tagCollections": "Koleksi Tag",
       "additionalBoorus": "Tambahan Boorus",

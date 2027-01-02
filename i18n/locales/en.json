@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "DMCA Notice of Copyright infringement",
       "dmcaDescription": "Learn how to submit a DMCA notice of copyright infringement to {name}"
     },
+    "advertise": {
+      "title": "Advertise",
+      "description": "Direct sponsorships and ad placements on {name}",
+      "audienceTitle": "Audience",
+      "audienceVisits": "5M+ monthly visits",
+      "audienceMobile": "~90% mobile",
+      "audienceTierOne": "~41% Tier-1 countries",
+      "placementsTitle": "Accepted placements",
+      "placementInFeedCard": "In-Feed Card",
+      "placementHomepageFeaturedCard": "Homepage Featured Card",
+      "placementAiCharacterMenuHybrid": "AI Character Menu Hybrid",
+      "placementSidebarLink": "Sidebar Link",
+      "placementSocialBlog": "Social / Blog sponsorship",
+      "termsTitle": "Payment & creative terms",
+      "termsPayment": "Upfront crypto (USDT TRC20 / BTC) or direct bank wire only (no PayPal)",
+      "termsCreative": "Clean creative only (no pre-rolls, sliders, or tab hijacking)",
+      "inquiryTitle": "Inquiries",
+      "inquiryText": "Include your desired placement, target GEOs, destination URL, and proposed monthly budget"
+    },
     "premium": {
       "tagCollections": "Tag Collections",
       "additionalBoorus": "Additional Boorus",

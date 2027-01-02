@@ -295,6 +295,23 @@ describe('Server & Nitro Routes', async () => {
           `${project.urls.production.origin}/es/posts/e621.net/solo`
         ])
       })
+
+      it('renders localized SEO meta, WebPage, and BreadcrumbList on /advertise', async () => {
+        const html = await $fetch<string>('/es/advertise')
+        const nodes = getGraphNodes(getJsonLd(html))
+        const breadcrumbs = nodes.filter((node) => node['@type'] === 'BreadcrumbList')
+
+        expect(html).toContain('<title>Publicidad')
+        expect(html).toMatch(
+          /<meta\b[^>]*name=["']description["'][^>]*content=["'][^"']*Patrocinios directos[^"']*["']/i
+        )
+        expect(nodes.map((node) => node['@type'])).toContain('WebPage')
+        expect(breadcrumbs).toHaveLength(1)
+        expect(getBreadcrumbItemUrls(breadcrumbs[0]!)).toEqual([
+          `${project.urls.production.origin}/es`,
+          `${project.urls.production.origin}/es/advertise`
+        ])
+      })
     })
   })
 

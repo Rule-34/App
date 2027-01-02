@@ -156,6 +156,25 @@
       "dmcaSeoTitle": "Thông báo của DMCA về vi phạm bản quyền",
       "dmcaDescription": "Tìm hiểu cách gửi thông báo DMCA về vi phạm bản quyền tới {name}"
     },
+    "advertise": {
+      "title": "Quảng cáo",
+      "description": "Tài trợ trực tiếp và vị trí quảng cáo trên {name}",
+      "audienceTitle": "Đối tượng",
+      "audienceVisits": "5M+ lượt truy cập mỗi tháng",
+      "audienceMobile": "~90% di động",
+      "audienceTierOne": "~41% quốc gia Tier-1",
+      "placementsTitle": "Vị trí được chấp nhận",
+      "placementInFeedCard": "Thẻ trong nguồn cấp (In-Feed Card)",
+      "placementHomepageFeaturedCard": "Thẻ nổi bật trên trang chủ",
+      "placementAiCharacterMenuHybrid": "Menu kết hợp nhân vật AI",
+      "placementSidebarLink": "Liên kết thanh bên",
+      "placementSocialBlog": "Tài trợ mạng xã hội / blog",
+      "termsTitle": "Điều khoản thanh toán & nội dung quảng cáo",
+      "termsPayment": "Chỉ thanh toán trước bằng tiền mã hóa (USDT TRC20 / BTC) hoặc chuyển khoản ngân hàng trực tiếp (không nhận PayPal)",
+      "termsCreative": "Chỉ nội dung quảng cáo sạch (không pre-roll, slider hoặc chiếm quyền tab)",
+      "inquiryTitle": "Liên hệ",
+      "inquiryText": "Vui lòng kèm theo vị trí mong muốn, khu vực GEO mục tiêu, URL đích và ngân sách hàng tháng đề xuất"
+    },
     "premium": {
       "tagCollections": "Bộ sưu tập thẻ",
       "additionalBoorus": "Bổ sung Boorus",
