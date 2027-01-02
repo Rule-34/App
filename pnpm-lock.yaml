@@ -55,8 +55,8 @@ importers:
         specifier: ^5.0.0
         version: 5.0.0
       '@formkit/auto-animate':
-        specifier: ^0.9.0
-        version: 0.9.0
+        specifier: ^0.11.0
+        version: 0.11.0
       '@headlessui/tailwindcss':
         specifier: ^0.2.2
         version: 0.2.2(tailwindcss@4.3.3)
@@ -1430,9 +1430,9 @@ packages:
     resolution:
       { integrity: sha512-mQGngmTKFP+x6rxTsqHawT0eDc1txHzSuyJvEZyG69cs7ACxBfesMRamBmabmw4LdMRODZ2J8WaBLuzck3v9Ig== }
 
-  '@formkit/auto-animate@0.9.0':
+  '@formkit/auto-animate@0.11.0':
     resolution:
-      { integrity: sha512-VhP4zEAacXS3dfTpJpJ88QdLqMTcabMg0jwpOSxZ/VzfQVfl3GkZSCZThhGC5uhq/TxPHPzW0dzr4H9Bb1OgKA== }
+      { integrity: sha512-UgxBCHi9eh+PvDbuh+E8tLuqIjhewypZ6ueDFSu8cf3BjdGmTUcrt0AGQzKzoZ/TADlX0vS1xQftZpKx084Wpw== }
 
   '@headlessui/tailwindcss@0.2.2':
     resolution:
@@ -11041,7 +11041,7 @@ snapshots:
 
   '@formbricks/js@5.0.0': {}
 
-  '@formkit/auto-animate@0.9.0': {}
+  '@formkit/auto-animate@0.11.0': {}
 
   '@headlessui/tailwindcss@0.2.2(tailwindcss@4.3.3)':
     dependencies:

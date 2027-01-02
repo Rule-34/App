@@ -1,6 +1,7 @@
 <script lang="ts" setup>
   import { CheckIcon, ChevronUpDownIcon, MagnifyingGlassIcon, NoSymbolIcon, PlusIcon } from '@heroicons/vue/20/solid'
   import { TagIcon } from '@heroicons/vue/24/outline'
+  import { vAutoAnimate } from '@formkit/auto-animate/vue'
   import { watchDebounced } from '@vueuse/core'
   import { abbreviateNumber } from 'js-abbreviation-number'
   import { cloneDeep, unionWith } from 'es-toolkit'
@@ -395,11 +396,14 @@
 
   <!-- Tags -->
   <section class="flex-1 overflow-y-auto">
-    <div v-if="selectedTags.length">
+    <div v-show="selectedTags.length">
       <p class="block text-lg font-medium text-base-content">{{ t('search.selectedTags') }}</p>
 
       <!-- Selected tags -->
-      <ol class="mt-2 flex flex-wrap gap-2.5 rounded-md">
+      <ol
+        v-auto-animate="{ duration: 180, stagger: 35 }"
+        class="mt-2 flex flex-wrap gap-2.5 rounded-md"
+      >
         <!-- -->
 
         <!-- TODO: Clear all button -->

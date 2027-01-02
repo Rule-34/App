@@ -37,7 +37,7 @@
   "dependencies": {
     "@floating-ui/vue": "^2.0.1",
     "@formbricks/js": "^5.0.0",
-    "@formkit/auto-animate": "^0.9.0",
+    "@formkit/auto-animate": "^0.11.0",
     "@headlessui/tailwindcss": "^0.2.2",
     "@headlessui/vue": "^1.7.23",
     "@heroicons/vue": "^2.2.0",

@@ -243,77 +243,77 @@
     </PageHeader>
 
     <section class="mx-2 mt-4 flex-auto">
-      <template v-if="!userBooruList.length">
-        <div class="flex h-80 w-full flex-col items-center justify-center gap-4 text-center text-lg">
-          <ExclamationCircleIcon
-            aria-hidden="true"
-            class="h-12 w-12"
+      <div
+        v-if="!userBooruList.length"
+        class="flex h-80 w-full flex-col items-center justify-center gap-4 text-center text-lg"
+      >
+        <ExclamationCircleIcon
+          aria-hidden="true"
+          class="h-12 w-12"
+        />
+
+        <h3>{{ $t('pages.premium.additionalBoorusPage.emptyState') }}</h3>
+
+        <span class="w-full overflow-x-auto text-sm italic">
+          {{ $t('pages.premium.additionalBoorusPage.defaultCannotEdit') }}
+        </span>
+      </div>
+
+      <ol
+        v-show="userBooruList.length"
+        ref="sortableElement"
+        v-auto-animate="{ stagger: 50, animations: { remain: false } }"
+        class="space-y-4"
+      >
+        <li
+          v-for="(booru, index) in userBooruList"
+          :key="booru.domain"
+          class="flex w-full items-center gap-2"
+        >
+          <!-- Handle -->
+          <div class="handle mr-2 cursor-move">
+            <span class="sr-only">{{ $t('pages.premium.additionalBoorusPage.dragToReorder') }}</span>
+
+            <Bars2Icon
+              aria-hidden="true"
+              class="h-4 w-4 text-base-content group-hover:text-base-content-hover"
+            />
+          </div>
+
+          <!-- Favicon -->
+          <img
+            :alt="$t('common.favicon')"
+            :src="useFaviconUrl(booru.domain)"
+            class="h-5 w-5 shrink-0 rounded-sm"
+            height="64"
+            width="64"
           />
 
-          <h3>{{ $t('pages.premium.additionalBoorusPage.emptyState') }}</h3>
-
-          <span class="w-full overflow-x-auto text-sm italic">
-            {{ $t('pages.premium.additionalBoorusPage.defaultCannotEdit') }}
+          <!-- Domain -->
+          <span class="">
+            {{ booru.domain }}
           </span>
-        </div>
-      </template>
 
-      <template v-else>
-        <ol
-          ref="sortableElement"
-          v-auto-animate
-          class="space-y-4"
-        >
-          <li
-            v-for="(booru, index) in userBooruList"
-            :key="booru.domain"
-            class="flex w-full items-center gap-2"
-          >
-            <!-- Handle -->
-            <div class="handle mr-2 cursor-move">
-              <span class="sr-only">{{ $t('pages.premium.additionalBoorusPage.dragToReorder') }}</span>
+          <!-- Take space -->
+          <div class="flex-1" />
 
-              <Bars2Icon
+          <!-- Actions -->
+          <div class="flex gap-2">
+            <!-- Edit -->
+            <button
+              :aria-label="t('common.edit')"
+              class="inline-flex items-center justify-center rounded-md p-2 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
+              type="button"
+              @click="openEditBooru(index)"
+            >
+              <PencilIcon
                 aria-hidden="true"
-                class="h-4 w-4 text-base-content group-hover:text-base-content-hover"
+                class="h-4 w-4"
               />
-            </div>
-
-            <!-- Favicon -->
-            <img
-              :alt="$t('common.favicon')"
-              :src="useFaviconUrl(booru.domain)"
-              class="h-5 w-5 shrink-0 rounded-sm"
-              height="64"
-              width="64"
-            />
-
-            <!-- Domain -->
-            <span class="">
-              {{ booru.domain }}
-            </span>
-
-            <!-- Take space -->
-            <div class="flex-1" />
-
-            <!-- Actions -->
-            <div class="flex gap-2">
-              <!-- Edit -->
-              <button
-                :aria-label="t('common.edit')"
-                class="inline-flex items-center justify-center rounded-md p-2 hover:hover-bg-util hover:hover-text-util focus-visible:focus-outline-util"
-                type="button"
-                @click="openEditBooru(index)"
-              >
-                <PencilIcon
-                  aria-hidden="true"
-                  class="h-4 w-4"
-                />
-              </button>
-            </div>
-          </li>
-        </ol>
-      </template>
+            </button>
+          </div>
+        </li>
+      </ol>
     </section>
 
     <!-- Actions -->
