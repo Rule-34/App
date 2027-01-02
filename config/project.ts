@@ -101,7 +101,9 @@ export const project: ProjectConfig = {
   imgproxy: {
     baseUrl: 'https://imgproxy2.r34.app',
     internalProxyUrl: 'http://nginx-proxy/proxy?url=',
-    mediaProxyUrls: ['https://cors-proxy2.rule34.workers.dev/', 'https://cors-proxy.refinedsoftware00.workers.dev/']
+    // Gelbooru images fetch through imgproxy2 directly by default.
+    // Re-add proxy URLs here to restore outbound Worker routing.
+    mediaProxyUrls: []
   },
   sentry: {
     applicationKey: 'r34-app'

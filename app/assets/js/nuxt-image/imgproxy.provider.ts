@@ -126,8 +126,8 @@ const getImage: ProviderGetImage<ImgproxyProviderOptions> = (src, options) => {
 
   const mediaProxySourceUrl = isGelbooruMediaSource(sourceUrl) ? getMediaProxySourceUrl(src, mediaProxyUrls) : undefined
 
-  // Build rewriter URL: nginx-proxy fetches the source and strips headers.
-  // Gelbooru media is fetched through Cloudflare Workers first because Gelbooru rate-limits the VM egress IP.
+  // Build rewriter URL: nginx-proxy fetches the source and strips headers by default.
+  // When mediaProxyUrls is configured, Gelbooru media routes through an optional outbound proxy first.
   const rewriterUrl = mediaProxySourceUrl ?? `${internalProxyUrl}${src}`
   const encodedUrl = urlSafeBase64(rewriterUrl)
 
