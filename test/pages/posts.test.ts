@@ -1833,6 +1833,8 @@ describe('/', async () => {
 
     describe('robots meta', () => {
       const robotsMetaTags = (html: string) => html.match(/<meta[^>]*name="robots"[^>]*>/g) ?? []
+      const robotsContents = (page: TrackedPage) => () =>
+        page.locator('meta[name="robots"]').evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')))
 
       it.each([
         '/posts/safebooru.org?tags=empty_test',
@@ -1867,8 +1869,7 @@ describe('/', async () => {
 
       it('keeps the noindex through hydration and drops it when the client navigates to posts', async () => {
         const page = await createTrackedPage()
-        const robotsContents = () =>
-          page.locator('meta[name="robots"]').evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')))
+        const readRobots = robotsContents(page)
 
         await page.goto(url('/posts/safebooru.org?tags=empty_test'), { waitUntil: 'load' })
         await page.waitForFunction(
@@ -1876,11 +1877,75 @@ describe('/', async () => {
         )
         await page.getByRole('heading', { name: /no results/i }).waitFor({ state: 'visible' })
 
-        expect(await robotsContents()).toEqual(['noindex, follow'])
+        expect(await readRobots()).toEqual(['noindex, follow'])
 
         await pushRoute(page, '/posts/safebooru.org?tags=1girl')
 
-        await expect.poll(robotsContents, { timeout: 10000 }).toEqual([])
+        await expect.poll(readRobots, { timeout: 10000 }).toEqual([])
+      }, 30000)
+
+      it('keeps noindex after full hydration, drops it on posts, and toggles it on later empty navigations', async () => {
+        const page = await createTrackedPage()
+        const readRobots = robotsContents(page)
+
+        await page.goto(url('/posts/safebooru.org?tags=empty_test'), { waitUntil: 'load' })
+        await page.waitForFunction(() => {
+          const app = (
+            document.querySelector('#__nuxt') as {
+              __vue_app__?: { config: { globalProperties: { $nuxt?: { isHydrating?: boolean } } } }
+            } | null
+          )?.__vue_app__
+          return app?.config.globalProperties.$nuxt?.isHydrating === false
+        })
+        await page.getByRole('heading', { name: /no results/i }).waitFor({ state: 'visible' })
+
+        expect(await readRobots()).toEqual(['noindex, follow'])
+
+        await pushRoute(page, '/posts/safebooru.org?tags=1girl')
+        await expect.poll(readRobots, { timeout: 10000 }).toEqual([])
+
+        await pushRoute(page, '/posts/safebooru.org?tags=empty_test')
+        await expect.poll(readRobots, { timeout: 10000 }).toEqual(['noindex, follow'])
+
+        await pushRoute(page, '/posts/safebooru.org?tags=1girl')
+        await expect.poll(readRobots, { timeout: 10000 }).toEqual([])
+      }, 30000)
+
+      it('drops SSR noindex on immediate navigation from an empty tag landing page and restores it when returning', async () => {
+        const page = await createTrackedPage()
+        const readRobots = robotsContents(page)
+
+        await page.goto(url('/posts/safebooru.org/empty_test'), { waitUntil: 'load' })
+        await page.waitForFunction(
+          () => (document.querySelector('#__nuxt') as { __vue_app__?: unknown } | null)?.__vue_app__
+        )
+
+        expect(await readRobots()).toEqual(['noindex, follow'])
+
+        await pushRoute(page, '/posts/safebooru.org?tags=1girl')
+        await expect.poll(readRobots, { timeout: 10000 }).toEqual([])
+
+        await pushRoute(page, '/posts/safebooru.org/empty_test')
+        await expect.poll(readRobots, { timeout: 10000 }).toEqual(['noindex, follow'])
+
+        await pushRoute(page, '/posts/safebooru.org?tags=1girl')
+        await expect.poll(readRobots, { timeout: 10000 }).toEqual([])
+      }, 30000)
+
+      it('adds noindex when navigating from posts to an empty page and drops it when returning to posts', async () => {
+        const page = await createTrackedPage()
+        const readRobots = robotsContents(page)
+
+        await page.goto(url('/posts/safebooru.org?tags=1girl'), { waitUntil: 'load' })
+        await page.getByTestId(`safebooru.org-${mockPostsPage1.data[0].id}`).first().waitFor({ state: 'visible' })
+
+        expect(await readRobots()).toEqual([])
+
+        await pushRoute(page, '/posts/safebooru.org?tags=empty_test')
+        await expect.poll(readRobots, { timeout: 10000 }).toEqual(['noindex, follow'])
+
+        await pushRoute(page, '/posts/safebooru.org?tags=1girl')
+        await expect.poll(readRobots, { timeout: 10000 }).toEqual([])
       }, 30000)
     })
   })
