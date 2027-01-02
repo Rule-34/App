@@ -2219,6 +2219,10 @@ describe('/', async () => {
       const page = await createTrackedPage()
       const firstThumbFile = mockPostsPage1.data[0].preview_file.url.split('/').pop()!
       const firstThumbRequests: string[] = []
+      let releaseFailures!: () => void
+      const failuresReleased = new Promise<void>((resolve) => {
+        releaseFailures = resolve
+      })
 
       page.on('request', (request) => {
         const requestUrl = request.url()
@@ -2228,14 +2232,25 @@ describe('/', async () => {
         }
       })
 
-      await page.route(/imgproxy2\.r34\.app|safebooru\.org\/thumbnails\/|i0\.wp\.com|duckduckgo\.com/, (route) =>
-        route.abort('failed')
+      await page.route(
+        /imgproxy2\.r34\.app|safebooru\.org\/thumbnails\/|i0\.wp\.com|duckduckgo\.com/,
+        async (route) => {
+          await failuresReleased
+          await route.abort('failed')
+        }
       )
 
-      await page.goto(url('/posts/safebooru.org/1girl'), { waitUntil: 'domcontentloaded' })
       const firstFigure = page.locator('main section ol li figure').first()
-      await firstFigure.waitFor({ state: 'visible', timeout: 15000 })
-      const initialHeight = (await firstFigure.boundingBox())!.height
+      let initialHeight: number
+      try {
+        await page.goto(url('/posts/safebooru.org/1girl'), { waitUntil: 'domcontentloaded' })
+        await firstFigure.waitFor({ state: 'visible', timeout: 15000 })
+        initialHeight = (await firstFigure.boundingBox())!.height
+        expect(initialHeight).toBeGreaterThan(0)
+        expect(firstThumbRequests.every((req) => req.includes('imgproxy2.r34.app'))).toBe(true)
+      } finally {
+        releaseFailures()
+      }
 
       // Wait until all 4 candidates (imgproxy, direct, photon, ddg) have been attempted
       await expect
