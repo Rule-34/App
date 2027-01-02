@@ -102,7 +102,7 @@
   const isNamedTagPage = computed(() => isNamedTag(tagParam.value, posts.value))
   const aiChatHref = computed(() => {
     if (!isFree.value || !isNamedTagPage.value) return null
-    return buildTagLandingAiChatUrl(chatWithAiReferralTemplate.value, formattedTag.value)
+    return buildTagLandingAiChatUrl(chatWithAiReferralTemplate.value, tagParam.value.replaceAll('_', ' '))
   })
 
   function trackAiChatClick() {
@@ -250,14 +250,6 @@
       </NuxtLink>
     </div>
 
-    <ClientOnly>
-      <LazyPromotionalBanner
-        v-if="shouldShow"
-        compare-link
-        class="my-4"
-      />
-    </ClientOnly>
-
     <section class="my-4">
       <template v-if="pending">
         <div class="flex h-80 w-full animate-pulse flex-col items-center justify-center gap-4 text-lg">
@@ -336,6 +328,14 @@
         </li>
       </ol>
     </section>
+
+    <ClientOnly>
+      <LazyPromotionalBanner
+        v-if="shouldShow"
+        compare-link
+        class="my-4"
+      />
+    </ClientOnly>
 
     <PostsPageFooter
       v-if="posts.length"

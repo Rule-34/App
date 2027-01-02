@@ -1958,6 +1958,10 @@ describe('/', async () => {
       const parsedHref = new URL(href!)
       expect(['crushon.ai', 'spicychat.ai']).toContain(parsedHref.hostname)
       expect(parsedHref.searchParams.get('subid')).toBe('tag_page')
+      const searchQuery =
+        parsedHref.searchParams.get('s') ??
+        parsedHref.searchParams.get('public_characters_alias/sort/num_messages_24h:desc[query]')
+      expect(searchQuery).toBe('hatsune miku')
 
       const [popup] = await Promise.all([page.waitForEvent('popup'), pill.click()])
       await popup.close()
@@ -2049,17 +2053,37 @@ describe('/', async () => {
       expect(problems.filter((problem) => !problem.includes('error setting cookie'))).toEqual([])
     }, 60000)
 
-    it('renders the seasonal sale banner during an active sale, dismisses it, and hides it outside a sale', async () => {
+    it('renders the seasonal sale banner below the grid with zero CLS during an active sale, dismisses it, and hides it outside a sale', async () => {
       const salePage = await createTrackedPage()
+      await salePage.addInitScript(() => {
+        const w = window as unknown as { __tagPageCls?: number }
+        w.__tagPageCls = 0
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries() as Array<
+            PerformanceEntry & { value?: number; hadRecentInput?: boolean }
+          >) {
+            if (!entry.hadRecentInput && typeof entry.value === 'number') {
+              w.__tagPageCls = (w.__tagPageCls ?? 0) + entry.value
+            }
+          }
+        }).observe({ type: 'layout-shift', buffered: true })
+      })
       await seedLocalStorage(salePage, { 'sale-banner-version': 'new' })
       await salePage.clock.install({ time: new Date('2026-12-28T12:00:00Z') })
       await salePage.goto(url('/posts/rule34.xxx/hatsune_miku'), { waitUntil: 'networkidle' })
 
-      await salePage.getByTestId('sale-banner').waitFor({ state: 'visible' })
-      expect(await salePage.getByTestId('sale-banner').getByRole('link', { name: 'Compare plans' }).count()).toBe(1)
+      const banner = salePage.getByTestId('sale-banner')
+      await banner.waitFor({ state: 'visible' })
+      expect(await banner.getByRole('link', { name: 'Compare plans' }).count()).toBe(1)
 
-      await salePage.getByTestId('sale-banner').getByRole('button', { name: 'Close promotional banner' }).click()
-      await salePage.getByTestId('sale-banner').waitFor({ state: 'detached' })
+      const gridBox = (await salePage.locator('main section ol').boundingBox())!
+      const bannerBox = (await banner.boundingBox())!
+      expect(bannerBox.y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height)
+      const saleCls = await salePage.evaluate(() => (window as unknown as { __tagPageCls?: number }).__tagPageCls ?? 0)
+      expect(saleCls).toBe(0)
+
+      await banner.getByRole('button', { name: 'Close promotional banner' }).click()
+      await banner.waitFor({ state: 'detached' })
 
       const offSalePage = await createTrackedPage()
       await seedLocalStorage(offSalePage, { 'sale-banner-version': 'new' })
