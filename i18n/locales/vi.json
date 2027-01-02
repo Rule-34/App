@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Hỗ trợ hủy đăng ký Premium của tôi",
         "cancellationSupportEmailBody": "Xin chào, tôi cần trợ giúp để hủy hoặc quản lý đăng ký Premium của mình.\n\nEmail tài khoản: {email}\nGiấy phép: {license}\nID tài khoản: {id}",
         "emailUndeliverableTitle": "Chúng tôi không thể gửi email cho bạn",
-        "emailUndeliverableText": "Email của chúng tôi gửi tới {email} không đến nơi. Hãy liên hệ hỗ trợ để đổi email tài khoản."
+        "emailUndeliverableText": "Email của chúng tôi gửi tới {email} không đến nơi. Hãy liên hệ hỗ trợ để đổi email tài khoản.",
+        "lifetimeOffer": {
+          "headlineStart": "Thanh toán một lần.",
+          "headlineEnd": "Premium mãi mãi.",
+          "price": "€{price}",
+          "oneTime": "một lần",
+          "saleUntil": "{sale} đến hết {date}",
+          "benefitNoRenewals": "Không còn gia hạn nữa",
+          "benefitSameAccount": "Cùng tài khoản, mọi bài đăng đã lưu đều giữ nguyên",
+          "cta": "Mua Trọn đời với {price}",
+          "autoCancelNote": "Chúng tôi sẽ tự động hủy gói thẻ hiện tại giúp bạn.",
+          "dismiss": "Ẩn ưu đãi Trọn đời"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Bộ sưu tập thẻ",
@@ -476,8 +488,7 @@
     "review": {
       "title": "Bạn có thích {name} không?",
       "description": "Hãy cho tôi biết kèm theo đánh giá và một vài lời về trải nghiệm của bạn",
-      "reviewUs": "Đánh giá chúng tôi trên",
-      "trustpilotAlt": "Logo Trustpilot"
+      "reviewUs": "Đánh giá chúng tôi trên"
     }
   },
   "search": {
@@ -498,16 +509,40 @@
     "changeFilter": "Thay đổi {label}"
   },
   "promotions": {
-    "percentOff": "{percent}% GIẢM GIÁ",
+    "percentOff": "GIẢM {percent}%",
     "blackFriday": {
-      "title": "Giảm giá Thứ Sáu Đen",
-      "description": "Nhận Premium với giá chỉ bằng một nửa!",
-      "cta": "Nhận phí bảo hiểm"
+      "title": "Giảm giá Thứ Sáu Đen"
     },
     "valentines": {
-      "title": "Ngày lễ tình nhân đặc biệt",
-      "description": "Tình yêu ở trong không khí! Nhận 30% giảm giá cao cấp",
-      "cta": "Nhận phí bảo hiểm"
+      "title": "Ngày lễ tình nhân đặc biệt"
+    },
+    "banner": {
+      "everyPlan": "cho mọi gói Premium",
+      "benefits": "Không quảng cáo · Ảnh tải nhanh hơn · Lưu bài viết",
+      "daysLeft": "Còn {days}",
+      "endsOn": "kết thúc {date}, {time}",
+      "lastDay": "Ngày cuối",
+      "renews": "Tự gia hạn, hủy bất cứ lúc nào",
+      "chargedToday": "{price} hôm nay, tự gia hạn",
+      "doesNotRenew": "Không tự gia hạn",
+      "savePayOnce": "Tiết kiệm {amount}, trả một lần",
+      "lowestPerMonth": "Rẻ nhất theo tháng",
+      "fullPriceAfter": "Sau đó là giá gốc",
+      "comparePlans": "So sánh các gói",
+      "oldPrice": "Giá cũ",
+      "newPrice": "Giá mới"
+    },
+    "halloween": {
+      "title": "Ưu đãi Halloween"
+    },
+    "christmas": {
+      "title": "Ưu đãi Giáng Sinh"
+    },
+    "newYear": {
+      "title": "Ưu đãi Năm Mới"
+    },
+    "pride": {
+      "title": "Ưu đãi Pride"
     }
   },
   "time": {

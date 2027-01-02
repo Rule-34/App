@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Bantuan membatalkan langganan Premium saya",
         "cancellationSupportEmailBody": "Halo, saya perlu bantuan untuk membatalkan atau mengelola langganan Premium saya.\n\nEmail akun: {email}\nLisensi: {license}\nID akun: {id}",
         "emailUndeliverableTitle": "Kami tidak dapat mengirim email kepada Anda",
-        "emailUndeliverableText": "Email kami ke {email} tidak sampai. Hubungi dukungan untuk mengganti email akun Anda."
+        "emailUndeliverableText": "Email kami ke {email} tidak sampai. Hubungi dukungan untuk mengganti email akun Anda.",
+        "lifetimeOffer": {
+          "headlineStart": "Bayar sekali.",
+          "headlineEnd": "Premium selamanya.",
+          "price": "€{price}",
+          "oneTime": "sekali bayar",
+          "saleUntil": "{sale} hingga {date}",
+          "benefitNoRenewals": "Tidak ada perpanjangan lagi",
+          "benefitSameAccount": "Akun sama, semua postingan tersimpan tetap ada",
+          "cta": "Dapatkan Seumur Hidup {price}",
+          "autoCancelNote": "Kami mengakhiri paket kartu Anda saat ini untuk Anda.",
+          "dismiss": "Tutup penawaran Seumur Hidup"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Koleksi tanda",
@@ -476,8 +488,7 @@
     "review": {
       "title": "Apakah Anda menikmati {name}?",
       "description": "Beri tahu saya dengan peringkat dan beberapa kata tentang pengalaman Anda",
-      "reviewUs": "Tinjau kami di",
-      "trustpilotAlt": "Logo pilot kepercayaan"
+      "reviewUs": "Tinjau kami di"
     }
   },
   "search": {
@@ -498,16 +509,40 @@
     "changeFilter": "Ubah {label}"
   },
   "promotions": {
-    "percentOff": "{percent} DISKON %.",
+    "percentOff": "DISKON {percent}%",
     "blackFriday": {
-      "title": "Penjualan Jumat Hitam",
-      "description": "Dapatkan Premium dengan setengah harga!",
-      "cta": "Dapatkan Premium"
+      "title": "Penjualan Jumat Hitam"
     },
     "valentines": {
-      "title": "Spesial Hari Valentine",
-      "description": "Cinta ada di udara! Dapatkan diskon 30% Premium",
-      "cta": "Dapatkan Premium"
+      "title": "Spesial Hari Valentine"
+    },
+    "banner": {
+      "everyPlan": "untuk semua paket Premium",
+      "benefits": "Tanpa iklan · Gambar lebih cepat · Simpan postingan",
+      "daysLeft": "Sisa {days}",
+      "endsOn": "berakhir {date}, {time}",
+      "lastDay": "Hari terakhir",
+      "renews": "Diperpanjang otomatis, bisa dibatalkan",
+      "chargedToday": "{price} hari ini, diperpanjang",
+      "doesNotRenew": "Tidak diperpanjang",
+      "savePayOnce": "Hemat {amount}, sekali bayar",
+      "lowestPerMonth": "Termurah per bulan",
+      "fullPriceAfter": "Setelah itu harga normal",
+      "comparePlans": "Bandingkan paket",
+      "oldPrice": "Harga lama",
+      "newPrice": "Harga baru"
+    },
+    "halloween": {
+      "title": "Promo Halloween"
+    },
+    "christmas": {
+      "title": "Promo Natal"
+    },
+    "newYear": {
+      "title": "Promo Tahun Baru"
+    },
+    "pride": {
+      "title": "Promo Pride"
     }
   },
   "time": {

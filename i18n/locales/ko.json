@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Premium 구독 취소 도움 요청",
         "cancellationSupportEmailBody": "안녕하세요. Premium 구독을 취소하거나 관리하는 데 도움이 필요합니다.\n\n계정 이메일: {email}\n라이선스: {license}\n계정 ID: {id}",
         "emailUndeliverableTitle": "이메일을 보낼 수 없습니다",
-        "emailUndeliverableText": "{email}(으)로 보낸 이메일이 도착하지 않습니다. 지원팀에 문의해 계정 이메일을 변경하세요."
+        "emailUndeliverableText": "{email}(으)로 보낸 이메일이 도착하지 않습니다. 지원팀에 문의해 계정 이메일을 변경하세요.",
+        "lifetimeOffer": {
+          "headlineStart": "한 번만 결제.",
+          "headlineEnd": "평생 Premium.",
+          "price": "€{price}",
+          "oneTime": "1회 결제",
+          "saleUntil": "{sale} ({date}까지)",
+          "benefitNoRenewals": "더 이상 자동 갱신 없음",
+          "benefitSameAccount": "같은 계정 유지, 저장된 게시물 모두 유지",
+          "cta": "{price}로 평생 이용권 받기",
+          "autoCancelNote": "현재 카드 플랜은 자동으로 종료됩니다.",
+          "dismiss": "평생 이용권 제안 닫기"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "태그 컬렉션",
@@ -476,8 +488,7 @@
     "review": {
       "title": "{name}을(를) 즐기고 계시나요?",
       "description": "귀하의 경험에 대한 평가와 몇 가지 단어를 알려주세요.",
-      "reviewUs": "우리를 검토",
-      "trustpilotAlt": "Trustpilot 로고"
+      "reviewUs": "우리를 검토"
     }
   },
   "search": {
@@ -500,20 +511,44 @@
   "promotions": {
     "percentOff": "{percent}% 할인",
     "blackFriday": {
-      "title": "블랙 프라이데이 세일",
-      "description": "프리미엄을 반값에 만나보세요!",
-      "cta": "프리미엄 받기"
+      "title": "블랙 프라이데이 세일"
     },
     "valentines": {
-      "title": "발렌타인데이 스페셜",
-      "description": "사랑은 공중에 있습니다! 프리미엄 30% 할인 받기",
-      "cta": "프리미엄 받기"
+      "title": "발렌타인데이 스페셜"
+    },
+    "banner": {
+      "everyPlan": "모든 프리미엄 플랜 할인",
+      "benefits": "광고 없음 · 더 빠른 이미지 · 게시물 저장",
+      "daysLeft": "{days} 남음",
+      "endsOn": "{date} {time}까지",
+      "lastDay": "마지막 날",
+      "renews": "자동 갱신, 언제든지 해지",
+      "chargedToday": "오늘 {price}, 자동 갱신",
+      "doesNotRenew": "자동 갱신 없음",
+      "savePayOnce": "{amount} 절약, 한 번만 결제",
+      "lowestPerMonth": "월 최저가",
+      "fullPriceAfter": "이후에는 정상가",
+      "comparePlans": "플랜 비교",
+      "oldPrice": "기존 가격",
+      "newPrice": "할인 가격"
+    },
+    "halloween": {
+      "title": "핼러윈 세일"
+    },
+    "christmas": {
+      "title": "크리스마스 세일"
+    },
+    "newYear": {
+      "title": "새해 세일"
+    },
+    "pride": {
+      "title": "프라이드 세일"
     }
   },
   "time": {
-    "days": "디",
+    "days": "일",
     "hours": "시간",
-    "minutes": "엠",
+    "minutes": "분",
     "seconds": "초"
   },
   "news": {

@@ -706,15 +706,6 @@
         project.social.discord,
         project.social.github
       ]
-    }),
-
-    defineProduct({
-      name: project.name,
-      // @see https://www.trustpilot.com/review/r34.app
-      aggregateRating: {
-        ratingValue: 4.5,
-        ratingCount: 331
-      }
     })
   ])
 </script>
@@ -803,6 +794,7 @@
         <section>
           <LazyPromotionalBanner
             v-if="shouldShow"
+            compare-link
             class="mt-4 mb-2"
           />
         </section>

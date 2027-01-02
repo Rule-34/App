@@ -161,8 +161,8 @@ export function useTrackedPageFactory() {
     pages.clear()
   })
 
-  return async function createTrackedPage(path?: string) {
-    const page = await createPage()
+  return async function createTrackedPage(path?: string, options?: Parameters<typeof createPage>[1]) {
+    const page = await createPage(undefined, options)
     pages.add(page)
 
     await mockExternalImages(page)

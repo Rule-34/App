@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { setup } from '@nuxt/test-utils'
-import { defaultSetupConfig, useTrackedPageFactory } from '../helper'
+import { setup, url } from '@nuxt/test-utils'
+import { project } from '../../config/project'
+import { defaultSetupConfig, seedLocalStorage, useTrackedPageFactory } from '../helper'
 
 describe('App pages', async () => {
   await setup(defaultSetupConfig)
 
   const createTrackedPage = useTrackedPageFactory()
+
+  async function readJsonLd(page: Awaited<ReturnType<typeof createTrackedPage>>) {
+    const scripts = await page.locator('script[type="application/ld+json"]').allTextContents()
+
+    expect(scripts.length).toBeGreaterThan(0)
+
+    return scripts.join('\n')
+  }
 
   describe('Home page /', () => {
     it('renders', async () => {
@@ -42,6 +51,13 @@ describe('App pages', async () => {
       expect(href).toContain('/posts/rule34.xxx?tags=animated')
       expect(href).not.toContain('/posts/rule34.xxx/animated')
     }, 30000)
+
+    it('emits JSON-LD without aggregateRating', async () => {
+      const page = await createTrackedPage('/')
+
+      await page.locator('h1', { hasText: 'App' }).waitFor({ state: 'visible' })
+      expect(await readJsonLd(page)).not.toContain('aggregateRating')
+    }, 30000)
   })
 
   describe('Settings page /settings', () => {
@@ -75,6 +91,58 @@ describe('App pages', async () => {
     })
   })
 
+  describe('Visit-count popups', () => {
+    // The app counts the current visit on load, so the stored count starts one below it
+    async function visit(count: number, closed: string[]) {
+      const page = await createTrackedPage()
+      await seedLocalStorage(page, {
+        'statistics-appOpenedCount': String(count - 1),
+        ...Object.fromEntries(closed.map((key) => [key, 'true']))
+      })
+      await page.goto(url('/'))
+
+      return page
+    }
+
+    it.each([
+      [3, [], 'Install the App?'],
+      [6, ['prompt-installPwa'], 'Got a minute?'],
+      [9, ['prompt-installPwa', 'prompt-feedback-v2'], 'Join our newsletter']
+    ])(
+      'opens the popup due at visit %i',
+      async (count, closed, text) => {
+        const page = await visit(count, closed)
+
+        await page.getByRole('dialog').getByText(text).first().waitFor({ state: 'visible', timeout: 15000 })
+      },
+      30000
+    )
+
+    it('opens the review popup at visit 12 with a compliant primary CTA and persistent close action', async () => {
+      const page = await visit(12, ['prompt-installPwa', 'prompt-feedback-v2', 'prompt-newsletter'])
+      const dialog = page.getByRole('dialog')
+
+      await dialog.getByText(`Are you enjoying ${project.shortName}?`).waitFor({ state: 'visible', timeout: 15000 })
+
+      const reviewLink = dialog.getByRole('link', { name: 'Review us on Trustpilot' })
+      await reviewLink.waitFor({ state: 'visible' })
+      expect(await reviewLink.getAttribute('href')).toBe(
+        `https://www.trustpilot.com/evaluate/${project.urls.production.hostname}`
+      )
+      expect(await dialog.locator('img').count()).toBe(0)
+      const dialogMarkup = await dialog.innerHTML()
+      const dialogText = await dialog.innerText()
+      expect(dialogMarkup).not.toContain('#00b67a')
+      expect(dialogText).not.toContain('4.5')
+      expect(dialogText).not.toMatch(/[★☆]|\b5\s*stars?\b/i)
+
+      await dialog.getByRole('button', { name: 'Close' }).click()
+      await dialog.waitFor({ state: 'hidden' })
+      // eslint-disable-next-line no-restricted-properties -- Playwright page.evaluate runs in the browser outside Vue
+      expect(await page.evaluate(() => window.localStorage.getItem('prompt-review'))).toBe('true')
+    }, 30000)
+  })
+
   describe('Premium page /premium', () => {
     it('shows the image strip only for the VisualFirst variation', async () => {
       const strip = '[data-testid="premium-visual-strip"]'
@@ -88,5 +156,30 @@ describe('App pages', async () => {
       await original.waitForLoadState('networkidle')
       expect(await original.locator(strip).count()).toBe(0)
     }, 60000)
+
+    it.each([
+      ['original', 3, 'h1'],
+      ['VisualFirst', 2, '[data-testid="premium-visual-strip"]']
+    ])(
+      'keeps Trustpilot links and omits aggregateRating JSON-LD on the %s variation',
+      async (variation, expectedLinks, readySelector) => {
+        const page = await createTrackedPage(`/premium?pk_ab_test=${variation}`)
+
+        await page.waitForSelector(readySelector, { timeout: 20000 })
+
+        const trustpilotLinks = page.locator(
+          `a[href="https://www.trustpilot.com/review/${project.urls.production.hostname}"]`
+        )
+        await page.waitForLoadState('networkidle')
+        await page.waitForFunction(() => {
+          const root = document.querySelector('#__nuxt') as { __vue_app__?: { $nuxt: { isHydrating: boolean } } } | null
+          return root?.__vue_app__?.$nuxt.isHydrating === false
+        })
+        await trustpilotLinks.first().waitFor({ state: 'visible' })
+        await expect.poll(() => trustpilotLinks.count()).toBe(expectedLinks)
+        expect(await readJsonLd(page)).not.toContain('aggregateRating')
+      },
+      30000
+    )
   })
 })

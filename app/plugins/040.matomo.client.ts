@@ -63,6 +63,7 @@ export default defineNuxtPlugin({
       hasLoaded = true
 
       const _paq = ((window as MatomoWindow)._paq = (window as MatomoWindow)._paq || [])
+      const queued = Array.isArray(_paq) ? _paq.splice(0) : []
 
       const matomoUrl = 'https://matomo.akbal.dev/'
       _paq.push(['setTrackerUrl', matomoUrl + 'matomo.php'])
@@ -74,6 +75,7 @@ export default defineNuxtPlugin({
       _paq.push(['enableLinkTracking'])
 
       trackPageView(_paq, router.currentRoute.value.fullPath, premiumLandingVariation)
+      _paq.push(...queued)
 
       const script = document.createElement('script')
       script.src = matomoUrl + 'matomo.js'

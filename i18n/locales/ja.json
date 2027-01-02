@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Premiumサブスクリプション解約のサポート依頼",
         "cancellationSupportEmailBody": "こんにちは。Premiumサブスクリプションの解約または管理についてサポートが必要です。\n\nアカウントメール: {email}\nライセンス: {license}\nアカウントID: {id}",
         "emailUndeliverableTitle": "メールをお届けできません",
-        "emailUndeliverableText": "{email} 宛てのメールが届いていません。サポートに連絡してアカウントのメールアドレスを変更してください。"
+        "emailUndeliverableText": "{email} 宛てのメールが届いていません。サポートに連絡してアカウントのメールアドレスを変更してください。",
+        "lifetimeOffer": {
+          "headlineStart": "一度のお支払いで、",
+          "headlineEnd": "ずっとPremium。",
+          "price": "€{price}",
+          "oneTime": "買い切り",
+          "saleUntil": "{sale}（{date}まで）",
+          "benefitNoRenewals": "今後の自動更新なし",
+          "benefitSameAccount": "同じアカウントのまま、保存済み投稿もそのまま",
+          "cta": "{price}でライフタイムを入手",
+          "autoCancelNote": "現在のカードプランは自動で解約されます。",
+          "dismiss": "ライフタイムオファーを閉じる"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "タグコレクション",
@@ -476,8 +488,7 @@
     "review": {
       "title": "{name}を楽しんでいますか？",
       "description": "評価と感想で教えてください",
-      "reviewUs": "レビューする：",
-      "trustpilotAlt": "Trustpilotロゴ"
+      "reviewUs": "レビューする："
     }
   },
   "search": {
@@ -500,14 +511,38 @@
   "promotions": {
     "percentOff": "{percent}%OFF",
     "blackFriday": {
-      "title": "ブラックフライデーセール",
-      "description": "Premiumを半額で入手しよう！",
-      "cta": "Premiumを取得"
+      "title": "ブラックフライデーセール"
     },
     "valentines": {
-      "title": "バレンタインデースペシャル",
-      "description": "愛が空に漂っています！Premiumが30%オフ",
-      "cta": "Premiumを取得"
+      "title": "バレンタインデースペシャル"
+    },
+    "banner": {
+      "everyPlan": "すべてのPremiumプランが対象",
+      "benefits": "広告なし · 画像が高速 · 投稿を保存",
+      "daysLeft": "残り{days}",
+      "endsOn": "{date} {time}まで",
+      "lastDay": "最終日",
+      "renews": "自動更新、いつでも解約可能",
+      "chargedToday": "本日{price}、自動更新",
+      "doesNotRenew": "自動更新なし",
+      "savePayOnce": "{amount}お得な買い切り",
+      "lowestPerMonth": "月あたり最安",
+      "fullPriceAfter": "終了後は通常価格",
+      "comparePlans": "プランを比較",
+      "oldPrice": "通常価格",
+      "newPrice": "セール価格"
+    },
+    "halloween": {
+      "title": "ハロウィンセール"
+    },
+    "christmas": {
+      "title": "クリスマスセール"
+    },
+    "newYear": {
+      "title": "新年セール"
+    },
+    "pride": {
+      "title": "プライドセール"
     }
   },
   "time": {

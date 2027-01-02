@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Ayuda para cancelar mi suscripción Premium",
         "cancellationSupportEmailBody": "Hola, necesito ayuda para cancelar o gestionar mi suscripción Premium.\n\nCorreo de la cuenta: {email}\nLicencia: {license}\nID de la cuenta: {id}",
         "emailUndeliverableTitle": "No podemos enviarte correos",
-        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta."
+        "emailUndeliverableText": "Nuestros correos a {email} no llegan. Contacta con soporte para cambiar el correo de tu cuenta.",
+        "lifetimeOffer": {
+          "headlineStart": "Paga una vez.",
+          "headlineEnd": "Premium para siempre.",
+          "price": "€{price}",
+          "oneTime": "pago único",
+          "saleUntil": "{sale} hasta el {date}",
+          "benefitNoRenewals": "Sin más renovaciones",
+          "benefitSameAccount": "Misma cuenta, se conservan tus publicaciones guardadas",
+          "cta": "Obtener de por vida por {price}",
+          "autoCancelNote": "Cancelamos tu plan actual con tarjeta por ti.",
+          "dismiss": "Ocultar oferta de por vida"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Colecciones de etiquetas",
@@ -476,8 +488,7 @@
     "review": {
       "title": "¿Disfrutas {name}?",
       "description": "Cuéntame con una calificación y algunas palabras sobre tu experiencia",
-      "reviewUs": "Reséñanos en",
-      "trustpilotAlt": "Logo de Trustpilot"
+      "reviewUs": "Reséñanos en"
     }
   },
   "search": {
@@ -500,14 +511,38 @@
   "promotions": {
     "percentOff": "{percent}% de descuento",
     "blackFriday": {
-      "title": "Oferta del Black Friday",
-      "description": "¡Obtén Premium a mitad de precio!",
-      "cta": "Obtener Premium"
+      "title": "Oferta del Black Friday"
     },
     "valentines": {
-      "title": "Especial de San Valentín",
-      "description": "¡El amor está en el aire! Obtén un 30% de descuento en Premium",
-      "cta": "Obtener Premium"
+      "title": "Especial de San Valentín"
+    },
+    "banner": {
+      "everyPlan": "en todos los planes Premium",
+      "benefits": "Sin anuncios · Imágenes más rápidas · Guarda posts",
+      "daysLeft": "Queda {days} | Quedan {days}",
+      "endsOn": "termina el {date}, {time}",
+      "lastDay": "Último día",
+      "renews": "Se renueva, cancela cuando quieras",
+      "chargedToday": "{price} hoy, se renueva",
+      "doesNotRenew": "No se renueva",
+      "savePayOnce": "Ahorra {amount}, pago único",
+      "lowestPerMonth": "Más barato al mes",
+      "fullPriceAfter": "Después, precio normal",
+      "comparePlans": "Comparar planes",
+      "oldPrice": "Precio anterior",
+      "newPrice": "Precio nuevo"
+    },
+    "halloween": {
+      "title": "Oferta de Halloween"
+    },
+    "christmas": {
+      "title": "Oferta de Navidad"
+    },
+    "newYear": {
+      "title": "Oferta de Año Nuevo"
+    },
+    "pride": {
+      "title": "Oferta del Orgullo"
     }
   },
   "time": {

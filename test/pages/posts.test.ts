@@ -2282,6 +2282,62 @@ describe('/', async () => {
       expect(tagSchemas).toHaveLength(8)
       expect(tagSchemas).toEqual(feedSchemas)
     }, 30000)
+
+    it('shows an error with Retry, not "No results", when the posts request fails', async () => {
+      const response = await fetchFromServer('/posts/safebooru.org/rate_limited_502_test')
+      const html = await response.text()
+
+      expect(response.status).toBe(200)
+      expect(html).toContain('Failed to load posts')
+      expect(html).toContain('Retry')
+      expect(html).not.toContain('No results')
+    }, 30000)
+
+    it('shows "No results" when the posts request succeeds with zero posts', async () => {
+      const response = await fetchFromServer('/posts/safebooru.org/empty_test')
+      const html = await response.text()
+
+      expect(html).toContain('No results')
+      expect(html).not.toContain('Failed to load posts')
+    }, 30000)
+
+    it('sends one request per Retry and shows the posts without a reload once it works', async () => {
+      const page = await createTrackedPage()
+      const problems = collectConsoleProblems(page)
+      const releases: ((status: number) => void)[] = []
+
+      await page.route('**/booru/*/posts*', async (route) => {
+        const status = await new Promise<number>((resolve) => releases.push(resolve))
+
+        await route.fulfill({ status, json: status === 200 ? mockPostsPage0 : { message: 'Still refused' } })
+      })
+
+      // Idle network: the page is hydrated, so Retry has its click handler
+      await page.goto(url('/posts/safebooru.org/rate_limited_502_test'), { waitUntil: 'networkidle' })
+      await page.evaluate(() => Object.assign(window, { notReloaded: true }))
+
+      const retry = page.getByRole('button', { name: 'Retry' })
+      const loading = page.getByRole('heading', { name: 'Loading posts…' })
+
+      // First retry fails again
+      await retry.click()
+      await loading.waitFor({ state: 'visible' })
+      await expect.poll(() => releases.length).toBe(1)
+      releases[0]!(502)
+      await page.getByText('Still refused').waitFor({ state: 'visible' })
+
+      // Second retry works
+      await retry.click()
+      await loading.waitFor({ state: 'visible' })
+      await expect.poll(() => releases.length).toBe(2)
+      releases[1]!(200)
+      await page.locator('main section ol picture img').first().waitFor({ state: 'visible' })
+
+      expect(releases).toHaveLength(2)
+      expect(await retry.count()).toBe(0)
+      expect(await page.evaluate(() => 'notReloaded' in window)).toBe(true)
+      expect(problems).toEqual([])
+    }, 60000)
   })
 
   describe('Search', async () => {

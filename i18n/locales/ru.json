@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Помощь с отменой подписки Premium",
         "cancellationSupportEmailBody": "Здравствуйте, мне нужна помощь с отменой или управлением подпиской Premium.\n\nEmail аккаунта: {email}\nЛицензия: {license}\nID аккаунта: {id}",
         "emailUndeliverableTitle": "Мы не можем доставить вам письма",
-        "emailUndeliverableText": "Наши письма на {email} не доходят. Свяжитесь с поддержкой, чтобы сменить email аккаунта."
+        "emailUndeliverableText": "Наши письма на {email} не доходят. Свяжитесь с поддержкой, чтобы сменить email аккаунта.",
+        "lifetimeOffer": {
+          "headlineStart": "Заплатите один раз.",
+          "headlineEnd": "Premium навсегда.",
+          "price": "€{price}",
+          "oneTime": "единоразово",
+          "saleUntil": "{sale} до {date}",
+          "benefitNoRenewals": "Без дальнейших продлений",
+          "benefitSameAccount": "Тот же аккаунт, все сохранённые публикации останутся",
+          "cta": "Пожизненно за {price}",
+          "autoCancelNote": "Мы сами отменим ваш текущий тариф по карте.",
+          "dismiss": "Скрыть пожизненное предложение"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Коллекции тегов",
@@ -476,8 +488,7 @@
     "review": {
       "title": "Вам нравится {name}?",
       "description": "Поделитесь оценкой и несколькими словами о своём опыте",
-      "reviewUs": "Оцените нас на",
-      "trustpilotAlt": "Логотип Trustpilot"
+      "reviewUs": "Оцените нас на"
     }
   },
   "search": {
@@ -500,14 +511,38 @@
   "promotions": {
     "percentOff": "СКИДКА {percent}%",
     "blackFriday": {
-      "title": "Чёрная пятница",
-      "description": "Получите Premium вдвое дешевле!",
-      "cta": "Получить Premium"
+      "title": "Чёрная пятница"
     },
     "valentines": {
-      "title": "День святого Валентина",
-      "description": "Любовь витает в воздухе! Скидка 30% на Premium",
-      "cta": "Получить Premium"
+      "title": "День святого Валентина"
+    },
+    "banner": {
+      "everyPlan": "на все Premium-планы",
+      "benefits": "Без рекламы · Быстрые картинки · Сохранение постов",
+      "daysLeft": "Ещё {days}",
+      "endsOn": "до {date}, {time}",
+      "lastDay": "Последний день",
+      "renews": "Продлевается, отмена в любой момент",
+      "chargedToday": "{price} сегодня, с продлением",
+      "doesNotRenew": "Не продлевается",
+      "savePayOnce": "Выгода {amount}, один платёж",
+      "lowestPerMonth": "Дешевле всего в месяц",
+      "fullPriceAfter": "Потом полная цена",
+      "comparePlans": "Сравнить планы",
+      "oldPrice": "Старая цена",
+      "newPrice": "Новая цена"
+    },
+    "halloween": {
+      "title": "Распродажа к Хэллоуину"
+    },
+    "christmas": {
+      "title": "Рождественская распродажа"
+    },
+    "newYear": {
+      "title": "Новогодняя распродажа"
+    },
+    "pride": {
+      "title": "Распродажа Pride"
     }
   },
   "time": {

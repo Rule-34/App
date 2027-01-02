@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "帮助取消我的 Premium 订阅",
         "cancellationSupportEmailBody": "你好，我需要帮助取消或管理我的 Premium 订阅。\n\n账户邮箱：{email}\n许可证：{license}\n账户 ID：{id}",
         "emailUndeliverableTitle": "我们无法向您发送邮件",
-        "emailUndeliverableText": "我们发往 {email} 的邮件无法送达。请联系支持人员更改账户邮箱。"
+        "emailUndeliverableText": "我们发往 {email} 的邮件无法送达。请联系支持人员更改账户邮箱。",
+        "lifetimeOffer": {
+          "headlineStart": "一次付款，",
+          "headlineEnd": "终身 Premium。",
+          "price": "€{price}",
+          "oneTime": "一次性",
+          "saleUntil": "{sale}截至 {date}",
+          "benefitNoRenewals": "无需再次续费",
+          "benefitSameAccount": "沿用同一账号，已保存的帖子全部保留",
+          "cta": "以 {price} 获取终身版",
+          "autoCancelNote": "我们会为你取消当前的银行卡订阅。",
+          "dismiss": "关闭终身版优惠"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "标签集合",
@@ -476,8 +488,7 @@
     "review": {
       "title": "您喜欢 {name} 吗？",
       "description": "让我知道您的评分以及您的体验",
-      "reviewUs": "评论我们",
-      "trustpilotAlt": "Trustpilot 徽标"
+      "reviewUs": "评论我们"
     }
   },
   "search": {
@@ -500,14 +511,38 @@
   "promotions": {
     "percentOff": "{percent}% 折扣",
     "blackFriday": {
-      "title": "黑色星期五促销",
-      "description": "以半价获得高级版！",
-      "cta": "获得高级版"
+      "title": "黑色星期五促销"
     },
     "valentines": {
-      "title": "情人节特别优惠",
-      "description": "爱就在空气中！享受高级版 30% 折扣",
-      "cta": "获得高级版"
+      "title": "情人节特别优惠"
+    },
+    "banner": {
+      "everyPlan": "所有高级计划均享优惠",
+      "benefits": "无广告 · 图片加载更快 · 保存帖子",
+      "daysLeft": "还剩 {days}",
+      "endsOn": "{date} {time}结束",
+      "lastDay": "最后一天",
+      "renews": "自动续订，随时取消",
+      "chargedToday": "今天支付 {price}，自动续订",
+      "doesNotRenew": "不会自动续订",
+      "savePayOnce": "立省 {amount}，一次付清",
+      "lowestPerMonth": "月均价最低",
+      "fullPriceAfter": "之后恢复原价",
+      "comparePlans": "比较计划",
+      "oldPrice": "原价",
+      "newPrice": "现价"
+    },
+    "halloween": {
+      "title": "万圣节促销"
+    },
+    "christmas": {
+      "title": "圣诞促销"
+    },
+    "newYear": {
+      "title": "新年促销"
+    },
+    "pride": {
+      "title": "骄傲月促销"
     }
   },
   "time": {

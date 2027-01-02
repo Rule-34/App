@@ -218,7 +218,19 @@
         "cancellationSupportEmailSubject": "Aide pour annuler mon abonnement Premium",
         "cancellationSupportEmailBody": "Bonjour, j'ai besoin d'aide pour annuler ou gérer mon abonnement Premium.\n\nE-mail du compte : {email}\nLicence : {license}\nID du compte : {id}",
         "emailUndeliverableTitle": "Nous ne pouvons pas t'envoyer d'e-mails",
-        "emailUndeliverableText": "Nos e-mails à {email} n'arrivent pas. Contacte le support pour changer l'e-mail de ton compte."
+        "emailUndeliverableText": "Nos e-mails à {email} n'arrivent pas. Contacte le support pour changer l'e-mail de ton compte.",
+        "lifetimeOffer": {
+          "headlineStart": "Payez une fois.",
+          "headlineEnd": "Premium à vie.",
+          "price": "{price} €",
+          "oneTime": "en une fois",
+          "saleUntil": "{sale} jusqu’au {date}",
+          "benefitNoRenewals": "Plus aucun renouvellement",
+          "benefitSameAccount": "Même compte, tous vos posts sauvegardés restent",
+          "cta": "Passer à vie pour {price}",
+          "autoCancelNote": "Nous mettons fin à votre abonnement par carte pour vous.",
+          "dismiss": "Masquer l’offre à vie"
+        }
       },
       "tagCollectionsPage": {
         "seoTitle": "Collections de tags",
@@ -476,8 +488,7 @@
     "review": {
       "title": "Tu apprécies {name} ?",
       "description": "Dis-le-moi avec une note et quelques mots sur ton expérience",
-      "reviewUs": "Évalue-nous sur",
-      "trustpilotAlt": "Logo Trustpilot"
+      "reviewUs": "Évalue-nous sur"
     }
   },
   "search": {
@@ -500,14 +511,38 @@
   "promotions": {
     "percentOff": "{percent}% DE RÉDUCTION",
     "blackFriday": {
-      "title": "Promo Black Friday",
-      "description": "Passe Premium à moitié prix !",
-      "cta": "Passer Premium"
+      "title": "Promo Black Friday"
     },
     "valentines": {
-      "title": "Spécial Saint-Valentin",
-      "description": "L'amour est dans l'air ! Obtiens 30% de réduction sur Premium",
-      "cta": "Passer Premium"
+      "title": "Spécial Saint-Valentin"
+    },
+    "banner": {
+      "everyPlan": "sur toutes les offres Premium",
+      "benefits": "Sans pub · Images plus rapides · Posts sauvegardés",
+      "daysLeft": "Plus que {days}",
+      "endsOn": "fin le {date}, {time}",
+      "lastDay": "Dernier jour",
+      "renews": "Renouvelé, annule quand tu veux",
+      "chargedToday": "{price} aujourd’hui, renouvelé",
+      "doesNotRenew": "Sans renouvellement",
+      "savePayOnce": "{amount} d’économie, un seul paiement",
+      "lowestPerMonth": "Le moins cher par mois",
+      "fullPriceAfter": "Ensuite, plein tarif",
+      "comparePlans": "Comparer les offres",
+      "oldPrice": "Ancien prix",
+      "newPrice": "Nouveau prix"
+    },
+    "halloween": {
+      "title": "Promo Halloween"
+    },
+    "christmas": {
+      "title": "Promo de Noël"
+    },
+    "newYear": {
+      "title": "Promo du Nouvel An"
+    },
+    "pride": {
+      "title": "Promo des Fiertés"
     }
   },
   "time": {
